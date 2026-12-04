@@ -1,0 +1,91 @@
+package com.udarasa.app.data.preferences
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.udarasa.app.domain.model.ThemeMode
+import com.udarasa.app.domain.model.UserPreferences
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+internal val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+
+/**
+ * Preferensi pengguna di DataStore. Gagal baca (IOException) diperlakukan sebagai preferensi kosong
+ * sehingga aplikasi tetap berjalan dengan nilai default [UserPreferences].
+ */
+class UserPreferencesRepository(
+    private val dataStore: DataStore<Preferences>,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    private object Keys {
+        val USER_NAME = stringPreferencesKey("user_name")
+        val PERSONAL_BEST_PEF = intPreferencesKey("personal_best_pef")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val LAST_LATITUDE = doublePreferencesKey("last_latitude")
+        val LAST_LONGITUDE = doublePreferencesKey("last_longitude")
+    }
+
+    private val defaults = UserPreferences()
+
+    val userPreferences: Flow<UserPreferences> = dataStore.data
+        .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+        .map { prefs ->
+            UserPreferences(
+                userName = prefs[Keys.USER_NAME] ?: defaults.userName,
+                personalBestPef = prefs[Keys.PERSONAL_BEST_PEF],
+                onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
+                reminderHour = prefs[Keys.REMINDER_HOUR] ?: defaults.reminderHour,
+                reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: defaults.reminderMinute,
+                notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: defaults.notificationsEnabled,
+                themeMode = prefs[Keys.THEME_MODE]
+                    ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
+                    ?: defaults.themeMode,
+                lastLatitude = prefs[Keys.LAST_LATITUDE],
+                lastLongitude = prefs[Keys.LAST_LONGITUDE],
+            )
+        }
+
+    suspend fun setUserName(name: String) = update { it[Keys.USER_NAME] = name }
+
+    suspend fun setPersonalBestPef(valueLpm: Int) = update { it[Keys.PERSONAL_BEST_PEF] = valueLpm }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) = update { it[Keys.ONBOARDING_COMPLETED] = completed }
+
+    suspend fun setReminderTime(hour: Int, minute: Int) = update {
+        it[Keys.REMINDER_HOUR] = hour
+        it[Keys.REMINDER_MINUTE] = minute
+    }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) = update { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+
+    suspend fun setThemeMode(mode: ThemeMode) = update { it[Keys.THEME_MODE] = mode.name }
+
+    suspend fun setLastLocation(latitude: Double, longitude: Double) = update {
+        it[Keys.LAST_LATITUDE] = latitude
+        it[Keys.LAST_LONGITUDE] = longitude
+    }
+
+    private suspend fun update(transform: (MutablePreferences) -> Unit) {
+        withContext(ioDispatcher) {
+            dataStore.edit { prefs -> transform(prefs) }
+        }
+    }
+}

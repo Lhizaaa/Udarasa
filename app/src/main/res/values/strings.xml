@@ -1,4 +1,111 @@
 <resources>
     <string name="app_name">Udarasa</string>
     <string name="app_tagline">Asma terkendali, walau udara tak bersahabat.</string>
+
+    <!-- Umum -->
+    <string name="action_back">Kembali</string>
+    <string name="action_next">Lanjut</string>
+    <string name="action_skip">Lewati</string>
+    <string name="coming_soon_title">Segera hadir</string>
+    <string name="coming_soon_body">Layar ini sedang disiapkan.</string>
+    <string name="value_unavailable">–</string>
+
+    <!-- Navigasi -->
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_air_quality">Udara</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_settings">Profil</string>
+
+    <!-- Level risiko, zona, AQI -->
+    <string name="risk_level_low">Rendah</string>
+    <string name="risk_level_medium">Menengah</string>
+    <string name="risk_level_high">Tinggi</string>
+    <string name="risk_label">Risiko %1$s</string>
+    <string name="gauge_min">0</string>
+    <string name="gauge_max">100</string>
+    <string name="gauge_content_description">Skor risiko %1$s dari 100, risiko %2$s</string>
+    <string name="gauge_content_description_no_score">Risiko %1$s berdasarkan kontrol gejala</string>
+    <string name="zone_green">Zona Hijau</string>
+    <string name="zone_yellow">Zona Kuning</string>
+    <string name="zone_red">Zona Merah</string>
+    <string name="aqi_good">Baik</string>
+    <string name="aqi_moderate">Sedang</string>
+    <string name="aqi_unhealthy_sensitive">Tidak sehat (sensitif)</string>
+    <string name="aqi_unhealthy">Tidak sehat</string>
+    <string name="aqi_very_unhealthy">Sangat tidak sehat</string>
+    <string name="aqi_hazardous">Berbahaya</string>
+
+    <!-- AirQualityCard -->
+    <string name="air_quality_title">Kualitas Udara</string>
+    <string name="air_quality_unit_pm25">µg/m³ PM2.5</string>
+    <string name="air_quality_aqi">AQI %1$d · %2$s</string>
+    <string name="air_quality_footer">Prakiraan · CAMS via Open-Meteo · %1$s</string>
+    <string name="air_quality_empty">Belum ada data kualitas udara. Izinkan lokasi lalu muat ulang.</string>
+    <string name="air_quality_place_fallback">Lokasimu</string>
+    <string name="air_quality_error">Gagal memperbarui data udara. Menampilkan data terakhir.</string>
+    <string name="air_quality_no_location">Lokasi belum tersedia. Izinkan akses lokasi untuk data udara.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_intro1_title">Napas lega, setiap hari</string>
+    <string name="onboarding_intro1_body">Udarasa memantau kontrol asmamu dan kualitas udara di sekitarmu, lalu memberi tahu kapan perlu lebih waspada.</string>
+    <string name="onboarding_intro2_title">Kenali risikomu lebih awal</string>
+    <string name="onboarding_intro2_body">Jawab 4 pertanyaan kontrol GINA dan catat PEF. Udarasa menggabungkannya dengan PM2.5 untuk menilai risiko kambuh.</string>
+    <string name="onboarding_step">Langkah 3 dari 3</string>
+    <string name="onboarding_profile_title">Kenalan dulu, yuk</string>
+    <string name="onboarding_profile_body">Data ini dipakai untuk menghitung zona aksi dari nilai PEF-mu.</string>
+    <string name="onboarding_name_label">Nama panggilan</string>
+    <string name="onboarding_pef_label">PEF terbaik (L/menit)</string>
+    <string name="onboarding_pef_hint">Lihat catatan dokter atau ukur saat kondisimu sedang paling baik.</string>
+    <string name="onboarding_permissions_title">Izin yang dibutuhkan</string>
+    <string name="onboarding_permission_location_title">Lokasi perkiraan</string>
+    <string name="onboarding_permission_location_body">Untuk data kualitas udara di kotamu. Tidak melacak lokasi tepat.</string>
+    <string name="onboarding_permission_notification_title">Notifikasi</string>
+    <string name="onboarding_permission_notification_body">Pengingat obat &amp; peringatan polusi.</string>
+    <string name="onboarding_permission_granted">Izin diberikan</string>
+    <string name="onboarding_permission_request">Ketuk untuk mengizinkan</string>
+    <string name="onboarding_save">Simpan &amp; Mulai</string>
+    <string name="onboarding_page_indicator">Halaman %1$d dari %2$d</string>
+    <string name="error_name_required">Nama panggilan wajib diisi.</string>
+    <string name="error_pef_invalid">Masukkan PEF antara 50 dan 900 L/menit.</string>
+    <string name="error_save_failed">Gagal menyimpan. Coba lagi.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_greeting">Halo, %1$s</string>
+    <string name="dashboard_greeting_anonymous">Halo!</string>
+    <string name="dashboard_notifications">Pengaturan notifikasi</string>
+    <string name="dashboard_see_reason">Lihat alasan &amp; rekomendasi</string>
+    <string name="dashboard_no_assessment_title">Belum ada penilaian</string>
+    <string name="dashboard_no_assessment_body">Mulai dengan cek kontrol asma untuk melihat risikomu hari ini.</string>
+    <string name="dashboard_action_symptom">Cek Gejala</string>
+    <string name="dashboard_action_pef">Catat PEF</string>
+    <string name="dashboard_action_medication">Catat Obat</string>
+    <string name="dashboard_reliever_warning">Obat pelega dipakai %1$d× minggu ini. Pertimbangkan konsultasi ke dokter.</string>
+
+    <!-- Cek gejala -->
+    <string name="symptom_title">Cek Kontrol Asma</string>
+    <string name="symptom_intro">Jawab berdasarkan kondisimu dalam 4 minggu terakhir.</string>
+    <string name="symptom_question_supporting">Dalam 4 minggu terakhir</string>
+    <string name="gina_daytime_symptoms">Gejala asma di siang hari lebih dari 2× per minggu?</string>
+    <string name="gina_night_waking">Pernah terbangun malam hari karena asma?</string>
+    <string name="gina_reliever_need">Butuh obat pelega lebih dari 2× per minggu?</string>
+    <string name="gina_activity_limitation">Ada aktivitas yang terbatas karena asma?</string>
+    <string name="symptom_score_preview">Skor sementara %1$d dari 4 · %2$s</string>
+    <string name="symptom_submit">Hitung Risiko</string>
+    <string name="control_controlled">Terkontrol</string>
+    <string name="control_partly">Terkontrol sebagian</string>
+    <string name="control_uncontrolled">Tidak terkontrol</string>
+
+    <!-- Hasil risiko -->
+    <string name="result_title">Hasil Penilaian</string>
+    <string name="result_control_value">%1$d/4</string>
+    <string name="result_control_label">Kontrol GINA</string>
+    <string name="result_pef_value">%1$s%%</string>
+    <string name="result_pef_label">PEF terbaik</string>
+    <string name="result_pm25_label">PM2.5 µg/m³</string>
+    <string name="result_why_title">Mengapa hasil ini?</string>
+    <string name="result_rule_alpha">α %1$s</string>
+    <string name="result_rule_text">%1$s %2$s → %3$s</string>
+    <string name="result_recommendation_title">Rekomendasi</string>
+    <string name="result_disclaimer">Edukatif, bukan pengganti pemeriksaan dokter.</string>
+    <string name="result_not_found">Penilaian tidak ditemukan.</string>
 </resources>

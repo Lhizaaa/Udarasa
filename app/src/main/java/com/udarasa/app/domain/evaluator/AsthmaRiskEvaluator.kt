@@ -17,6 +17,9 @@ interface AsthmaRiskEvaluator {
 /** Ambang PM2.5 (µg/m³) WHO interim target 3; di atas ini aktivitas luar ruang sebaiknya dikurangi. */
 internal const val PM25_ALERT_THRESHOLD = 37.5
 
+/** Kalimat penutup setiap daftar rekomendasi; UI dapat menampilkannya terpisah sebagai catatan. */
+const val RECOMMENDATION_DISCLAIMER = "Informasi ini bersifat edukatif dan bukan pengganti dokter."
+
 /**
  * Rekomendasi umum & edukatif yang sama untuk semua metode: satu kalimat per tingkat risiko,
  * tambahan untuk zona MERAH dan PM2.5 tinggi, lalu disclaimer selalu di akhir.
@@ -38,5 +41,5 @@ internal fun buildRecommendations(riskLevel: RiskLevel, actionZone: ActionZone?,
     if (pm25 != null && pm25 >= PM25_ALERT_THRESHOLD) {
         add("PM2.5 tinggi: kurangi aktivitas luar ruang dan gunakan masker.")
     }
-    add("Informasi ini bersifat edukatif dan bukan pengganti dokter.")
+    add(RECOMMENDATION_DISCLAIMER)
 }

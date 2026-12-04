@@ -1,0 +1,51 @@
+package com.udarasa.app.ui
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.udarasa.app.UdarasaApplication
+import com.udarasa.app.ui.dashboard.DashboardViewModel
+import com.udarasa.app.ui.onboarding.OnboardingViewModel
+import com.udarasa.app.ui.result.RiskResultViewModel
+import com.udarasa.app.ui.symptom.SymptomCheckViewModel
+
+/** Factory tunggal untuk semua ViewModel; dependensi diambil dari [com.udarasa.app.di.AppContainer] (DI manual). */
+object AppViewModelProvider {
+    val Factory: ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            OnboardingViewModel(udarasaApplication().container.userPreferencesRepository)
+        }
+        initializer {
+            val container = udarasaApplication().container
+            DashboardViewModel(
+                userPreferencesRepository = container.userPreferencesRepository,
+                asthmaRepository = container.asthmaRepository,
+                airQualityRepository = container.airQualityRepository,
+                locationTracker = container.locationTracker,
+            )
+        }
+        initializer {
+            val container = udarasaApplication().container
+            SymptomCheckViewModel(
+                asthmaRepository = container.asthmaRepository,
+                airQualityRepository = container.airQualityRepository,
+                userPreferencesRepository = container.userPreferencesRepository,
+                assessRiskUseCase = container.assessRiskUseCase,
+            )
+        }
+        initializer {
+            RiskResultViewModel(
+                savedStateHandle = createSavedStateHandle(),
+                asthmaRepository = udarasaApplication().container.asthmaRepository,
+            )
+        }
+    }
+}
+
+private fun CreationExtras.udarasaApplication(): UdarasaApplication =
+    requireNotNull(this[APPLICATION_KEY] as? UdarasaApplication) {
+        "CreationExtras tidak memuat UdarasaApplication; pastikan android:name di manifest benar."
+    }
