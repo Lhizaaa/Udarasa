@@ -2,4 +2,10 @@
 <resources>
 
     <style name="Theme.Udarasa" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Udarasa.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/udarasa_primary</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Udarasa</item>
+    </style>
 </resources>

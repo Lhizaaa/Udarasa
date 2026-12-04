@@ -17,7 +17,7 @@ Tagline: "Asma terkendali, walau udara tak bersahabat." Bahasa UI: Indonesia (se
 ```
 UdarasaApplication.kt          MainActivity.kt
 di/AppContainer.kt
-domain/model/   AsthmaControlLevel.kt(enum) ActionZone.kt(enum) RiskLevel.kt(enum) MedicationType.kt(enum)
+domain/model/   AsthmaControlLevel.kt(enum) ActionZone.kt(enum) RiskLevel.kt(enum) MedicationType.kt(enum) AqiCategory.kt(enum) ThemeMode.kt(enum)
                 GinaQuestion.kt(enum) SymptomCheck.kt PeakFlowReading.kt MedicationLog.kt AirQuality.kt
                 RiskInput.kt RiskAssessment.kt UserPreferences.kt            (data class kecuali enum)
 domain/fuzzy/   MembershipFunction.kt(abstract) TriangularMF.kt TrapezoidalMF.kt FuzzyVariable.kt
@@ -37,8 +37,8 @@ notification/   NotificationHelper.kt
 util/           DateTimeExt.kt
 ui/             UdarasaApp.kt AppViewModelProvider.kt
 ui/navigation/  Screen.kt(sealed class) TopLevelDestination.kt(enum) UdarasaNavHost.kt
-ui/theme/       Color.kt Theme.kt(UdarasaTheme) Type.kt
-ui/components/  RiskGauge.kt AirQualityCard.kt ActionZoneBadge.kt
+ui/theme/       Color.kt(+UdarasaColors, LocalUdarasaColors) Theme.kt(UdarasaTheme) Type.kt(PlusJakartaSans) Shape.kt
+ui/components/  RiskGauge.kt AirQualityCard.kt ActionZoneBadge.kt QuickActionCard.kt ForecastChip.kt QuestionCard.kt HistoryItemCard.kt HeroSkyBackground.kt
 ui/onboarding/  OnboardingScreen.kt OnboardingViewModel.kt        (UiState di file ViewModel)
 ui/dashboard/   DashboardScreen.kt DashboardViewModel.kt
 ui/symptom/     SymptomCheckScreen.kt SymptomCheckViewModel.kt
@@ -72,6 +72,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `RiskLevel { RENDAH, MENENGAH, TINGGI }` + `fromScore(s)`: <35 RENDAH, <65 MENENGAH, ≥65 TINGGI (titik potong kurva output).
 - `MedicationType { PENGONTROL, PELEGA }`; pelega >2×/minggu ditandai di `MedicationScreen` & Dashboard.
 - `AirQuality(id:Long=0, latitude, longitude, observedAt:Long, pm25:Double?, pm10:Double?, usAqi:Int?, isForecast:Boolean, source:String)`.
+- `AqiCategory` (US AQI → 6 kategori, lihat DESIGN.md §1) + `ThemeMode { SYSTEM, LIGHT, DARK }`.
 - `RiskInput(controlScore:Int, pefPercent:Double?, pm25:Double?)`.
 - `RiskAssessment(id:Long=0, assessedAt:Long, controlScore:Int, controlLevel, pefPercent:Double?, pm25:Double?, riskScore:Double?, riskLevel, actionZone:ActionZone?, method:String, firedRules:List<String>, recommendations:List<String>)`.
 - `interface AsthmaRiskEvaluator { val methodName:String; fun evaluate(input: RiskInput): RiskAssessment }`
@@ -119,7 +120,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - DAO: `@Insert`/`@Update`/`@Delete`/`@Query`, query list mengembalikan `Flow`.
 - Retrofit base `https://air-quality-api.open-meteo.com/`, `@GET("v1/air-quality")` `getAirQuality(latitude, longitude, current="pm2_5,pm10,us_aqi", hourly="pm2_5,pm10,us_aqi", timezone="auto", forecastDays=5, domains="cams_global")`. JSON `ignoreUnknownKeys=true`, semua field angka nullable `Double?`, pakai `utc_offset_seconds` untuk parse waktu ISO lokal. Tanpa API key; atribusi "CAMS ENSEMBLE via Open-Meteo (CC BY 4.0)" tampil di UI.
 - `OfflineFirstAirQualityRepository`: refresh → simpan current (isForecast=false) + hourly (true) ke Room dalam transaksi; UI selalu membaca Room (Flow). Error jaringan → `Result.failure`, cache tetap tampil.
-- `UserPreferencesRepository` (DataStore): userName, personalBestPef, onboardingCompleted, reminderHour(7), reminderMinute(0), notificationsEnabled, lastLatitude?, lastLongitude?.
+- `UserPreferencesRepository` (DataStore): userName, personalBestPef, onboardingCompleted, reminderHour(7), reminderMinute(0), notificationsEnabled, themeMode(SYSTEM), lastLatitude?, lastLongitude?.
 - `LocationTracker`: `FusedLocationProviderClient.getCurrentLocation(PRIORITY_BALANCED_POWER_ACCURACY)`, hanya `ACCESS_COARSE_LOCATION`; tanpa izin → `null`. TIDAK ada background location; worker memakai koordinat terakhir di DataStore.
 
 ## Worker & notifikasi
@@ -127,9 +128,10 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `MedicationReminderWorker`: periodik 24 jam, delay awal ke reminderHour:reminderMinute, unique "medication_reminder" UPDATE.
 - `NotificationHelper`: channel "air_quality_alerts" & "medication_reminders"; cek `POST_NOTIFICATIONS` (API 33+).
 
-## UI/UX
-- `NavigationSuiteScaffold` (adaptif bar/rail). Tema `UdarasaTheme` light/dark, warna zona `ZoneGreen/ZoneYellow/ZoneRed` + label teks (tidak mengandalkan warna saja), `contentDescription`, target sentuh ≥48dp.
-- Animasi: `RiskGauge` (`animateFloatAsState`), `ActionZoneBadge` (`animateColorAsState`), `AnimatedVisibility` di `RiskResultScreen`. `LazyColumn` pakai `key`.
+## UI/UX — WAJIB ikuti `docs/DESIGN.md` (token warna/font/shape/komponen dari Figma "Udarasa — UI Mockup")
+- `UdarasaTheme` (dynamicColor=false, `ThemeMode` dari DataStore), font Plus Jakarta Sans di `res/font`, warna zona `ZoneGreen/ZoneYellow/ZoneRed` + container, warna AQI & langit via `UdarasaTheme.colors`.
+- `NavigationSuiteScaffold` (adaptif bar/rail); zona/AQI selalu + label teks, `contentDescription`, target sentuh ≥48dp, splash `core-splashscreen`, onboarding `HorizontalPager` 3 halaman.
+- Animasi: `RiskGauge` (`animateFloatAsState` + napas `rememberInfiniteTransition`), `ActionZoneBadge`/`HeroSkyBackground` (`animateColorAsState`), `AnimatedVisibility` di `RiskResultScreen`, haptik saat submit. `LazyColumn` pakai `key` + `animateItem()`.
 - Izin runtime via `rememberLauncherForActivityResult` (tanpa Accompanist) di `OnboardingScreen` & `AirQualityScreen`.
 
 ## Test (app/src/test/java/com/udarasa/app/)
