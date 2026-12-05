@@ -30,11 +30,15 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +79,7 @@ fun DashboardScreen(
     DashboardContent(
         uiState = uiState,
         onRefresh = viewModel::refreshAirQuality,
+        onAirQualityMessageShown = viewModel::onAirQualityMessageShown,
         onSymptomCheckClick = onNavigateToSymptomCheck,
         onPeakFlowClick = onNavigateToPeakFlow,
         onMedicationClick = onNavigateToMedication,
@@ -90,6 +95,7 @@ fun DashboardScreen(
 fun DashboardContent(
     uiState: DashboardUiState,
     onRefresh: () -> Unit,
+    onAirQualityMessageShown: () -> Unit,
     onSymptomCheckClick: () -> Unit,
     onPeakFlowClick: () -> Unit,
     onMedicationClick: () -> Unit,
@@ -99,70 +105,73 @@ fun DashboardContent(
     modifier: Modifier = Modifier,
 ) {
     val category = uiState.airQuality?.usAqi?.let(AqiCategory::fromUsAqi)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val message = uiState.airQualityMessage?.let { stringResource(it) }
+    LaunchedEffect(message) {
+        message?.let {
+            snackbarHostState.showSnackbar(it)
+            onAirQualityMessageShown()
+        }
+    }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh) {
-            Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                HeroSkyBackground(category = category, height = 320.dp)
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = 640.dp)
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 12.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Header(
-                        dateLabel = uiState.today.toDayDateLabel(),
-                        userName = uiState.userName,
-                        onNotificationsClick = onNotificationsClick,
-                    )
-                    val assessment = uiState.latestAssessment
-                    if (assessment != null) {
-                        RiskSummaryCard(assessment = assessment, onClick = { onAssessmentClick(assessment.id) })
-                    } else if (!uiState.isLoading) {
-                        EmptyAssessmentCard(onSymptomCheckClick = onSymptomCheckClick)
-                    }
-                    AirQualityCard(
-                        airQuality = uiState.airQuality,
-                        placeName = uiState.placeName,
-                        onClick = onAirQualityClick,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    uiState.airQualityMessage?.let { message ->
-                        Text(
-                            text = stringResource(message),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp),
+        Box {
+            PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh) {
+                Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    HeroSkyBackground(category = category, height = 320.dp)
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Header(
+                            dateLabel = uiState.today.toDayDateLabel(),
+                            userName = uiState.userName,
+                            onNotificationsClick = onNotificationsClick,
                         )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickActionCard(
-                            icon = Icons.AutoMirrored.Rounded.FactCheck,
-                            label = stringResource(R.string.dashboard_action_symptom),
-                            onClick = onSymptomCheckClick,
-                            modifier = Modifier.weight(1f),
+                        val assessment = uiState.latestAssessment
+                        if (assessment != null) {
+                            RiskSummaryCard(assessment = assessment, onClick = { onAssessmentClick(assessment.id) })
+                        } else if (!uiState.isLoading) {
+                            EmptyAssessmentCard(onSymptomCheckClick = onSymptomCheckClick)
+                        }
+                        AirQualityCard(
+                            airQuality = uiState.airQuality,
+                            placeName = uiState.placeName,
+                            onClick = onAirQualityClick,
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                        QuickActionCard(
-                            icon = Icons.Rounded.MonitorHeart,
-                            label = stringResource(R.string.dashboard_action_pef),
-                            onClick = onPeakFlowClick,
-                            modifier = Modifier.weight(1f),
-                        )
-                        QuickActionCard(
-                            icon = Icons.Rounded.Medication,
-                            label = stringResource(R.string.dashboard_action_medication),
-                            onClick = onMedicationClick,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (uiState.showRelieverWarning) {
-                        RelieverWarning(count = uiState.relieverUsesLast7Days, onClick = onMedicationClick)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            QuickActionCard(
+                                icon = Icons.AutoMirrored.Rounded.FactCheck,
+                                label = stringResource(R.string.dashboard_action_symptom),
+                                onClick = onSymptomCheckClick,
+                                modifier = Modifier.weight(1f),
+                            )
+                            QuickActionCard(
+                                icon = Icons.Rounded.MonitorHeart,
+                                label = stringResource(R.string.dashboard_action_pef),
+                                onClick = onPeakFlowClick,
+                                modifier = Modifier.weight(1f),
+                            )
+                            QuickActionCard(
+                                icon = Icons.Rounded.Medication,
+                                label = stringResource(R.string.dashboard_action_medication),
+                                onClick = onMedicationClick,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (uiState.showRelieverWarning) {
+                            RelieverWarning(count = uiState.relieverUsesLast7Days, onClick = onMedicationClick)
+                        }
                     }
                 }
             }
+            SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -309,7 +318,7 @@ private fun DashboardContentPreview() {
     UdarasaTheme {
         DashboardContent(
             uiState = previewState(withAssessment = true),
-            onRefresh = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
+            onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
             onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
         )
     }
@@ -321,7 +330,7 @@ private fun DashboardContentEmptyPreview() {
     UdarasaTheme {
         DashboardContent(
             uiState = previewState(withAssessment = false).copy(relieverUsesLast7Days = 0),
-            onRefresh = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
+            onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
             onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
         )
     }

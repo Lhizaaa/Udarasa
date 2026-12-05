@@ -16,6 +16,7 @@ import com.udarasa.app.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -53,6 +54,18 @@ class LocationTracker(
         }
         location?.let { userPreferencesRepository.setLastLocation(it.latitude, it.longitude) }
         return location
+    }
+
+    /**
+     * Koordinat untuk mengambil data udara: lokasi saat ini bila ada, selain itu koordinat terakhir di DataStore.
+     * `null` bila keduanya tidak tersedia (izin belum pernah diberikan).
+     */
+    suspend fun getCoordinatesOrLastKnown(): Pair<Double, Double>? {
+        getCurrentLocation()?.let { return it.latitude to it.longitude }
+        val preferences = userPreferencesRepository.userPreferences.first()
+        val latitude = preferences.lastLatitude ?: return null
+        val longitude = preferences.lastLongitude ?: return null
+        return latitude to longitude
     }
 
     /**

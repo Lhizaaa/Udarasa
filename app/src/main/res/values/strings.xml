@@ -6,8 +6,11 @@
     <string name="action_back">Kembali</string>
     <string name="action_next">Lanjut</string>
     <string name="action_skip">Lewati</string>
-    <string name="coming_soon_title">Segera hadir</string>
-    <string name="coming_soon_body">Layar ini sedang disiapkan.</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_close">Tutup</string>
     <string name="value_unavailable">–</string>
 
     <!-- Navigasi -->
@@ -44,6 +47,7 @@
     <string name="air_quality_place_fallback">Lokasimu</string>
     <string name="air_quality_error">Gagal memperbarui data udara. Menampilkan data terakhir.</string>
     <string name="air_quality_no_location">Lokasi belum tersedia. Izinkan akses lokasi untuk data udara.</string>
+    <string name="unit_pm25">µg/m³</string>
 
     <!-- Onboarding -->
     <string name="onboarding_intro1_title">Napas lega, setiap hari</string>
@@ -108,4 +112,94 @@
     <string name="result_recommendation_title">Rekomendasi</string>
     <string name="result_disclaimer">Edukatif, bukan pengganti pemeriksaan dokter.</string>
     <string name="result_not_found">Penilaian tidak ditemukan.</string>
+
+    <!-- Catat PEF -->
+    <string name="peak_flow_title">Catat Arus Puncak</string>
+    <string name="peak_flow_input_label">Nilai PEF saat ini</string>
+    <string name="peak_flow_unit">L/menit</string>
+    <string name="peak_flow_percent_of_best">%1$s%% dari terbaik (%2$d)</string>
+    <string name="peak_flow_percent_placeholder">Masukkan nilai untuk melihat zona</string>
+    <string name="peak_flow_zone_scale_title">Posisi di zona rencana aksi</string>
+    <string name="peak_flow_zone_scale_red">Merah &lt; 50%</string>
+    <string name="peak_flow_zone_scale_yellow">Kuning 50–79%</string>
+    <string name="peak_flow_zone_scale_green">Hijau ≥ 80%</string>
+    <string name="peak_flow_history_title">7 hari terakhir</string>
+    <string name="peak_flow_history_empty">Belum ada catatan PEF minggu ini.</string>
+    <string name="peak_flow_bar_description">%1$s: %2$s%% dari terbaik</string>
+    <string name="peak_flow_bar_description_empty">%1$s: tidak ada catatan</string>
+    <string name="peak_flow_saved">PEF tersimpan.</string>
+    <string name="peak_flow_saved_action">Cek risiko</string>
+    <string name="peak_flow_no_best_title">PEF terbaik belum diatur</string>
+    <string name="peak_flow_no_best_body">Atur PEF terbaik di Profil agar zona aksi dapat dihitung.</string>
+    <string name="peak_flow_open_profile">Buka Profil</string>
+
+    <!-- Kualitas udara -->
+    <string name="air_quality_refresh">Perbarui data udara</string>
+    <string name="air_quality_updated">%1$s · diperbarui %2$s</string>
+    <string name="air_quality_who_above">%1$s× di atas pedoman WHO 2021 untuk PM2.5 harian (15 µg/m³).</string>
+    <string name="air_quality_who_below">Di bawah pedoman WHO 2021 untuk PM2.5 harian (15 µg/m³).</string>
+    <string name="air_quality_forecast_title">Prakiraan 5 hari (maks. PM2.5)</string>
+    <string name="air_quality_forecast_empty">Prakiraan belum tersedia.</string>
+    <string name="air_quality_attribution">Sumber: CAMS ENSEMBLE via Open-Meteo (CC BY 4.0), ±45 km, per jam. Nilai adalah prakiraan model, bukan sensor lokal.</string>
+    <string name="air_quality_permission_title">Izinkan lokasi perkiraan</string>
+    <string name="air_quality_permission_body">Udarasa butuh lokasi perkiraan untuk menampilkan kualitas udara di kotamu.</string>
+    <string name="air_quality_permission_action">Izinkan</string>
+    <string name="air_quality_permission_denied_body">Izin lokasi ditolak. Aktifkan lewat Pengaturan → Izin → Lokasi agar data udara di kotamu dapat dimuat.</string>
+    <string name="air_quality_permission_settings">Buka Pengaturan</string>
+    <string name="air_quality_error_title">Data udara belum tersedia</string>
+    <string name="forecast_average">rata² %1$s</string>
+    <string name="forecast_chip_description">%1$s, maksimum %2$s, rata-rata %3$s µg/m³, %4$s</string>
+
+    <!-- Riwayat -->
+    <string name="history_title">Riwayat</string>
+    <string name="history_filter_all">Semua</string>
+    <string name="history_this_week">Minggu ini</string>
+    <string name="history_last_week">Minggu lalu</string>
+    <string name="history_earlier">Sebelumnya</string>
+    <string name="history_item_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_method_fuzzy">Fuzzy</string>
+    <string name="history_method_gina">GINA</string>
+    <string name="history_empty">Belum ada penilaian. Mulai dari Cek Gejala di Beranda.</string>
+    <string name="history_empty_filtered">Tidak ada penilaian dengan risiko ini.</string>
+    <string name="history_delete_title">Hapus penilaian?</string>
+    <string name="history_delete_body">Penilaian %1$s akan dihapus permanen.</string>
+    <string name="history_deleted">Penilaian dihapus.</string>
+
+    <!-- Obat -->
+    <string name="medication_title">Catat Obat</string>
+    <string name="medication_controller">Pengontrol</string>
+    <string name="medication_reliever">Pelega</string>
+    <string name="medication_puffs">Jumlah semprot</string>
+    <string name="medication_puffs_decrease">Kurangi semprot</string>
+    <string name="medication_puffs_increase">Tambah semprot</string>
+    <string name="medication_note_label">Catatan (opsional)</string>
+    <string name="medication_reliever_warning">Pelega %1$d× dalam 7 hari terakhir — di atas batas %2$d×/minggu (tanda asma belum terkontrol).</string>
+    <string name="medication_today">Hari ini</string>
+    <string name="medication_empty">Belum ada catatan obat 7 hari terakhir.</string>
+    <string name="medication_log_title">%1$s · %2$d semprot</string>
+    <string name="medication_submit">Catat</string>
+    <string name="medication_saved">Obat tercatat.</string>
+
+    <!-- Profil -->
+    <string name="settings_title">Profil</string>
+    <string name="settings_pef_best">PEF terbaik %1$d L/menit</string>
+    <string name="settings_pef_best_unset">PEF terbaik belum diatur</string>
+    <string name="settings_edit">Ubah</string>
+    <string name="settings_edit_profile_title">Ubah profil</string>
+    <string name="settings_reminder_title">Pengingat obat pengontrol</string>
+    <string name="settings_reminder_value">Setiap hari · %1$s</string>
+    <string name="settings_reminder_dialog_title">Jam pengingat</string>
+    <string name="settings_notifications_title">Notifikasi</string>
+    <string name="settings_notifications_body">Pengingat obat &amp; peringatan polusi (PM2.5 ≥ 37,5 µg/m³)</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_theme_system">Ikuti sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_about_title">Tentang &amp; disclaimer</string>
+    <string name="settings_about_body">Edukatif, bukan pengganti dokter</string>
+    <string name="settings_about_dialog_body">Udarasa membantu memantau kontrol asma (kuesioner GINA 2025), arus puncak ekspirasi, dan kualitas udara (PM2.5, pedoman WHO 2021), lalu menilai risiko kambuh dengan logika fuzzy Mamdani.\n\nHasil dan rekomendasi bersifat edukatif dan bukan pengganti pemeriksaan atau rencana aksi dari dokter. Bila sesak memburuk atau PEF di bawah 50%, gunakan pelega sesuai rencana aksi dan segera ke IGD.</string>
+    <string name="settings_data_source_title">Sumber data</string>
+    <string name="settings_data_source_body">Kualitas udara: CAMS ENSEMBLE via Open-Meteo (CC BY 4.0). Model fuzzy disusun dari GINA 2025 &amp; WHO AQG 2021.</string>
+    <string name="settings_version">Udarasa v%1$s</string>
+    <string name="settings_saved">Profil tersimpan.</string>
 </resources>

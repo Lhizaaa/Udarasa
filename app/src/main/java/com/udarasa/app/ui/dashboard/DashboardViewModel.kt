@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,11 +31,7 @@ data class DashboardUiState(
     val isRefreshing: Boolean = false,
     @StringRes val airQualityMessage: Int? = null,
 ) {
-    val showRelieverWarning: Boolean get() = relieverUsesLast7Days > RELIEVER_WARNING_THRESHOLD
-
-    companion object {
-        const val RELIEVER_WARNING_THRESHOLD = 2
-    }
+    val showRelieverWarning: Boolean get() = relieverUsesLast7Days > MedicationType.RELIEVER_WEEKLY_LIMIT
 }
 
 private data class RefreshState(
@@ -50,7 +45,7 @@ private data class RefreshState(
  * Data dibaca dari cache (Flow); [refreshAirQuality] memperbarui udara di latar.
  */
 class DashboardViewModel(
-    private val userPreferencesRepository: UserPreferencesRepository,
+    userPreferencesRepository: UserPreferencesRepository,
     asthmaRepository: AsthmaRepository,
     private val airQualityRepository: AirQualityRepository,
     private val locationTracker: LocationTracker,
@@ -93,8 +88,7 @@ class DashboardViewModel(
         if (_refreshState.value.isRefreshing) return
         _refreshState.update { it.copy(isRefreshing = true, message = null) }
         viewModelScope.launch {
-            val location = locationTracker.getCurrentLocation()
-            val coordinates = location?.let { it.latitude to it.longitude } ?: lastKnownCoordinates()
+            val coordinates = locationTracker.getCoordinatesOrLastKnown()
             if (coordinates == null) {
                 _refreshState.update { it.copy(isRefreshing = false, message = R.string.air_quality_no_location) }
                 return@launch
@@ -112,11 +106,9 @@ class DashboardViewModel(
         }
     }
 
-    private suspend fun lastKnownCoordinates(): Pair<Double, Double>? {
-        val preferences = userPreferencesRepository.userPreferences.first()
-        val latitude = preferences.lastLatitude ?: return null
-        val longitude = preferences.lastLongitude ?: return null
-        return latitude to longitude
+    /** Pesan Snackbar sudah ditampilkan; hapus agar tidak muncul lagi saat rekomposisi. */
+    fun onAirQualityMessageShown() {
+        _refreshState.update { it.copy(message = null) }
     }
 
     private companion object {

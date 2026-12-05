@@ -21,6 +21,13 @@ val OnSurfaceLight = Color(0xFF102326)
 val OnSurfaceVariantLight = Color(0xFF4D6266)
 val OutlineLight = Color(0xFFC2D3D6)
 
+// Turunan nada surfaceContainer (tidak ada di tabel DESIGN.md) agar dialog, TimePicker, dll. tidak memakai ungu bawaan M3.
+val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
+val SurfaceContainerLowLight = Color(0xFFF0F6F7)
+val SurfaceContainerHighLight = Color(0xFFE3EDEF)
+val SurfaceContainerHighestLight = Color(0xFFDCE8EA)
+val OutlineVariantLight = Color(0xFFDCE6E8)
+
 // ---- Material 3 — Dark (DESIGN.md §1) ----
 val PrimaryDark = Color(0xFF63D3DB)
 val OnPrimaryDark = Color(0xFF00363A)
@@ -35,6 +42,12 @@ val SurfaceContainerDark = Color(0xFF1A2B2E)
 val OnSurfaceDark = Color(0xFFE3EEF0)
 val OnSurfaceVariantDark = Color(0xFFA8BEC2)
 val OutlineDark = Color(0xFF3C5256)
+
+val SurfaceContainerLowestDark = Color(0xFF081113)
+val SurfaceContainerLowDark = Color(0xFF152427)
+val SurfaceContainerHighDark = Color(0xFF213235)
+val SurfaceContainerHighestDark = Color(0xFF2B3C3F)
+val OutlineVariantDark = Color(0xFF2A3C40)
 
 // ---- Zona aksi — Light ----
 val ZoneGreenLight = Color(0xFF2E9E5B)
@@ -86,9 +99,16 @@ val LightColorScheme = lightColorScheme(
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
     surfaceContainer = SurfaceContainerLight,
+    surfaceContainerLowest = SurfaceContainerLowestLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
+    surfaceContainerHighest = SurfaceContainerHighestLight,
+    surfaceVariant = SurfaceContainerHighestLight,
+    surfaceBright = SurfaceLight,
     onSurface = OnSurfaceLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
 )
 
 val DarkColorScheme = darkColorScheme(
@@ -103,9 +123,16 @@ val DarkColorScheme = darkColorScheme(
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
     surfaceContainer = SurfaceContainerDark,
+    surfaceContainerLowest = SurfaceContainerLowestDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
+    surfaceContainerHighest = SurfaceContainerHighestDark,
+    surfaceVariant = SurfaceContainerHighestDark,
+    surfaceBright = SurfaceContainerHighestDark,
     onSurface = OnSurfaceDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
 )
 
 /**

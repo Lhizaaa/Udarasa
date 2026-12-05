@@ -1,6 +1,5 @@
 package com.udarasa.app.ui.symptom
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
@@ -13,24 +12,19 @@ import com.udarasa.app.domain.model.GinaQuestion
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.domain.usecase.AssessRiskUseCase
+import com.udarasa.app.testutil.InMemoryPreferencesDataStore
 import com.udarasa.app.testutil.MainDispatcherRule
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,12 +33,8 @@ class SymptomCheckViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
-
     private val now = 1_796_418_000_000L
     private var repositoryClock = now
-    private lateinit var dataStoreScope: CoroutineScope
 
     private lateinit var asthmaRepository: RecordingAsthmaRepository
     private lateinit var fakeAsthma: FakeAsthmaRepository
@@ -76,10 +66,7 @@ class SymptomCheckViewModelTest {
         fakeAsthma = FakeAsthmaRepository { repositoryClock }
         asthmaRepository = RecordingAsthmaRepository(fakeAsthma)
         airQualityRepository = FakeAirQualityRepository(now)
-        dataStoreScope = CoroutineScope(mainDispatcherRule.testDispatcher + SupervisorJob())
-        val dataStore = PreferenceDataStoreFactory.create(scope = dataStoreScope) {
-            File(temporaryFolder.root, "test.preferences_pb")
-        }
+        val dataStore = InMemoryPreferencesDataStore()
         userPreferencesRepository = UserPreferencesRepository(dataStore, ioDispatcher = mainDispatcherRule.testDispatcher)
         viewModel = SymptomCheckViewModel(
             asthmaRepository = asthmaRepository,
@@ -91,11 +78,6 @@ class SymptomCheckViewModelTest {
             ),
             clock = { now },
         )
-    }
-
-    @After
-    fun tearDown() {
-        dataStoreScope.cancel()
     }
 
     private fun TestScope.submitAndAwait(): SymptomCheckUiState {

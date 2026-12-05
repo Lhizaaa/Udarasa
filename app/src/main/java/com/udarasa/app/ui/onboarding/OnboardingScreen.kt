@@ -119,10 +119,12 @@ fun OnboardingScreen(
     )
 }
 
-private fun Context.isGranted(permission: String): Boolean =
+/** Izin runtime sudah diberikan? Dipakai juga oleh layar Udara & Profil. */
+internal fun Context.isGranted(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-private fun Context.isNotificationPermissionGranted(): Boolean =
+/** POST_NOTIFICATIONS hanya perlu diminta di API 33+. */
+internal fun Context.isNotificationPermissionGranted(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || isGranted(Manifest.permission.POST_NOTIFICATIONS)
 
 @Composable
