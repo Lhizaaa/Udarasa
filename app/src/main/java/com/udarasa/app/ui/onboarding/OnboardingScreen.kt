@@ -184,7 +184,7 @@ fun OnboardingContent(
                 Button(
                     onClick = {
                         if (isProfilePage) {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSave()
                         } else {
                             scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }

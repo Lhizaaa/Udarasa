@@ -19,9 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.udarasa.app.R
 import com.udarasa.app.ui.theme.UdarasaTheme
 
 /**
@@ -71,8 +73,8 @@ private fun QuestionCardPreview() {
             modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            QuestionCard("Gejala asma di siang hari lebih dari 2× per minggu?", "Dalam 4 minggu terakhir", true, {})
-            QuestionCard("Pernah terbangun malam hari karena asma?", "Dalam 4 minggu terakhir", false, {})
+            QuestionCard(stringResource(R.string.gina_daytime_symptoms), stringResource(R.string.symptom_question_supporting), true, {})
+            QuestionCard(stringResource(R.string.gina_night_waking), stringResource(R.string.symptom_question_supporting), false, {})
         }
     }
 }

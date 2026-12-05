@@ -105,10 +105,10 @@ fun HistoryContent(
         Box {
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
                     .align(Alignment.TopCenter)
-                    .widthIn(max = 640.dp),
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize()
+                    .statusBarsPadding(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -167,6 +167,7 @@ private fun FilterRow(selected: RiskLevel?, onFilterChange: (RiskLevel?) -> Unit
             FilterChip(
                 selected = isSelected,
                 onClick = { onFilterChange(level) },
+                modifier = Modifier.animateItem(),
                 label = {
                     Text(stringResource(level?.labelRes() ?: R.string.history_filter_all))
                 },

@@ -3,6 +3,7 @@ package com.udarasa.app.ui.symptom
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -106,60 +109,64 @@ fun SymptomCheckContent(
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
-                uiState.errorRes?.let { error ->
-                    Text(
-                        text = stringResource(error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onSubmit()
-                    },
-                    enabled = !uiState.isSubmitting,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) {
-                    if (uiState.isSubmitting) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(stringResource(R.string.symptom_submit))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(modifier = Modifier.widthIn(max = 640.dp).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    uiState.errorRes?.let { error ->
+                        Text(
+                            text = stringResource(error),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSubmit()
+                        },
+                        enabled = !uiState.isSubmitting,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    ) {
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.symptom_submit))
+                        }
                     }
                 }
             }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "intro") {
-                Text(
-                    text = stringResource(R.string.symptom_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.animateItem(),
-                )
-            }
-            items(GinaQuestion.entries, key = { it.name }) { question ->
-                QuestionCard(
-                    text = stringResource(question.shortTextRes()),
-                    supportingText = stringResource(R.string.symptom_question_supporting),
-                    checked = uiState.answers[question] == true,
-                    onCheckedChange = { onAnswerChange(question, it) },
-                    modifier = Modifier.fillMaxWidth().animateItem(),
-                )
-            }
-            item(key = "score") {
-                ScorePreview(
-                    score = uiState.score,
-                    controlLevel = uiState.controlLevel,
-                    modifier = Modifier.animateItem(),
-                )
+        Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "intro") {
+                    Text(
+                        text = stringResource(R.string.symptom_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+                items(GinaQuestion.entries, key = { it.name }) { question ->
+                    QuestionCard(
+                        text = stringResource(question.shortTextRes()),
+                        supportingText = stringResource(R.string.symptom_question_supporting),
+                        checked = uiState.answers[question] == true,
+                        onCheckedChange = { onAnswerChange(question, it) },
+                        modifier = Modifier.fillMaxWidth().animateItem(),
+                    )
+                }
+                item(key = "score") {
+                    ScorePreview(
+                        score = uiState.score,
+                        controlLevel = uiState.controlLevel,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
     }
@@ -189,6 +196,7 @@ private fun ScorePreview(score: Int, controlLevel: AsthmaControlLevel, modifier:
     }
 }
 
+@Preview(name = "Font 1.3", fontScale = 1.3f, showBackground = true)
 @PreviewLightDark
 @Composable
 private fun SymptomCheckContentPreview() {

@@ -2,7 +2,6 @@ package com.udarasa.app.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -95,7 +94,7 @@ fun RiskGauge(
         val value by transition.animateFloat(
             initialValue = 1f,
             targetValue = 1.02f,
-            animationSpec = infiniteRepeatable(tween(2000, easing = LinearEasing), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(tween(2000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
             label = "breathScale",
         )
         value

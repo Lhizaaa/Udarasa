@@ -23,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.udarasa.app.R
 import com.udarasa.app.ui.theme.UdarasaTheme
 
 /** Tombol aksi cepat berbentuk kartu (ikon dalam lingkaran + label), dipakai berjajar tiga di Beranda. */
@@ -66,9 +68,9 @@ private fun QuickActionCardPreview() {
             modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            QuickActionCard(Icons.AutoMirrored.Rounded.FactCheck, "Cek Gejala", {}, Modifier.weight(1f))
-            QuickActionCard(Icons.Rounded.MonitorHeart, "Catat PEF", {}, Modifier.weight(1f))
-            QuickActionCard(Icons.Rounded.Medication, "Catat Obat", {}, Modifier.weight(1f))
+            QuickActionCard(Icons.AutoMirrored.Rounded.FactCheck, stringResource(R.string.dashboard_action_symptom), {}, Modifier.weight(1f))
+            QuickActionCard(Icons.Rounded.MonitorHeart, stringResource(R.string.dashboard_action_pef), {}, Modifier.weight(1f))
+            QuickActionCard(Icons.Rounded.Medication, stringResource(R.string.dashboard_action_medication), {}, Modifier.weight(1f))
         }
     }
 }

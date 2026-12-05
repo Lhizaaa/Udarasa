@@ -1,12 +1,14 @@
 package com.udarasa.app.ui.symptom
 
 import com.udarasa.app.data.preferences.UserPreferencesRepository
+import com.udarasa.app.data.repository.AirQualityRepository
 import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.GinaQuestion
 import com.udarasa.app.domain.model.RiskAssessment
@@ -61,6 +63,17 @@ class SymptomCheckViewModelTest {
         }
     }
 
+    /** Cache udara yang dapat diatur: `null` (belum pernah ada data) atau data tanpa PM2.5. */
+    private class CachedAirQualityRepository(
+        private val delegate: FakeAirQualityRepository,
+        private val cached: AirQuality?,
+    ) : AirQualityRepository by delegate {
+        override suspend fun getLatestCached(): AirQuality? = cached
+    }
+
+    private val fuzzyMethod = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).methodName
+    private val ginaMethod = GinaSymptomControlEvaluator().methodName
+
     @Before
     fun setUp() {
         fakeAsthma = FakeAsthmaRepository { repositoryClock }
@@ -68,17 +81,19 @@ class SymptomCheckViewModelTest {
         airQualityRepository = FakeAirQualityRepository(now)
         val dataStore = InMemoryPreferencesDataStore()
         userPreferencesRepository = UserPreferencesRepository(dataStore, ioDispatcher = mainDispatcherRule.testDispatcher)
-        viewModel = SymptomCheckViewModel(
-            asthmaRepository = asthmaRepository,
-            airQualityRepository = airQualityRepository,
-            userPreferencesRepository = userPreferencesRepository,
-            assessRiskUseCase = AssessRiskUseCase(
-                FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()),
-                GinaSymptomControlEvaluator(),
-            ),
-            clock = { now },
-        )
+        viewModel = createViewModel(airQualityRepository)
     }
+
+    private fun createViewModel(airRepository: AirQualityRepository) = SymptomCheckViewModel(
+        asthmaRepository = asthmaRepository,
+        airQualityRepository = airRepository,
+        userPreferencesRepository = userPreferencesRepository,
+        assessRiskUseCase = AssessRiskUseCase(
+            FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()),
+            GinaSymptomControlEvaluator(),
+        ),
+        clock = { now },
+    )
 
     private fun TestScope.submitAndAwait(): SymptomCheckUiState {
         viewModel.submit()
@@ -123,7 +138,7 @@ class SymptomCheckViewModelTest {
 
         val id = requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" }
         val assessment = savedAssessment(id)
-        assertEquals("Fuzzy Mamdani", assessment.method)
+        assertEquals(fuzzyMethod, assessment.method)
         assertEquals(58.658, requireNotNull(assessment.riskScore) { "riskScore null" }, 0.01)
         assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
         assertEquals(1, assessment.controlScore)
@@ -157,10 +172,44 @@ class SymptomCheckViewModelTest {
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals("GINA (crisp)", assessment.method)
+        assertEquals(ginaMethod, assessment.method)
         assertNull(assessment.riskScore)
         assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
         assertNull(asthmaRepository.lastPeakFlowId)
+    }
+
+    @Test
+    fun submit_withPefButNoPm25_fallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+        val withoutPm25 = requireNotNull(airQualityRepository.getLatestCached()) { "Data contoh udara kosong" }
+            .copy(pm25 = null)
+        viewModel = createViewModel(CachedAirQualityRepository(airQualityRepository, withoutPm25))
+        val peakFlowId = asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 500)
+        viewModel.onAnswerChange(GinaQuestion.DAYTIME_SYMPTOMS, true)
+
+        val state = submitAndAwait()
+
+        val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
+        assertEquals(ginaMethod, assessment.method)
+        assertNull(assessment.riskScore)
+        assertNull(assessment.pm25)
+        assertEquals(75.0, requireNotNull(assessment.pefPercent) { "pefPercent null" }, 1e-9)
+        assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
+        assertEquals(peakFlowId, asthmaRepository.lastPeakFlowId)
+        assertEquals(withoutPm25.id, asthmaRepository.lastAirQualityId)
+    }
+
+    @Test
+    fun submit_withPefAndNoAirCache_fallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+        viewModel = createViewModel(CachedAirQualityRepository(airQualityRepository, cached = null))
+        asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 500)
+
+        val state = submitAndAwait()
+
+        val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
+        assertEquals(ginaMethod, assessment.method)
+        assertEquals(RiskLevel.RENDAH, assessment.riskLevel)
+        assertNull(assessment.pm25)
+        assertNull(asthmaRepository.lastAirQualityId)
     }
 
     @Test
@@ -173,7 +222,7 @@ class SymptomCheckViewModelTest {
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals("GINA (crisp)", assessment.method)
+        assertEquals(ginaMethod, assessment.method)
         assertNull(asthmaRepository.lastPeakFlowId)
     }
 
@@ -188,7 +237,7 @@ class SymptomCheckViewModelTest {
 
         assertNull(state.errorRes)
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals("Fuzzy Mamdani", assessment.method)
+        assertEquals(fuzzyMethod, assessment.method)
         assertEquals(45.0, requireNotNull(assessment.pm25) { "pm25 null" }, 1e-9)
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,9 +60,9 @@ import com.udarasa.app.ui.components.color
 import com.udarasa.app.ui.components.toPm25Label
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDecimalLabel
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlin.math.roundToInt
 
 private const val SECTION_DELAY_MILLIS = 80
 private const val SECTION_DURATION_MILLIS = 300
@@ -314,9 +315,10 @@ private fun Disclaimer() {
 
 private fun previewState(fuzzy: Boolean): RiskResultUiState = runBlocking {
     val assessments = FakeAsthmaRepository.withSampleData().observeAssessments().first()
-    assessments.firstOrNull { (it.method == "Fuzzy Mamdani") == fuzzy }.toRiskResultUiState()
+    assessments.firstOrNull { (it.riskScore != null) == fuzzy }.toRiskResultUiState()
 }
 
+@Preview(name = "Font 1.3", fontScale = 1.3f, showBackground = true)
 @PreviewLightDark
 @Composable
 private fun RiskResultFuzzyPreview() {

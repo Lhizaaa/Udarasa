@@ -38,11 +38,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Devices
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -312,6 +314,8 @@ private fun previewState(withAssessment: Boolean): DashboardUiState = runBlockin
     )
 }
 
+@Preview(name = "Font 1.3", fontScale = 1.3f, showBackground = true)
+@Preview(name = "Tablet", device = Devices.TABLET, showBackground = true)
 @PreviewLightDark
 @Composable
 private fun DashboardContentPreview() {

@@ -38,7 +38,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -46,6 +45,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -79,10 +81,10 @@ import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDayInitial
 import com.udarasa.app.util.toDayLabel
 import com.udarasa.app.util.toLocalDate
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 private const val SCALE_MAX_PERCENT = 120f
 private const val MAX_PEF_DIGITS = 3
@@ -166,24 +168,27 @@ fun PeakFlowContent(
             )
         },
         bottomBar = {
-            Button(
-                onClick = {
-                    valueText.toIntOrNull()?.let { value ->
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onSave(value)
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Button(
+                    onClick = {
+                        valueText.toIntOrNull()?.let { value ->
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSave(value)
+                        }
+                    },
+                    enabled = !uiState.isSaving && personalBest != null && valueText.isNotEmpty(),
+                    modifier = Modifier
+                        .widthIn(max = 640.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    if (uiState.isSaving) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.action_save))
                     }
-                },
-                enabled = !uiState.isSaving && personalBest != null && valueText.isNotEmpty(),
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(R.string.action_save))
                 }
             }
         },
@@ -237,21 +242,50 @@ private fun InputCard(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val inputLabel = stringResource(R.string.peak_flow_input_label)
     SectionCard(modifier = modifier) {
-        OutlinedTextField(
-            value = valueText,
-            onValueChange = onValueChange,
-            label = { Text(stringResource(R.string.peak_flow_input_label)) },
-            suffix = { Text(stringResource(R.string.peak_flow_unit)) },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.displayLarge.copy(textAlign = TextAlign.Center),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone() }),
-            enabled = personalBest != null,
+        Text(
+            text = inputLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            TextField(
+                value = valueText,
+                onValueChange = onValueChange,
+                suffix = {
+                    Text(
+                        text = stringResource(R.string.peak_flow_unit),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.displayLarge.copy(textAlign = TextAlign.Center),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onDone() }),
+                enabled = personalBest != null,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    unfocusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                ),
+                modifier = Modifier
+                    .widthIn(max = 240.dp)
+                    .fillMaxWidth()
+                    .semantics { contentDescription = inputLabel },
+            )
+        }
         Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = if (percent != null && personalBest != null) {
                     stringResource(R.string.peak_flow_percent_of_best, percent.roundToInt().toString(), personalBest)
@@ -260,7 +294,6 @@ private fun InputCard(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (percent != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
             )
             AnimatedVisibility(visible = zone != null) {
                 zone?.let { ActionZoneBadge(zone = it) }

@@ -15,6 +15,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -80,10 +82,10 @@ import com.udarasa.app.util.toDecimalLabel
 import com.udarasa.app.util.toLocalDate
 import com.udarasa.app.util.toShortDayLabel
 import com.udarasa.app.util.toTimeLabel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
 
@@ -277,19 +279,24 @@ private fun SuccessBody(state: AirQualityUiState.Success) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(vertical = 2.dp),
-            ) {
-                items(state.forecast, key = { it.date.toEpochDay() }) { day ->
-                    ForecastChip(
-                        dayLabel = day.date.toShortDayLabel(),
-                        maxPm25 = day.maxPm25,
-                        averagePm25 = day.averagePm25,
-                        category = day.maxUsAqi?.let(AqiCategory::fromUsAqi),
-                        accessibilityDayLabel = day.date.toDayLabel(),
-                        modifier = Modifier.animateItem(),
-                    )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val gap = 6.dp
+                val visibleChips = state.forecast.size.coerceIn(1, FORECAST_VISIBLE_DAYS)
+                val chipWidth = ((maxWidth - gap * (visibleChips - 1)) / visibleChips).coerceAtLeast(60.dp)
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    contentPadding = PaddingValues(vertical = 2.dp),
+                ) {
+                    items(state.forecast, key = { it.date.toEpochDay() }) { day ->
+                        ForecastChip(
+                            dayLabel = day.date.toShortDayLabel(),
+                            maxPm25 = day.maxPm25,
+                            averagePm25 = day.averagePm25,
+                            category = day.maxUsAqi?.let(AqiCategory::fromUsAqi),
+                            accessibilityDayLabel = day.date.toDayLabel(),
+                            modifier = Modifier.widthIn(min = chipWidth).animateItem(),
+                        )
+                    }
                 }
             }
         }
@@ -395,6 +402,7 @@ private fun previewSuccess(): AirQualityUiState = runBlocking {
     )
 }
 
+@Preview(name = "Font 1.3", fontScale = 1.3f, showBackground = true)
 @PreviewLightDark
 @Composable
 private fun AirQualityContentPreview() {
@@ -416,3 +424,5 @@ private fun AirQualityContentErrorPreview() {
         )
     }
 }
+
+private const val FORECAST_VISIBLE_DAYS = 5
