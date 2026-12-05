@@ -202,8 +202,10 @@ Dengan TDD: vektor uji dihitung manual lebih dulu, lalu dikunci dalam unit test 
 Keterbatasan ini ditulis di layar Udara (`air_quality_model_note`, `res/values/strings.xml:147`): "Model CAMS global ±45 km, diperbarui tiap 12 jam. Nilai adalah prakiraan model, bukan sensor lokal."
 
 **Atribusi.** Lisensi Open-Meteo (CC BY 4.0, `https://open-meteo.com/en/licence`) mewajibkan kredit dan *tautan* ke Open-Meteo di setiap tempat datanya ditampilkan. Dokumentasi Air Quality API juga meminta atribusi yang jelas ke CAMS. Karena itu teksnya dibuat seragam:
-- **Lengkap**, di layar Udara dan Profil (`air_quality_attribution`, `res/values/strings.xml:146`): "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0".
+- **Lengkap**, di layar Udara dan Profil (`air_quality_attribution`, `res/values/strings.xml:146`): "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0. Data diolah oleh Udarasa (maksimum harian & kategori AQI).".
 - **Singkat**, di footer kartu Beranda (`air_quality_footer`, `:47`): "Prakiraan · CAMS via Open-Meteo · 13.00 WIB".
+
+Kalimat kedua ("Data diolah…") memenuhi syarat CC BY 4.0 untuk menyebut bila data diubah: Udarasa menghitung maksimum PM2.5 harian untuk chip prakiraan dan memetakan US AQI ke 6 kategori.
 
 Di kedua teks, "Open-Meteo" dan "CC BY 4.0" berupa tautan yang dapat diketuk (`linkedStringResource`, `ui/components/AirQualityCard.kt`).
 

@@ -186,7 +186,7 @@ Signature kunci:
 | `AnimatedVisibility` di `RiskResultScreen` | 2 pemakaian | ADA |
 | Haptik saat submit | `ui/symptom/SymptomCheckScreen.kt:124` | ADA |
 | `LazyColumn` pakai `key` + `animateItem()` | semua `items(` memakai `key` | ADA |
-| Atribusi data udara, bertautan sesuai lisensi Open-Meteo: lengkap "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0"; singkat "Prakiraan · CAMS via Open-Meteo · HH.mm WIB" | `res/values/strings.xml:146` (lengkap), `:47` (singkat); dipakai di `ui/airquality/AirQualityScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/components/AirQualityCard.kt` | ADA |
+| Atribusi data udara, bertautan sesuai lisensi Open-Meteo: lengkap "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0. Data diolah oleh Udarasa (maksimum harian & kategori AQI)."; singkat "Prakiraan · CAMS via Open-Meteo · HH.mm WIB" | `res/values/strings.xml:146` (lengkap), `:47` (singkat); dipakai di `ui/airquality/AirQualityScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/components/AirQualityCard.kt` | ADA |
 | Data kesehatan dan DataStore dikecualikan dari backup | `res/xml/data_extraction_rules.xml` (API 31+), `res/xml/backup_rules.xml` (API ≤30) | ADA |
 | Stretch S1/S2 belum dikerjakan | `ui/inhaler/`, `report/`, `inhaler_check`, `PdfDocument` = 0 | ADA (patuh) |
 
@@ -239,8 +239,9 @@ Test tambahan (tidak disebut CLAUDE.md, tidak bertentangan):
     - `https://open-meteo.com/en/license` (dialihkan ke `/en/licence`): data API berlisensi CC BY 4.0, wajib kredit dan tautan ke lisensi, serta *"You must include a link next to any location Open-Meteo data are displayed"* (contoh: tautan "Weather data by Open-Meteo.com" ke `https://open-meteo.com/`). Tidak ada kalimat khusus yang diwajibkan untuk CAMS.
     - Dokumentasi Air Quality API: wajib atribusi yang jelas ke CAMS plus rujukan ke Open-Meteo. Baris CAMS global: 0,4° (~45 km), 3-jam, prakiraan 5 hari, diperbarui tiap 12 jam.
   - **Tindakan:**
-    - Teks lengkap "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0" dipakai di layar Udara dan Profil. Teks singkat "Prakiraan · CAMS via Open-Meteo · HH.mm WIB" dipakai di footer `AirQualityCard`.
+    - Teks lengkap "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0. Data diolah oleh Udarasa (maksimum harian & kategori AQI)." dipakai di layar Udara dan Profil. Teks singkat "Prakiraan · CAMS via Open-Meteo · HH.mm WIB" dipakai di footer `AirQualityCard`.
     - "Open-Meteo(.com)" ditautkan ke `https://open-meteo.com/` dan "CC BY 4.0" ke `https://creativecommons.org/licenses/by/4.0/`, sesuai kewajiban tautan.
+    - Kalimat "Data diolah oleh Udarasa (maksimum harian & kategori AQI)." ditambahkan di baris kedua teks lengkap, untuk memenuhi syarat CC BY 4.0 *"indicate if changes were made"*: aplikasi menghitung maksimum PM2.5 harian dan kategori AQI dari data mentah.
     - Keterangan model dipindah ke string terpisah, `air_quality_model_note`.
     - Konstanta `source` di Room diganti menjadi "CAMS via Open-Meteo" (`OPEN_METEO_SOURCE`, `FakeAirQualityRepository.SOURCE`).
     - CLAUDE.md dan `docs/QNA.md` diperbarui.

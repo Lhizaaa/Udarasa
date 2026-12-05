@@ -143,7 +143,7 @@
     <string name="air_quality_who_guideline">Pedoman WHO 2021: PM2.5 rata-rata 24 jam ≤ 15 µg/m³</string>
     <string name="air_quality_forecast_title">Prakiraan 5 hari (maks. PM2.5)</string>
     <string name="air_quality_forecast_empty">Prakiraan belum tersedia.</string>
-    <string name="air_quality_attribution">Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo.com&lt;/a&gt;, lisensi &lt;a href=\"https://creativecommons.org/licenses/by/4.0/\"&gt;CC BY 4.0&lt;/a&gt;</string>
+    <string name="air_quality_attribution">Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo.com&lt;/a&gt;, lisensi &lt;a href=\"https://creativecommons.org/licenses/by/4.0/\"&gt;CC BY 4.0&lt;/a&gt;.&lt;br&gt;Data diolah oleh Udarasa (maksimum harian &amp;amp; kategori AQI).</string>
     <string name="air_quality_model_note">Model CAMS global ±45 km, diperbarui tiap 12 jam. Nilai adalah prakiraan model, bukan sensor lokal.</string>
     <string name="air_quality_permission_title">Izinkan lokasi perkiraan</string>
     <string name="air_quality_permission_body">Udarasa butuh lokasi perkiraan untuk menampilkan kualitas udara di kotamu.</string>
