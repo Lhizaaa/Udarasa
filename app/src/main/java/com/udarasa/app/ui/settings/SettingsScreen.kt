@@ -1,7 +1,10 @@
 package com.udarasa.app.ui.settings
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -41,6 +44,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
@@ -69,6 +73,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.BuildConfig
 import com.udarasa.app.R
@@ -94,11 +100,45 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
     var notificationGranted by remember { mutableStateOf(context.isNotificationPermissionGranted()) }
+    var permanentlyDenied by rememberSaveable { mutableStateOf(false) }
+    var enableAfterSettings by rememberSaveable { mutableStateOf(false) }
+    var pendingNotificationTest by rememberSaveable { mutableStateOf(false) }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationGranted = granted
-        viewModel.setNotificationsEnabled(granted)
+        if (!granted) {
+            permanentlyDenied = activity?.let {
+                !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+            } ?: false
+        }
+        if (pendingNotificationTest) {
+            pendingNotificationTest = false
+            if (granted) viewModel.runNotificationTestNow()
+        } else {
+            viewModel.setNotificationsEnabled(granted)
+        }
     }
+    LifecycleResumeEffect(Unit) {
+        val grantedNow = context.isNotificationPermissionGranted()
+        if (grantedNow && !notificationGranted) {
+            permanentlyDenied = false
+            if (enableAfterSettings) viewModel.setNotificationsEnabled(true)
+        }
+        enableAfterSettings = false
+        notificationGranted = grantedNow
+        onPauseOrDispose { }
+    }
+    val requestNotificationPermission = {
+        if (permanentlyDenied) {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        } else {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val needsPermission = !notificationGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val snackbarHostState = remember { SnackbarHostState() }
     val message = uiState.messageRes?.let { stringResource(it) }
     LaunchedEffect(message) {
@@ -117,8 +157,9 @@ fun SettingsScreen(
         onCancelEditProfile = viewModel::cancelEditProfile,
         onReminderTimeChange = viewModel::setReminderTime,
         onNotificationsChange = { enabled ->
-            if (enabled && !notificationGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (enabled && needsPermission) {
+                enableAfterSettings = permanentlyDenied
+                requestNotificationPermission()
             } else {
                 viewModel.setNotificationsEnabled(enabled)
             }
@@ -126,6 +167,15 @@ fun SettingsScreen(
         onThemeModeChange = viewModel::setThemeMode,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
+        notificationPermanentlyDenied = permanentlyDenied && needsPermission,
+        onTestNotifications = {
+            if (needsPermission) {
+                pendingNotificationTest = !permanentlyDenied
+                requestNotificationPermission()
+            } else {
+                viewModel.runNotificationTestNow()
+            }
+        },
     )
 }
 
@@ -145,6 +195,9 @@ fun SettingsContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     versionName: String = BuildConfig.VERSION_NAME,
+    notificationPermanentlyDenied: Boolean = false,
+    showDebugTools: Boolean = BuildConfig.DEBUG,
+    onTestNotifications: () -> Unit = {},
 ) {
     val preferences = uiState.preferences
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
@@ -184,6 +237,9 @@ fun SettingsContent(
                     NotificationRow(
                         checked = preferences.notificationsEnabled && notificationPermissionGranted,
                         onCheckedChange = onNotificationsChange,
+                        subtitle = stringResource(
+                            if (notificationPermanentlyDenied) R.string.settings_notifications_denied else R.string.settings_notifications_body,
+                        ),
                     )
                     RowDivider()
                     SettingsRow(
@@ -201,6 +257,9 @@ fun SettingsContent(
                     )
                 }
                 DataSourceCard(versionName = versionName, modifier = itemModifier)
+                if (showDebugTools) {
+                    DebugToolsCard(onTestNotifications = onTestNotifications, modifier = itemModifier)
+                }
             }
             SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -360,7 +419,12 @@ private fun SettingsRow(
 }
 
 @Composable
-private fun NotificationRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun NotificationRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -373,7 +437,7 @@ private fun NotificationRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit
         Spacer(Modifier.width(12.dp))
         RowTexts(
             title = stringResource(R.string.settings_notifications_title),
-            subtitle = stringResource(R.string.settings_notifications_body),
+            subtitle = subtitle,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
@@ -400,6 +464,26 @@ private fun DataSourceCard(versionName: String, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Hanya tampil di build debug (demo Expo): menjalankan kedua worker sekali tanpa menunggu jadwal. */
+@Composable
+private fun DebugToolsCard(onTestNotifications: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(R.string.settings_debug_label).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(
+            onClick = onTestNotifications,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Icon(Icons.Outlined.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.settings_debug_test_notifications))
         }
     }
 }
@@ -503,7 +587,7 @@ private fun SettingsContentPreview() {
             notificationPermissionGranted = true,
             onEditProfile = {}, onEditNameChange = {}, onEditPefChange = {}, onSaveProfile = {},
             onCancelEditProfile = {}, onReminderTimeChange = { _, _ -> }, onNotificationsChange = {},
-            onThemeModeChange = {}, versionName = "1.0",
+            onThemeModeChange = {}, versionName = "1.0", showDebugTools = true,
         )
     }
 }
@@ -521,7 +605,7 @@ private fun SettingsEditProfilePreview() {
             notificationPermissionGranted = false,
             onEditProfile = {}, onEditNameChange = {}, onEditPefChange = {}, onSaveProfile = {},
             onCancelEditProfile = {}, onReminderTimeChange = { _, _ -> }, onNotificationsChange = {},
-            onThemeModeChange = {}, versionName = "1.0",
+            onThemeModeChange = {}, versionName = "1.0", notificationPermanentlyDenied = true, showDebugTools = false,
         )
     }
 }

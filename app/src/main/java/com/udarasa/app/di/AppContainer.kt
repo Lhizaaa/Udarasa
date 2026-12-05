@@ -20,6 +20,8 @@ import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
 import com.udarasa.app.domain.usecase.AssessRiskUseCase
+import com.udarasa.app.notification.NotificationHelper
+import com.udarasa.app.worker.WorkScheduler
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -86,6 +88,10 @@ class AppContainer(private val context: Context) {
             ginaEvaluator = GinaSymptomControlEvaluator(),
         )
     }
+
+    val notificationHelper: NotificationHelper by lazy { NotificationHelper(context) }
+
+    val workScheduler: WorkScheduler by lazy { WorkScheduler(context) }
 
     private companion object {
         const val NETWORK_TIMEOUT_SECONDS = 15L

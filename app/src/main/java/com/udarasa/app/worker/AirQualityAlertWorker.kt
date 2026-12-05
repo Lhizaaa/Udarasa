@@ -1,0 +1,60 @@
+package com.udarasa.app.worker
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.udarasa.app.UdarasaApplication
+import com.udarasa.app.domain.evaluator.PM25_ALERT_THRESHOLD
+import com.udarasa.app.domain.model.AirQuality
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
+
+/**
+ * Worker periodik (±12 jam, mengikuti siklus pembaruan CAMS global): memperbarui data udara di koordinat
+ * terakhir yang tersimpan (tanpa lokasi latar belakang), lalu memberi notifikasi bila PM2.5 maksimum
+ * prakiraan 24 jam ke depan ≥ 37,5 µg/m³ (WHO AQG 2021 IT-3). Dengan [KEY_FORCE] (tombol uji debug)
+ * preferensi dan ambang diabaikan agar notifikasi selalu dapat didemokan.
+ */
+class AirQualityAlertWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as UdarasaApplication).container
+        val force = inputData.getBoolean(KEY_FORCE, false)
+        val preferences = container.userPreferencesRepository.userPreferences.first()
+        if (!force && !(preferences.onboardingCompleted && preferences.notificationsEnabled)) return Result.success()
+
+        val latitude = preferences.lastLatitude
+        val longitude = preferences.lastLongitude
+        if (latitude != null && longitude != null) {
+            val refreshed = container.airQualityRepository.refresh(latitude, longitude)
+            if (refreshed.isFailure && !force && runAttemptCount < MAX_ATTEMPTS) return Result.retry()
+        } else if (!force) {
+            return Result.success()
+        }
+
+        val forecast = container.airQualityRepository.observeForecast().first()
+        val maxPm25 = maxForecastPm25(forecast, System.currentTimeMillis()) ?: return Result.success()
+        if (force || maxPm25 >= PM25_ALERT_THRESHOLD) {
+            container.notificationHelper.showAirQualityAlert(maxPm25)
+        }
+        return Result.success()
+    }
+
+    companion object {
+        const val WORK_NAME = "air_quality_alert"
+        const val KEY_FORCE = "force"
+        private const val MAX_ATTEMPTS = 3
+        private val LOOKBACK_MILLIS = TimeUnit.HOURS.toMillis(1)
+        private val WINDOW_MILLIS = TimeUnit.HOURS.toMillis(24)
+
+        /** PM2.5 tertinggi dari prakiraan per jam dalam 24 jam ke depan (jam berjalan ikut dihitung); `null` bila tidak ada data. */
+        internal fun maxForecastPm25(forecast: List<AirQuality>, now: Long): Double? =
+            forecast
+                .filter { it.observedAt in (now - LOOKBACK_MILLIS)..(now + WINDOW_MILLIS) }
+                .mapNotNull { it.pm25 }
+                .maxOrNull()
+    }
+}

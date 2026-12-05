@@ -202,4 +202,20 @@
     <string name="settings_data_source_body">Kualitas udara: CAMS ENSEMBLE via Open-Meteo (CC BY 4.0). Model fuzzy disusun dari GINA 2025 &amp; WHO AQG 2021.</string>
     <string name="settings_version">Udarasa v%1$s</string>
     <string name="settings_saved">Profil tersimpan.</string>
+    <string name="settings_notifications_denied">Izin notifikasi ditolak. Aktifkan lewat pengaturan notifikasi aplikasi.</string>
+    <string name="settings_debug_label">Debug</string>
+    <string name="settings_debug_test_notifications">Uji notifikasi sekarang</string>
+    <string name="settings_debug_test_started">Worker uji dijalankan. Notifikasi muncul dalam beberapa detik.</string>
+
+    <!-- Notifikasi -->
+    <string name="notification_channel_air_quality">Peringatan polusi</string>
+    <string name="notification_channel_air_quality_description">Peringatan bila PM2.5 prakiraan 24 jam ke depan ≥ 37,5 µg/m³.</string>
+    <string name="notification_channel_medication">Pengingat obat</string>
+    <string name="notification_channel_medication_description">Pengingat harian obat pengontrol asma.</string>
+    <string name="notification_air_quality_title">Udara diprakirakan tidak sehat</string>
+    <string name="notification_air_quality_body">PM2.5 hingga %1$s µg/m³ dalam 24 jam ke depan. Kurangi aktivitas luar ruang, pakai masker, dan bawa pelega.</string>
+    <string name="notification_air_quality_ok_title">Prakiraan udara 24 jam</string>
+    <string name="notification_air_quality_ok_body">PM2.5 maksimum %1$s µg/m³, masih di bawah ambang 37,5 µg/m³. Tetap pantau gejalamu.</string>
+    <string name="notification_medication_title">Waktunya obat pengontrol</string>
+    <string name="notification_medication_body">Gunakan obat pengontrol sesuai rencana aksi, lalu catat di Udarasa.</string>
 </resources>

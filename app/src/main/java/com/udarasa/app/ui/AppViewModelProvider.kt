@@ -68,7 +68,11 @@ object AppViewModelProvider {
             MedicationViewModel(asthmaRepository = udarasaApplication().container.asthmaRepository)
         }
         initializer {
-            SettingsViewModel(userPreferencesRepository = udarasaApplication().container.userPreferencesRepository)
+            val container = udarasaApplication().container
+            SettingsViewModel(
+                userPreferencesRepository = container.userPreferencesRepository,
+                workScheduler = container.workScheduler,
+            )
         }
     }
 }

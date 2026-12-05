@@ -8,6 +8,7 @@ import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.domain.model.UserPreferences
 import com.udarasa.app.ui.onboarding.OnboardingViewModel
+import com.udarasa.app.worker.WorkScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,6 +45,7 @@ private data class SettingsControls(
  */
 class SettingsViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val workScheduler: WorkScheduler? = null,
 ) : ViewModel() {
 
     private val _controls = MutableStateFlow(SettingsControls())
@@ -130,6 +132,12 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         persist { userPreferencesRepository.setThemeMode(mode) }
+    }
+
+    /** Hanya dipanggil dari tombol debug: menjalankan kedua worker sekali untuk demo notifikasi. */
+    fun runNotificationTestNow() {
+        workScheduler?.runAllNow()
+        _controls.update { it.copy(messageRes = R.string.settings_debug_test_started) }
     }
 
     fun onMessageShown() {
