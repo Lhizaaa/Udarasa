@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.NotificationsNone
@@ -60,14 +61,17 @@ import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.ui.components.ActionZoneBadge
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.HeroSkyBackground
-import com.udarasa.app.ui.components.MethodChip
 import com.udarasa.app.ui.components.QuickActionCard
 import com.udarasa.app.ui.components.RiskGauge
+import com.udarasa.app.ui.components.labelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.DAY_MILLIS
 import com.udarasa.app.util.toDayDateLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.util.Locale
+
+private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
 @Composable
 fun DashboardScreen(
@@ -78,6 +82,7 @@ fun DashboardScreen(
     onNavigateToAirQuality: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToResult: (Long) -> Unit,
+    onNavigateToAssistant: (prompt: String, assessmentId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +96,7 @@ fun DashboardScreen(
         onAirQualityClick = onNavigateToAirQuality,
         onNotificationsClick = onNavigateToSettings,
         onAssessmentClick = onNavigateToResult,
+        onAskWhyClick = onNavigateToAssistant,
         modifier = modifier,
     )
 }
@@ -108,6 +114,7 @@ fun DashboardContent(
     onNotificationsClick: () -> Unit,
     onAssessmentClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onAskWhyClick: (prompt: String, assessmentId: Long) -> Unit = { _, _ -> },
 ) {
     val category = uiState.airQuality?.usAqiPm25?.let(AqiCategory::fromUsAqi)
     val snackbarHostState = remember { SnackbarHostState() }
@@ -142,10 +149,15 @@ fun DashboardContent(
                         )
                         val assessment = uiState.latestAssessment
                         if (assessment != null) {
+                            val askWhyPrompt = stringResource(
+                                R.string.dashboard_ask_why_prompt,
+                                stringResource(assessment.riskLevel.labelRes()).lowercase(IndonesianLocale),
+                            )
                             RiskSummaryCard(
                                 assessment = assessment,
                                 onClick = { onAssessmentClick(assessment.id) },
                                 onRecordPefClick = onPeakFlowClick,
+                                onAskWhyClick = { onAskWhyClick(askWhyPrompt, assessment.id) },
                             )
                         } else if (!uiState.isLoading) {
                             EmptyAssessmentCard(onSymptomCheckClick = onSymptomCheckClick)
@@ -223,6 +235,7 @@ private fun RiskSummaryCard(
     assessment: RiskAssessment,
     onClick: () -> Unit,
     onRecordPefClick: () -> Unit,
+    onAskWhyClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -245,7 +258,7 @@ private fun RiskSummaryCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 assessment.actionZone?.let { ActionZoneBadge(zone = it) }
-                MethodChip(method = assessment.method)
+                AskWhyChip(onClick = onAskWhyClick)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -260,6 +273,27 @@ private fun RiskSummaryCard(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+    }
+}
+
+/** Chip "✨ Tanya kenapa?" (Figma "03 Beranda"): membuka Tanya dengan prompt level hari ini; area sentuh ≥ 48dp. */
+@Composable
+private fun AskWhyChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.size(6.dp))
+            Text(stringResource(R.string.dashboard_ask_why), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

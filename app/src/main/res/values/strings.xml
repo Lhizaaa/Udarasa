@@ -16,6 +16,7 @@
     <!-- Navigasi -->
     <string name="nav_dashboard">Beranda</string>
     <string name="nav_air_quality">Udara</string>
+    <string name="nav_assistant">Tanya</string>
     <string name="nav_history">Riwayat</string>
     <string name="nav_settings">Profil</string>
 
@@ -81,6 +82,8 @@
     <string name="dashboard_greeting_anonymous">Halo!</string>
     <string name="dashboard_notifications">Pengaturan notifikasi</string>
     <string name="dashboard_see_reason">Lihat alasan &amp; rekomendasi</string>
+    <string name="dashboard_ask_why">Tanya kenapa?</string>
+    <string name="dashboard_ask_why_prompt">Kenapa risiko saya %1$s hari ini?</string>
     <string name="dashboard_no_assessment_title">Belum ada penilaian</string>
     <string name="dashboard_no_assessment_body">Mulai dengan cek kontrol asma untuk melihat risikomu hari ini.</string>
     <string name="dashboard_action_symptom">Cek Gejala</string>
@@ -109,7 +112,18 @@
     <string name="result_pef_value">%1$s%%</string>
     <string name="result_pef_label">PEF terbaik</string>
     <string name="result_pm25_label">PM2.5 µg/m³</string>
-    <string name="result_why_title">Mengapa hasil ini?</string>
+    <string name="result_ai_title">Penjelasan sederhana</string>
+    <string name="result_ai_badge">AI</string>
+    <string name="result_ai_explain">Jelaskan dengan bahasa sederhana</string>
+    <string name="result_ai_loading">Membuat penjelasan…</string>
+    <string name="result_ai_label">Dibuat AI · bisa keliru</string>
+    <string name="result_ai_ask_more">Tanya lebih lanjut</string>
+    <string name="result_ai_needs_internet">Butuh internet</string>
+    <string name="result_ai_error">Penjelasan belum bisa dibuat. Periksa koneksi lalu coba lagi.</string>
+    <string name="result_rules_title_fuzzy">Detail teknis (aturan fuzzy)</string>
+    <string name="result_rules_title_gina">Detail teknis (GINA)</string>
+    <string name="result_rules_expanded">Terbuka, ketuk untuk menyembunyikan</string>
+    <string name="result_rules_collapsed">Tertutup, ketuk untuk menampilkan</string>
     <string name="result_rule_alpha">α %1$s</string>
     <string name="result_rule_text">%1$s %2$s → %3$s</string>
     <string name="result_recommendation_title">Rekomendasi</string>
@@ -210,6 +224,45 @@
     <string name="settings_debug_label">Debug</string>
     <string name="settings_debug_test_notifications">Uji notifikasi sekarang</string>
     <string name="settings_debug_test_started">Worker uji dijalankan. Notifikasi muncul dalam beberapa detik.</string>
+
+    <string name="settings_ai_title">Asisten AI</string>
+    <string name="settings_ai_consent_title">Persetujuan data</string>
+    <string name="settings_ai_consent_given">Diberikan. Pertanyaan &amp; ringkasan penilaian dikirim ke Google Gemini tanpa nama atau lokasi.</string>
+    <string name="settings_ai_consent_not_given">Belum diberikan. Diminta saat pertama membuka tab Tanya.</string>
+    <string name="settings_ai_revoke">Cabut</string>
+    <string name="settings_ai_clear_history_body">Hapus semua pesan Tanya Udarasa dari perangkat ini</string>
+    <string name="settings_ai_demo_mode">Mode demo (tanpa kunci API): jawaban contoh, tidak ada data yang dikirim ke AI.</string>
+    <string name="settings_ai_consent_revoked">Persetujuan asisten AI dicabut.</string>
+    <string name="settings_ai_history_cleared">Riwayat chat dihapus.</string>
+
+    <!-- Asisten AI (Tanya Udarasa) -->
+    <string name="assistant_title">Tanya Udarasa</string>
+    <string name="assistant_subtitle">Asisten edukasi AI</string>
+    <string name="assistant_disclaimer">Jawaban dibuat AI dan bisa keliru. Untuk keputusan pengobatan, ikuti rencana aksi dari doktermu.</string>
+    <string name="assistant_demo_banner">Mode demo: jawaban contoh tanpa AI karena kunci API belum diatur.</string>
+    <string name="assistant_offline_banner">Kamu sedang offline. Bila sesak berat, segera hubungi 119 atau ke IGD.</string>
+    <string name="assistant_context">Konteks: %1$s</string>
+    <string name="assistant_context_risk">Risiko %1$s</string>
+    <string name="assistant_context_pm25">PM2.5 %1$d</string>
+    <string name="assistant_empty_title">Halo! Ada yang ingin kamu tanyakan?</string>
+    <string name="assistant_empty_body">Tanyakan arti hasil penilaian, zona PEF, atau kualitas udara. Jawaban bersifat edukatif.</string>
+    <string name="assistant_suggestion_why_risk">Kenapa risiko saya %1$s?</string>
+    <string name="assistant_suggestion_yellow_zone">Apa arti zona kuning?</string>
+    <string name="assistant_suggestion_emergency">Kapan harus ke IGD?</string>
+    <string name="assistant_input_placeholder">Tulis pertanyaanmu…</string>
+    <string name="assistant_send">Kirim</string>
+    <string name="assistant_typing">Asisten sedang mengetik</string>
+    <string name="assistant_safety_label">Peringatan keselamatan</string>
+    <string name="assistant_bubble_user">Kamu: %1$s</string>
+    <string name="assistant_bubble_assistant">Asisten: %1$s</string>
+    <string name="assistant_clear_history">Hapus riwayat chat</string>
+    <string name="assistant_clear_dialog_title">Hapus riwayat chat?</string>
+    <string name="assistant_clear_dialog_body">Semua pesan percakapan dihapus dari perangkat ini.</string>
+    <string name="assistant_consent_title">Izinkan asisten AI?</string>
+    <string name="assistant_consent_body">Untuk menjawab, Udarasa mengirim pertanyaanmu dan ringkasan hasil penilaian (level risiko, skor kontrol, persentase PEF, PM2.5) ke layanan Google Gemini. Nama dan lokasimu tidak dikirim.\n\nPersetujuan bisa dicabut kapan saja di Profil → Asisten AI.\n\nDarurat? Jangan menunggu jawaban: segera hubungi 119 atau ke IGD.</string>
+    <string name="assistant_consent_agree">Setuju</string>
+    <string name="assistant_consent_decline">Tidak sekarang</string>
+    <string name="assistant_error_send">Gagal mendapat jawaban. Periksa koneksi lalu coba lagi.</string>
 
     <!-- Notifikasi -->
     <string name="notification_channel_air_quality">Peringatan polusi</string>

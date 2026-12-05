@@ -2,7 +2,8 @@ package com.udarasa.app.domain.model
 
 /**
  * Preferensi pengguna yang disimpan di DataStore. Koordinat terakhir dipakai worker
- * karena aplikasi tidak meminta izin lokasi latar belakang.
+ * karena aplikasi tidak meminta izin lokasi latar belakang. [aiConsentGiven] = persetujuan sekali
+ * sebelum konteks penilaian dikirim ke asisten AI.
  */
 data class UserPreferences(
     val userName: String = "",
@@ -14,4 +15,5 @@ data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastLatitude: Double? = null,
     val lastLongitude: Double? = null,
+    val aiConsentGiven: Boolean = false,
 )

@@ -2,6 +2,7 @@ package com.udarasa.app.data.local
 
 import androidx.room.TypeConverter
 import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.domain.model.ChatRole
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskLevel
 
@@ -28,6 +29,12 @@ class Converters {
 
     @TypeConverter
     fun toActionZone(value: String?): ActionZone? = value?.let(ActionZone::valueOf)
+
+    @TypeConverter
+    fun fromChatRole(value: ChatRole): String = value.name
+
+    @TypeConverter
+    fun toChatRole(value: String): ChatRole = ChatRole.valueOf(value)
 
     @TypeConverter
     fun fromStringList(value: List<String>): String = value.joinToString(SEPARATOR)

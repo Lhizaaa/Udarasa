@@ -1,5 +1,8 @@
 package com.udarasa.app.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarItemDefaults
@@ -24,7 +27,11 @@ import com.udarasa.app.ui.navigation.TopLevelDestination
 import com.udarasa.app.ui.navigation.UdarasaNavHost
 import com.udarasa.app.ui.navigation.navigateToTopLevel
 
-/** Kerangka aplikasi: navigasi adaptif (bar/rail) yang hanya tampil di empat tujuan utama. */
+/**
+ * Kerangka aplikasi: navigasi adaptif (bar/rail) yang hanya tampil di lima tujuan utama, dan disembunyikan
+ * selama keyboard terbuka agar kolom input (mis. layar Tanya) menempel tepat di atas keyboard.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UdarasaApp(
     startDestination: String,
@@ -37,6 +44,7 @@ fun UdarasaApp(
         currentDestination?.hierarchy?.any { it.route == destination.screen.route } == true
     }
     val isTopLevel = currentTopLevel != null || (currentDestination == null && startDestination != Screen.Onboarding.route)
+    val showNavigation = isTopLevel && !WindowInsets.isImeVisible
 
     val navigationState = rememberNavigationSuiteScaffoldState(
         initialValue = if (startDestination == Screen.Onboarding.route) {
@@ -45,8 +53,8 @@ fun UdarasaApp(
             NavigationSuiteScaffoldValue.Visible
         },
     )
-    LaunchedEffect(isTopLevel) {
-        if (isTopLevel) navigationState.show() else navigationState.hide()
+    LaunchedEffect(showNavigation) {
+        if (showNavigation) navigationState.show() else navigationState.hide()
     }
 
     val itemColors = ShortNavigationBarItemDefaults.colors(

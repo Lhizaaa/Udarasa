@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.udarasa.app.UdarasaApplication
 import com.udarasa.app.ui.airquality.AirQualityViewModel
+import com.udarasa.app.ui.assistant.AssistantViewModel
 import com.udarasa.app.ui.dashboard.DashboardViewModel
 import com.udarasa.app.ui.history.HistoryViewModel
 import com.udarasa.app.ui.medication.MedicationViewModel
@@ -42,9 +43,13 @@ object AppViewModelProvider {
             )
         }
         initializer {
+            val container = udarasaApplication().container
             RiskResultViewModel(
                 savedStateHandle = createSavedStateHandle(),
-                asthmaRepository = udarasaApplication().container.asthmaRepository,
+                asthmaRepository = container.asthmaRepository,
+                assistantRepository = container.assistantRepository,
+                userPreferencesRepository = container.userPreferencesRepository,
+                isOnline = container.isOnline,
             )
         }
         initializer {
@@ -72,6 +77,19 @@ object AppViewModelProvider {
             SettingsViewModel(
                 userPreferencesRepository = container.userPreferencesRepository,
                 workScheduler = container.workScheduler,
+                assistantRepository = container.assistantRepository,
+                aiChatClient = container.aiChatClient,
+            )
+        }
+        initializer {
+            val container = udarasaApplication().container
+            AssistantViewModel(
+                savedStateHandle = createSavedStateHandle(),
+                assistantRepository = container.assistantRepository,
+                asthmaRepository = container.asthmaRepository,
+                userPreferencesRepository = container.userPreferencesRepository,
+                aiChatClient = container.aiChatClient,
+                isOnline = container.isOnline,
             )
         }
     }

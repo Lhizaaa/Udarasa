@@ -1,6 +1,6 @@
 # Audit Akhir terhadap CLAUDE.md
 
-Tanggal: 5 Desember 2026 · Cabang `main` (perubahan 8B, 9B, dan cek visual belum di-commit).
+Tanggal: 5 Desember 2026 · Cabang `main`. **Diperbarui 6 Desember 2026** untuk Tahap 10 (Asisten AI, 10A–10C): kelas dan rute baru di §9, baris yang berubah ditandai "(Tahap 10)". Perubahan Tahap 10 belum di-commit.
 
 **Cara audit:** setiap nama paket, kelas, file, rute, tabel, signature, dan angka di CLAUDE.md dicari di kode dengan `grep`. Statusnya ditulis ADA atau TIDAK ADA beserta lokasinya. Semua path relatif terhadap `app/src/main/java/com/udarasa/app/`, kecuali yang diawali `app/`, `test/`, atau `res/`. `test/` berarti `app/src/test/java/com/udarasa/app/`, dan `res/` berarti `app/src/main/res/`.
 
@@ -53,14 +53,14 @@ Tanggal: 5 Desember 2026 · Cabang `main` (perubahan 8B, 9B, dan cek visual belu
 
 | Butir CLAUDE.md | Status | Path |
 |---|---|---|
-| `UdarasaDatabase` (v2, `exportSchema=false`) | ADA | `data/local/UdarasaDatabase.kt:43–47` |
-| `MIGRATION_1_2` + `fallbackToDestructiveMigration(dropAllTables = true)` | ADA | `data/local/UdarasaDatabase.kt:25`, `:64` |
+| `UdarasaDatabase` (v3, `exportSchema=false`, 6 tabel termasuk `chat_messages`) (Tahap 10) | ADA | `data/local/UdarasaDatabase.kt:40–48` |
+| `MIGRATION_1_2` + `fallbackToDestructiveMigration(dropAllTables = true)` (v2→v3 tanpa migrasi) | ADA | `data/local/UdarasaDatabase.kt:27`, `:70` |
 | `Converters` (enum ↔ String, `List<String>` ↔ "\|") | ADA | `data/local/Converters.kt:12` |
 | `SymptomCheckEntity` → `symptom_checks` | ADA | `data/local/entity/SymptomCheckEntity.kt:6` |
 | `PeakFlowEntity` → `peak_flow_readings` | ADA | `data/local/entity/PeakFlowEntity.kt:6` |
 | `MedicationLogEntity` → `medication_logs` | ADA | `data/local/entity/MedicationLogEntity.kt:7` |
 | `AirQualityEntity` → `air_quality_snapshots` (+ `usAqiPm25?`) | ADA | `data/local/entity/AirQualityEntity.kt:6`, `:16` |
-| `RiskAssessmentEntity` → `risk_assessments` | ADA | `data/local/entity/RiskAssessmentEntity.kt:15` |
+| `RiskAssessmentEntity` → `risk_assessments` (+ `aiExplanation?`, Tahap 10) | ADA | `data/local/entity/RiskAssessmentEntity.kt:15`, `:54` |
 | FK CASCADE (`symptomCheckId`) / SET_NULL (`peakFlowId`, `airQualityId`) + 3 indeks | ADA | `data/local/entity/RiskAssessmentEntity.kt:21`, `:27`, `:36` |
 | `SymptomCheckDao`, `PeakFlowDao`, `MedicationLogDao`, `AirQualityDao`, `RiskAssessmentDao` | ADA | `data/local/dao/*.kt` (query list → `Flow`) |
 | `OpenMeteoAirQualityApi` `@GET("v1/air-quality")` | ADA | `data/remote/OpenMeteoAirQualityApi.kt:11`, `:13` |
@@ -71,7 +71,7 @@ Tanggal: 5 Desember 2026 · Cabang `main` (perubahan 8B, 9B, dan cek visual belu
 | `utc_offset_seconds` untuk parse waktu | ADA | `data/mapper/Mappers.kt:110` |
 | `Mappers.kt`: `AirQualityResponseDto.toEntities(fetchedAt)`, `toDomain()`, `toEntity()` | ADA | `data/mapper/Mappers.kt:113` |
 | `UserPreferencesRepository.userPreferences: Flow<UserPreferences>` | ADA | `data/preferences/UserPreferencesRepository.kt:30`, `:48` |
-| 9 kunci DataStore (userName … lastLongitude, default jam 7:00, tema SYSTEM) | ADA | `data/preferences/UserPreferencesRepository.kt:35–43`, `domain/model/UserPreferences.kt` |
+| 9 kunci DataStore (userName … lastLongitude, default jam 7:00, tema SYSTEM) + `aiConsentGiven` (Tahap 10) | ADA | `data/preferences/UserPreferencesRepository.kt:35–43`, `domain/model/UserPreferences.kt` |
 | `LocationTracker` coarse, `PRIORITY_BALANCED_POWER_ACCURACY`, tanpa izin → `null` | ADA | `data/location/LocationTracker.kt:46`, `:57`, `:61` |
 | `AsthmaRepository` (13 fungsi sesuai signature) | ADA | `data/repository/AsthmaRepository.kt:14–27` |
 | `OfflineFirstAsthmaRepository` | ADA | `data/repository/OfflineFirstAsthmaRepository.kt:25` |
@@ -97,8 +97,8 @@ Tanggal: 5 Desember 2026 · Cabang `main` (perubahan 8B, 9B, dan cek visual belu
 | `ui/UdarasaApp.kt` (`NavigationSuiteScaffold`) | ADA | `ui/UdarasaApp.kt:29` |
 | `ui/AppViewModelProvider.kt` | ADA | `ui/AppViewModelProvider.kt:21` |
 | `Screen` (sealed class) | ADA | `ui/navigation/Screen.kt:4` |
-| `TopLevelDestination` (enum: Beranda, Udara, Riwayat, Profil) | ADA | `ui/navigation/TopLevelDestination.kt:23–26` |
-| `UdarasaNavHost` | ADA | `ui/navigation/UdarasaNavHost.kt:31` |
+| `TopLevelDestination` (enum: Beranda, Udara, **Tanya**, Riwayat, Profil) (Tahap 10) | ADA | `ui/navigation/TopLevelDestination.kt:25–29` |
+| `UdarasaNavHost` (10 rute) | ADA | `ui/navigation/UdarasaNavHost.kt` |
 | `Color.kt` (`UdarasaColors`, `LocalUdarasaColors`) | ADA | `ui/theme/Color.kt:143`, `:194` |
 | `Theme.kt` (`UdarasaTheme`, dynamicColor=false) | ADA | `ui/theme/Theme.kt:14–18` |
 | `Type.kt` (`PlusJakartaSans`, 5 bobot di `res/font`) | ADA | `ui/theme/Type.kt:11` |
@@ -110,15 +110,16 @@ Tanggal: 5 Desember 2026 · Cabang `main` (perubahan 8B, 9B, dan cek visual belu
 
 | Screen object | route (CLAUDE.md) | Status | Path |
 |---|---|---|---|
-| Onboarding | `onboarding` | ADA | `ui/navigation/Screen.kt:5` |
-| Dashboard | `dashboard` | ADA | `ui/navigation/Screen.kt:6` |
-| SymptomCheck | `symptom_check` | ADA | `ui/navigation/Screen.kt:7` |
-| PeakFlow | `peak_flow` | ADA | `ui/navigation/Screen.kt:8` |
-| AirQuality | `air_quality` | ADA | `ui/navigation/Screen.kt:9` |
-| History | `history` | ADA | `ui/navigation/Screen.kt:10` |
-| Medication | `medication` | ADA | `ui/navigation/Screen.kt:11` |
-| Settings | `settings` | ADA | `ui/navigation/Screen.kt:12` |
-| RiskResult | `risk_result/{assessmentId}` + `createRoute(id)` | ADA | `ui/navigation/Screen.kt:14–17` |
+| Onboarding | `onboarding` | ADA | `ui/navigation/Screen.kt:7` |
+| Dashboard | `dashboard` | ADA | `ui/navigation/Screen.kt:8` |
+| SymptomCheck | `symptom_check` | ADA | `ui/navigation/Screen.kt:9` |
+| PeakFlow | `peak_flow` | ADA | `ui/navigation/Screen.kt:10` |
+| AirQuality | `air_quality` | ADA | `ui/navigation/Screen.kt:11` |
+| History | `history` | ADA | `ui/navigation/Screen.kt:12` |
+| Medication | `medication` | ADA | `ui/navigation/Screen.kt:13` |
+| Settings | `settings` | ADA | `ui/navigation/Screen.kt:14` |
+| RiskResult | `risk_result/{assessmentId}` + `createRoute(id)` | ADA | `ui/navigation/Screen.kt:16–19` |
+| **Assistant** (Tahap 10) | `assistant?prompt={prompt}&assessmentId={assessmentId}` + `createRoute(prompt?, assessmentId?)`; `prompt` String nullable (default `null`), `assessmentId` Long (default `-1` = `NO_ASSESSMENT_ID`) | ADA | `ui/navigation/Screen.kt:26`, `:32`; NavHost `ui/navigation/UdarasaNavHost.kt:108–119` |
 | Start: onboarding bila `onboardingCompleted=false`, selain itu dashboard | ADA | `MainActivity.kt:34–36` |
 
 ## 3. Layar, ViewModel, UiState
@@ -132,10 +133,11 @@ Kolom "Screen/Content" mengecek pasangan `XxxScreen` (stateful) dan `XxxContent`
 | SymptomCheck | ADA/ADA | 2 | `SymptomCheckUiState` (+ `savedAssessmentId: Long?`) ADA | `_uiState` privat + `asStateFlow()` | `ui/symptom/` |
 | PeakFlow | ADA/ADA | 2 | `PeakFlowUiState` ADA | `stateIn` | `ui/peakflow/` |
 | AirQuality | ADA/ADA | 3 | `AirQualityUiState` (sealed interface) ADA | `stateIn` | `ui/airquality/` |
-| RiskResult | ADA/ADA | 3 | `RiskResultUiState` ADA (SavedStateHandle "assessmentId") | `stateIn` | `ui/result/` |
+| RiskResult | ADA/ADA | 3 | `RiskResultUiState` ADA (SavedStateHandle "assessmentId"; + `aiExplanation`, `isOffline`, `needsAiConsent`, Tahap 10) | `stateIn` | `ui/result/` |
 | History | ADA/ADA | 2 | `HistoryUiState` ADA | `stateIn` | `ui/history/` |
 | Medication | ADA/ADA | 1 | `MedicationUiState` ADA | `stateIn` | `ui/medication/` |
-| Settings | ADA/ADA | 2 | `SettingsUiState` ADA | `stateIn` | `ui/settings/` |
+| Settings | ADA/ADA | 2 | `SettingsUiState` ADA (+ `isAiDemoMode`, Tahap 10) | `stateIn` | `ui/settings/` |
+| **Assistant** (Tahap 10) | ADA/ADA | 3 | `AssistantUiState` ADA | `combine(…).stateIn` | `ui/assistant/` |
 
 Signature kunci:
 
@@ -173,11 +175,11 @@ Signature kunci:
 | Dilarang `!!` | `grep '!!'` di `main` = 0 | ADA (patuh) |
 | Domain tanpa `android.*` | `grep '^import android' domain` = 0 | ADA (patuh) |
 | `MutableStateFlow` selalu privat | tidak ada `MutableStateFlow` publik di `ui/` | ADA (patuh) |
-| `collectAsStateWithLifecycle` | 9/9 Screen; `collectAsState()` biasa = 0 | ADA (patuh) |
+| `collectAsStateWithLifecycle` | 10/10 Screen (termasuk `AssistantScreen`); `collectAsState()` biasa = 0 | ADA (patuh) |
 | KDoc di domain dan repository | semua file `domain/` dan `data/repository/` punya KDoc | ADA (patuh) |
 | Tanpa komentar per baris | hanya judul bagian (`// ---- … ----`) dan 1 catatan alasan di `NotificationHelper.kt:98` | ADA (patuh) |
 | Teks UI di `strings.xml` | `Text("…")` literal di `ui/` = 0 | ADA (patuh) |
-| Izin hanya `ACCESS_COARSE_LOCATION` (tanpa FINE/BACKGROUND) | manifest: INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION, POST_NOTIFICATIONS | ADA (patuh) |
+| Izin hanya `ACCESS_COARSE_LOCATION` (tanpa FINE/BACKGROUND) | manifest: INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION, POST_NOTIFICATIONS. Tahap 10 tidak menambah izin (status online memakai `ACCESS_NETWORK_STATE` yang sudah ada) | ADA (patuh) |
 | `rememberLauncherForActivityResult` di Onboarding dan AirQuality | 3 dan 2 pemakaian | ADA |
 | Splash `core-splashscreen` | `installSplashScreen` di `MainActivity.kt:11`; dependensi di `app/build.gradle.kts:46` | ADA |
 | Onboarding `HorizontalPager` 3 halaman | `ui/onboarding/OnboardingScreen.kt` | ADA |
@@ -210,6 +212,11 @@ Test tambahan (tidak disebut CLAUDE.md, tidak bertentangan):
 - `ui/airquality/AirQualityViewModelTest.kt`, `ui/history/HistoryViewModelTest.kt`, `ui/medication/MedicationViewModelTest.kt`, `ui/peakflow/PeakFlowViewModelTest.kt`, `ui/result/RiskResultViewModelTest.kt`, `ui/settings/SettingsViewModelTest.kt`
 - `worker/AirQualityAlertWorkerTest.kt`, `worker/WorkSchedulerTest.kt`
 - `testutil/InMemoryPreferencesDataStore.kt`
+- Tahap 10:
+  - `data/ai/GeminiDtosTest.kt`, `domain/assistant/AssistantContextBuilderTest.kt`, `domain/assistant/RedFlagDetectorTest.kt`;
+  - `ui/assistant/AssistantViewModelTest.kt`, `ui/navigation/ScreenTest.kt`, `ui/components/ChatTextFormatTest.kt`;
+  - `ui/result/RiskResultViewModelTest.kt` ditambah 4 test cache penjelasan AI;
+  - `testutil/InMemoryChatMessageDao.kt`, `testutil/InMemoryRiskAssessmentDao.kt`, `testutil/CountingAiChatClient.kt`.
 
 ## 7. Yang diperbaiki dalam audit ini
 
@@ -251,4 +258,69 @@ Test tambahan (tidak disebut CLAUDE.md, tidak bertentangan):
     - `res/xml/data_extraction_rules.xml` untuk Android 12+;
     - `res/xml/backup_rules.xml` (`fullBackupContent`) untuk Android 8–11, karena minSdk 26.
   - Alasannya ditulis sebagai komentar di kedua XML dan di `docs/QNA.md` no. 25.
+
+## 9. Tahap 10: Asisten AI (kelas dan rute baru)
+
+Acuan nama: CLAUDE.md bagian "Asisten AI" dan `docs/AI_ASSISTANT.md`. Semua nama dicari dengan `grep`; semuanya **ADA**.
+
+### 9.1 Domain dan data
+
+| Butir | Status | Path |
+|---|---|---|
+| `ChatRole` (enum `USER`, `ASSISTANT`) | ADA | `domain/model/ChatRole.kt:4` |
+| `ChatMessage(id, role, text, createdAt, assessmentId?, isSafetyNotice)` | ADA | `domain/model/ChatMessage.kt:7` |
+| `AssistantPrompts` (object: `SYSTEM_INSTRUCTION`, `EMERGENCY_REPLY`, `FALLBACK_REPLY`, `explainPrompt`) | ADA | `domain/assistant/AssistantPrompts.kt:7`, `:9`, `:18`, `:24`, `:27` |
+| `AssistantContextBuilder.build(assessment, airQuality, relieverUses7d)` (tanpa nama/koordinat) | ADA | `domain/assistant/AssistantContextBuilder.kt:16`, `:18` |
+| `RedFlagDetector.isEmergency(text)` | ADA | `domain/assistant/RedFlagDetector.kt:8`, `:10` |
+| `AiChatClient` (interface: `isConfigured`, `generate`) | ADA | `data/ai/AiChatClient.kt:9–11` |
+| `GeminiApi` (header `x-goog-api-key`, base `https://generativelanguage.googleapis.com/`) | ADA | `data/ai/GeminiApi.kt:11`, `:20–21` |
+| `GeminiChatClient` (default model, respons diblokir → `Result.failure`) | ADA | `data/ai/GeminiChatClient.kt:16` |
+| `FakeAiChatClient` (mode demo, `isConfigured = false`) | ADA | `data/ai/FakeAiChatClient.kt:10` |
+| `dto/GeminiDtos.kt` (`GenerateContentRequest`, `ContentDto`, `PartDto`, `GenerationConfigDto` 0,3/512, `GenerateContentResponse`, `CandidateDto`, `PromptFeedbackDto`, `firstText()`) | ADA | `data/ai/dto/GeminiDtos.kt:10–51` |
+| `ChatMessageEntity` → `chat_messages` (indeks `assessmentId`) | ADA | `data/local/entity/ChatMessageEntity.kt:14`, `:23`, `:25` |
+| `ChatMessageDao` (`insert`, `observeAll`, `observeRecent`, `deleteAll`) | ADA | `data/local/dao/ChatMessageDao.kt:10–24` |
+| `RiskAssessmentDao.getAiExplanation` / `updateAiExplanation` | ADA | `data/local/dao/RiskAssessmentDao.kt:35`, `:38` |
+| `UdarasaDatabase.chatMessageDao()` | ADA | `data/local/UdarasaDatabase.kt:58` |
+| `AssistantRepository` (`observeMessages`, `sendMessage`, `explainAssessment`, `getCachedExplanation`, `clearHistory`) | ADA | `data/repository/AssistantRepository.kt:10–17` |
+| `DefaultAssistantRepository` (darurat → tanpa AI; persetujuan; riwayat 10 pesan; cache `aiExplanation`) | ADA | `data/repository/DefaultAssistantRepository.kt:28` |
+| `UserPreferences.aiConsentGiven` + `setAiConsentGiven` | ADA | `domain/model/UserPreferences.kt:18`, `data/preferences/UserPreferencesRepository.kt:44`, `:88` |
+| `BuildConfig.GEMINI_API_KEY` / `GEMINI_MODEL` dari `local.properties` (di `.gitignore`) | ADA | `app/build.gradle.kts:34–35`, `:51` |
+| `AppContainer.aiChatClient` (Gemini bila ada kunci, selain itu Fake), `assistantRepository`, `isOnline`; log Gemini BASIC + `redactHeader` | ADA | `di/AppContainer.kt:148`, `:160`, `:177`, `:124` |
+
+### 9.2 UI dan navigasi
+
+| Butir | Status | Path |
+|---|---|---|
+| `AssistantScreen(viewModel, onDeclineConsent)` + `AssistantContent(…)` (+ 3 `@Preview`) | ADA | `ui/assistant/AssistantScreen.kt:94`, `:114` |
+| `AssistantViewModel` + `AssistantUiState` (`canSend`; `onInputChange`, `send`, `onSuggestionClick`, `giveConsent`, `clearHistory`) | ADA | `ui/assistant/AssistantViewModel.kt:31`, `:55`, `:112–128` |
+| `ChatBubble`, `AssistantAvatar`, `TypingIndicator`, `formatChatText` (internal) | ADA | `ui/components/ChatBubble.kt:67`, `:77`, `:93`, `:212` |
+| `AiExplanationCard` + `AiExplanationState` (`Idle`/`Loading`/`Ready`/`Failed`) | ADA | `ui/components/AiExplanationCard.kt:63`, `:76` |
+| `AiConsentDialog(onAgree, onDecline)` (dipakai Tanya dan Hasil Risiko) | ADA | `ui/components/AiConsentDialog.kt:21`; `ui/assistant/AssistantScreen.kt:212`, `ui/result/RiskResultScreen.kt:149` |
+| `RiskResultViewModel.explain()` / `giveAiConsentAndExplain()` | ADA | `ui/result/RiskResultViewModel.kt:87`, `:92` |
+| Kartu "Detail teknis (aturan fuzzy)" / "Detail teknis (GINA)" (`TechnicalDetailCard`, bisa dilipat) | ADA | `ui/result/RiskResultScreen.kt:185`, `:288` |
+| Chip "Tanya kenapa?" di Beranda (`AskWhyChip`, `onNavigateToAssistant`) | ADA | `ui/dashboard/DashboardScreen.kt:85`, `:261` |
+| Settings "Asisten AI": `revokeAiConsent()`, `clearChatHistory()` | ADA | `ui/settings/SettingsViewModel.kt:146`, `:152` |
+| `navigateToTopLevel` (tab Tanya → `assistant`) dan `navigateToAssistant(prompt, assessmentId)` | ADA | `ui/navigation/UdarasaNavHost.kt:151`, `:171` |
+| Navigasi disembunyikan saat keyboard tampil (`WindowInsets.isImeVisible`) | ADA | `ui/UdarasaApp.kt:47` |
+| `AppViewModelProvider`: initializer `AssistantViewModel`, dependensi baru `RiskResultViewModel` dan `SettingsViewModel` | ADA | `ui/AppViewModelProvider.kt:47`, `:77`, `:86` |
+
+### 9.3 Aturan mutlak setelah Tahap 10
+
+| Aturan | Hasil cek (6 Des 2026) |
+|---|---|
+| `!!` di `app/src` | 0 |
+| `import android` di `domain/` (termasuk `domain/assistant/`) | 0 |
+| `MutableStateFlow` publik di `ui/` | 0 |
+| `Text("…")` literal | 0 (semua teks AI di `strings.xml`) |
+| Kunci Gemini di file repo (termasuk file baru yang belum di-*track*) | 0. Hanya jumlah kemunculan yang dihitung, nilainya tidak ditampilkan |
+| Izin baru | Tidak ada |
+
+### 9.4 Temuan dan perbaikan dalam verifikasi Tahap 10
+
+| Temuan | Tindakan |
+|---|---|
+| Tab "Beranda" tidak berpindah setelah Tanya dibuka dari chip Beranda (`restoreState` memulihkan tumpukan Tanya) | Diperbaiki di 10C: `navigateToTopLevel(DASHBOARD)` memakai `popBackStack(dashboard, saveState = true)`; masuk kontekstual memakai `navigateToAssistant` |
+| Jawaban demo `FakeAiChatClient` masih merujuk kartu lama "Mengapa hasil ini?" | Diganti menjadi "Detail teknis" di Hasil Risiko |
+| Teks miring `*…*` dari Gemini tampil dengan tanda bintang | `formatChatText` kini merender miring; diuji `ChatTextFormatTest` |
+| Baris "Aktivitas luar terbaik" (`ActivityRow`) di frame Figma "03 Beranda" belum ada di aplikasi | Bukan bagian Tahap 10; direncanakan di Tahap 11 (`docs/ACTIVITY_WINDOW.md`) |
 

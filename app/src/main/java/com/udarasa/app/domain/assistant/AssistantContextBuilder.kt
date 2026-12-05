@@ -1,0 +1,81 @@
+package com.udarasa.app.domain.assistant
+
+import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.domain.model.AsthmaControlLevel
+import com.udarasa.app.domain.model.RiskAssessment
+import com.udarasa.app.domain.model.RiskLevel
+import java.util.Locale
+
+/**
+ * Menyusun konteks teks untuk AI dari hasil SPK, kualitas udara, dan pemakaian pelega.
+ * Data minimal demi privasi: tanpa nama pengguna dan tanpa koordinat (`latitude`/`longitude` tidak pernah dibaca),
+ * dan angka disajikan sebagai hasil sistem yang tidak boleh dihitung ulang oleh AI.
+ */
+class AssistantContextBuilder {
+
+    fun build(assessment: RiskAssessment?, airQuality: AirQuality?, relieverUses7d: Int): String = buildString {
+        appendLine("Konteks dari aplikasi Udarasa (hasil sistem, jangan dihitung ulang):")
+        if (assessment == null) {
+            appendLine("- Penilaian risiko: belum ada.")
+        } else {
+            val score = assessment.riskScore?.let { "skor ${it.format()}/100" } ?: "tanpa skor (metode GINA)"
+            appendLine("- Penilaian risiko: ${assessment.method}, $score, tingkat ${assessment.riskLevel.label()}.")
+            appendLine("- Kontrol gejala GINA: ${assessment.controlScore}/4 (${assessment.controlLevel.label()}).")
+            val pef = assessment.pefPercent
+            appendLine(
+                if (pef == null) {
+                    "- PEF: tidak dicatat."
+                } else {
+                    "- PEF: ${pef.format(0)}% dari nilai terbaik" + (assessment.actionZone?.let { " (zona ${it.label()})" } ?: "") + "."
+                },
+            )
+            assessment.pm25?.let { appendLine("- PM2.5 saat penilaian: ${it.format()} µg/m³.") }
+            if (assessment.firedRules.isNotEmpty()) {
+                appendLine("- Aturan yang aktif: ${assessment.firedRules.joinToString("; ")}.")
+            }
+        }
+        if (airQuality == null) {
+            appendLine("- Kualitas udara terkini: belum tersedia.")
+        } else {
+            val pm25 = airQuality.pm25?.let { "PM2.5 ${it.format()} µg/m³" } ?: "PM2.5 tidak tersedia"
+            val aqi = airQuality.usAqiPm25?.let { "; AQI PM2.5 $it (${AqiCategory.fromUsAqi(it).label()})" } ?: ""
+            appendLine("- Kualitas udara terkini (prakiraan model CAMS): $pm25$aqi.")
+        }
+        append("- Pemakaian obat pelega 7 hari terakhir: $relieverUses7d kali.")
+    }
+
+    private fun Double.format(digits: Int = 1): String = String.format(ID_LOCALE, "%.${digits}f", this)
+
+    private fun RiskLevel.label(): String = when (this) {
+        RiskLevel.RENDAH -> "rendah"
+        RiskLevel.MENENGAH -> "menengah"
+        RiskLevel.TINGGI -> "tinggi"
+    }
+
+    private fun AsthmaControlLevel.label(): String = when (this) {
+        AsthmaControlLevel.TERKONTROL -> "terkontrol"
+        AsthmaControlLevel.TERKONTROL_SEBAGIAN -> "terkontrol sebagian"
+        AsthmaControlLevel.TIDAK_TERKONTROL -> "tidak terkontrol"
+    }
+
+    private fun ActionZone.label(): String = when (this) {
+        ActionZone.HIJAU -> "hijau"
+        ActionZone.KUNING -> "kuning"
+        ActionZone.MERAH -> "merah"
+    }
+
+    private fun AqiCategory.label(): String = when (this) {
+        AqiCategory.BAIK -> "baik"
+        AqiCategory.SEDANG -> "sedang"
+        AqiCategory.TIDAK_SEHAT_SENSITIF -> "tidak sehat bagi kelompok sensitif"
+        AqiCategory.TIDAK_SEHAT -> "tidak sehat"
+        AqiCategory.SANGAT_TIDAK_SEHAT -> "sangat tidak sehat"
+        AqiCategory.BERBAHAYA -> "berbahaya"
+    }
+
+    private companion object {
+        val ID_LOCALE: Locale = Locale.forLanguageTag("id-ID")
+    }
+}

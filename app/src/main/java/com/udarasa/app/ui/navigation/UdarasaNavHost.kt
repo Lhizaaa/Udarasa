@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.udarasa.app.ui.AppViewModelProvider
 import com.udarasa.app.ui.airquality.AirQualityScreen
+import com.udarasa.app.ui.assistant.AssistantScreen
 import com.udarasa.app.ui.dashboard.DashboardScreen
 import com.udarasa.app.ui.history.HistoryScreen
 import com.udarasa.app.ui.medication.MedicationScreen
@@ -26,7 +27,7 @@ import com.udarasa.app.ui.symptom.SymptomCheckScreen
 
 private const val TRANSITION_MILLIS = 250
 
-/** Graf navigasi aplikasi: 9 rute sesuai `Screen`; tab utama memakai [navigateToTopLevel]. */
+/** Graf navigasi aplikasi: 10 rute sesuai `Screen`; tab utama memakai [navigateToTopLevel]. */
 @Composable
 fun UdarasaNavHost(
     navController: NavHostController,
@@ -65,6 +66,7 @@ fun UdarasaNavHost(
                 onNavigateToAirQuality = { navController.navigateToTopLevel(TopLevelDestination.AIR_QUALITY) },
                 onNavigateToSettings = { navController.navigateToTopLevel(TopLevelDestination.SETTINGS) },
                 onNavigateToResult = { id -> navController.navigate(Screen.RiskResult.createRoute(id)) },
+                onNavigateToAssistant = { prompt, id -> navController.navigateToAssistant(prompt = prompt, assessmentId = id) },
             )
         }
         composable(Screen.SymptomCheck.route) {
@@ -85,6 +87,7 @@ fun UdarasaNavHost(
             RiskResultScreen(
                 viewModel = viewModel(factory = AppViewModelProvider.Factory),
                 onNavigateBack = { navController.popBackStack() },
+                onAskMore = { id -> navController.navigateToAssistant(assessmentId = id) },
             )
         }
         composable(Screen.PeakFlow.route) {
@@ -101,6 +104,25 @@ fun UdarasaNavHost(
         }
         composable(Screen.AirQuality.route) {
             AirQualityScreen(viewModel = viewModel(factory = AppViewModelProvider.Factory))
+        }
+        composable(
+            route = Screen.Assistant.route,
+            arguments = listOf(
+                navArgument(Screen.Assistant.ARG_PROMPT) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Screen.Assistant.ARG_ASSESSMENT_ID) {
+                    type = NavType.LongType
+                    defaultValue = Screen.Assistant.NO_ASSESSMENT_ID
+                },
+            ),
+        ) {
+            AssistantScreen(
+                viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                onDeclineConsent = { navController.navigateToTopLevel(TopLevelDestination.DASHBOARD) },
+            )
         }
         composable(Screen.History.route) {
             HistoryScreen(
@@ -120,11 +142,35 @@ fun UdarasaNavHost(
     }
 }
 
-/** Pindah tab utama tanpa menumpuk back stack; status tiap tab disimpan dan dipulihkan. */
+/**
+ * Pindah tab utama tanpa menumpuk back stack; status tiap tab disimpan dan dipulihkan.
+ * Beranda (tujuan awal) cukup di-*pop* ke akarnya: memakai `restoreState` di sini akan memulihkan tumpukan yang
+ * baru saja disimpan (mis. layar Tanya yang dibuka dari chip Beranda), sehingga pengguna tidak bisa kembali ke Beranda.
+ * Tab Tanya memakai rute konkret tanpa argumen (pola rutenya memuat placeholder `{prompt}`).
+ */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
-    navigate(destination.screen.route) {
+    if (destination == TopLevelDestination.DASHBOARD) {
+        if (currentDestination?.route == Screen.Dashboard.route) return
+        if (popBackStack(Screen.Dashboard.route, inclusive = false, saveState = true)) return
+    }
+    val route = when (destination) {
+        TopLevelDestination.ASSISTANT -> Screen.Assistant.createRoute()
+        else -> destination.screen.route
+    }
+    navigate(route) {
         popUpTo(Screen.Dashboard.route) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * Membuka Tanya dari konteks (chip "Tanya kenapa?" di Beranda, "Tanya lebih lanjut" di Hasil Risiko) sebagai perpindahan
+ * ke tab Tanya: tumpukan tab asal disimpan, dan argumen baru selalu dipakai (tanpa `restoreState`).
+ */
+fun NavHostController.navigateToAssistant(prompt: String? = null, assessmentId: Long? = null) {
+    navigate(Screen.Assistant.createRoute(prompt = prompt, assessmentId = assessmentId)) {
+        popUpTo(Screen.Dashboard.route) { saveState = true }
+        launchSingleTop = true
     }
 }

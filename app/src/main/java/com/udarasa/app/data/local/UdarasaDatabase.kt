@@ -8,11 +8,13 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.udarasa.app.data.local.dao.AirQualityDao
+import com.udarasa.app.data.local.dao.ChatMessageDao
 import com.udarasa.app.data.local.dao.MedicationLogDao
 import com.udarasa.app.data.local.dao.PeakFlowDao
 import com.udarasa.app.data.local.dao.RiskAssessmentDao
 import com.udarasa.app.data.local.dao.SymptomCheckDao
 import com.udarasa.app.data.local.entity.AirQualityEntity
+import com.udarasa.app.data.local.entity.ChatMessageEntity
 import com.udarasa.app.data.local.entity.MedicationLogEntity
 import com.udarasa.app.data.local.entity.PeakFlowEntity
 import com.udarasa.app.data.local.entity.RiskAssessmentEntity
@@ -31,6 +33,8 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
 /**
  * Database lokal Udarasa (sumber kebenaran offline-first). Satu instance per proses
  * karena membuka Room mahal dan beberapa instance dapat membaca data yang tidak sinkron.
+ * v3 (asisten AI: `chat_messages` + `risk_assessments.aiExplanation`) sengaja tanpa migrasi 2→3 karena aplikasi
+ * belum rilis: `fallbackToDestructiveMigration` menghapus data lama sekali saat pembaruan.
  */
 @Database(
     entities = [
@@ -39,8 +43,9 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
         MedicationLogEntity::class,
         AirQualityEntity::class,
         RiskAssessmentEntity::class,
+        ChatMessageEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -50,6 +55,7 @@ abstract class UdarasaDatabase : RoomDatabase() {
     abstract fun medicationLogDao(): MedicationLogDao
     abstract fun airQualityDao(): AirQualityDao
     abstract fun riskAssessmentDao(): RiskAssessmentDao
+    abstract fun chatMessageDao(): ChatMessageDao
 
     companion object {
         private const val DATABASE_NAME = "udarasa.db"

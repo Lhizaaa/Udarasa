@@ -32,10 +32,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -166,6 +169,8 @@ fun SettingsScreen(
             }
         },
         onThemeModeChange = viewModel::setThemeMode,
+        onRevokeAiConsent = viewModel::revokeAiConsent,
+        onClearChatHistory = viewModel::clearChatHistory,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         notificationPermanentlyDenied = permanentlyDenied && needsPermission,
@@ -194,6 +199,8 @@ fun SettingsContent(
     onNotificationsChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
+    onRevokeAiConsent: () -> Unit = {},
+    onClearChatHistory: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     versionName: String = BuildConfig.VERSION_NAME,
     notificationPermanentlyDenied: Boolean = false,
@@ -204,6 +211,7 @@ fun SettingsContent(
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }
+    var showClearChatDialog by rememberSaveable { mutableStateOf(false) }
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
@@ -257,6 +265,13 @@ fun SettingsContent(
                         onClick = { showAboutDialog = true },
                     )
                 }
+                AssistantSettingsCard(
+                    consentGiven = preferences.aiConsentGiven,
+                    isDemoMode = uiState.isAiDemoMode,
+                    onRevokeConsent = onRevokeAiConsent,
+                    onClearHistory = { showClearChatDialog = true },
+                    modifier = itemModifier,
+                )
                 DataSourceCard(versionName = versionName, modifier = itemModifier)
                 if (showDebugTools) {
                     DebugToolsCard(onTestNotifications = onTestNotifications, modifier = itemModifier)
@@ -294,6 +309,25 @@ fun SettingsContent(
                 showThemeDialog = false
             },
             onDismiss = { showThemeDialog = false },
+        )
+    }
+    if (showClearChatDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearChatDialog = false },
+            icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+            title = { Text(stringResource(R.string.assistant_clear_dialog_title)) },
+            text = { Text(stringResource(R.string.assistant_clear_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearChatHistory()
+                        showClearChatDialog = false
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearChatDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
     if (showAboutDialog) {
@@ -446,6 +480,73 @@ private fun NotificationRow(
     }
 }
 
+/** Bagian "Asisten AI": status persetujuan data (bisa dicabut), hapus riwayat chat, dan label mode demo. */
+@Composable
+private fun AssistantSettingsCard(
+    consentGiven: Boolean,
+    isDemoMode: Boolean,
+    onRevokeConsent: () -> Unit,
+    onClearHistory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.settings_ai_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        )
+        SettingsCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RowIcon { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) }
+                Spacer(Modifier.width(12.dp))
+                RowTexts(
+                    title = stringResource(R.string.settings_ai_consent_title),
+                    subtitle = stringResource(
+                        if (consentGiven) R.string.settings_ai_consent_given else R.string.settings_ai_consent_not_given,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                if (consentGiven) {
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = onRevokeConsent, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.settings_ai_revoke))
+                    }
+                }
+            }
+            RowDivider()
+            SettingsRow(
+                icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+                title = stringResource(R.string.assistant_clear_history),
+                subtitle = stringResource(R.string.settings_ai_clear_history_body),
+                onClick = onClearHistory,
+            )
+            if (isDemoMode) {
+                RowDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RowIcon { Icon(Icons.Outlined.Science, contentDescription = null) }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.settings_ai_demo_mode),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DataSourceCard(versionName: String, modifier: Modifier = Modifier) {
     Card(
@@ -584,7 +685,13 @@ private fun SettingsContentPreview() {
         SettingsContent(
             uiState = SettingsUiState(
                 isLoading = false,
-                preferences = UserPreferences(userName = "Raka", personalBestPef = 500, onboardingCompleted = true),
+                preferences = UserPreferences(
+                    userName = "Raka",
+                    personalBestPef = 500,
+                    onboardingCompleted = true,
+                    aiConsentGiven = true,
+                ),
+                isAiDemoMode = true,
             ),
             notificationPermissionGranted = true,
             onEditProfile = {}, onEditNameChange = {}, onEditPefChange = {}, onSaveProfile = {},

@@ -61,7 +61,8 @@ Dengan PM2.5 nyata dari Open-Meteo, hasilnya biasanya **MENENGAH**, dengan atura
 |---|---|
 | Layar "Hasil Penilaian": gauge beranimasi ke skor, badge level | "Tiga input masuk ke mesin Fuzzy Mamdani: kontrol 1, PEF 76%, dan PM2.5 dari data udara terkini. Keluarannya skor risiko 0–100." |
 | Tunjuk tiga angka: Kontrol GINA, PEF terbaik, PM2.5 | "Semua input ditampilkan, jadi tidak ada kotak hitam." |
-| Gulir ke "Mengapa hasil ini?" | "Ini aturan yang aktif beserta derajat α-nya, misalnya R5: kontrol sebagian dan PM2.5 sedang, maka risiko menengah. Skor akhir dihitung dengan centroid dari semua aturan aktif." |
+| (Opsional, perlu internet) Kartu "Penjelasan sederhana" → "Jelaskan dengan bahasa sederhana" | "AI hanya menjelaskan hasil sistem dengan bahasa awam. Skornya tetap dari mesin fuzzy, dan penjelasannya disimpan, jadi AI tidak dipanggil ulang." |
+| Gulir ke "Detail teknis (aturan fuzzy)" | "Ini aturan yang aktif beserta derajat α-nya, misalnya R5: kontrol sebagian dan PM2.5 sedang, maka risiko menengah. Skor akhir dihitung dengan centroid dari semua aturan aktif." |
 | Gulir ke "Rekomendasi" dan disclaimer | "Rekomendasinya umum dan edukatif, dan selalu diakhiri disclaimer: bukan pengganti dokter." |
 | Kembali ke Beranda | "Kalau PEF atau data udara tidak ada, misalnya offline, aplikasi otomatis beralih ke metode GINA, jadi pengguna tetap mendapat hasil." |
 
@@ -100,4 +101,4 @@ Dengan PM2.5 nyata dari Open-Meteo, hasilnya biasanya **MENENGAH**, dengan atura
 | "Lokasi belum tersedia" | Ketuk "Coba lagi". Di emulator, set ulang lokasi di Extended controls |
 | Izin notifikasi terlanjur ditolak | Profil → Notifikasi akan mengarahkan ke pengaturan. Bila waktu habis, tunjukkan tangkapan layar di `docs/screens/` |
 | Onboarding sudah terlewat (data lama) | `adb shell pm clear com.udarasa.app`, atau mulai demo dari Beranda dan lewati bagian onboarding |
-| Pengunjung bertanya teknis | Buka `docs/QNA.md`, yang memuat 25 jawaban dengan rujukan file |
+| Pengunjung bertanya teknis | Buka `docs/QNA.md`, yang memuat 32 jawaban dengan rujukan file |

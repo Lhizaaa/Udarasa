@@ -10,6 +10,7 @@ import com.udarasa.app.domain.model.RiskLevel
 /**
  * Baris hasil penilaian risiko. Cek gejala adalah sumber wajib (CASCADE: ikut terhapus),
  * sedangkan PEF & snapshot udara opsional (SET_NULL: asesmen tetap ada bila sumbernya dibersihkan).
+ * [aiExplanation] menyimpan penjelasan AI agar tidak meminta ulang (hemat kuota, tetap tampil offline).
  */
 @Entity(
     tableName = "risk_assessments",
@@ -50,4 +51,5 @@ data class RiskAssessmentEntity(
     val method: String,
     val firedRules: List<String>,
     val recommendations: List<String>,
+    val aiExplanation: String? = null,
 )

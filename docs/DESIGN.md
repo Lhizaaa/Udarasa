@@ -1,7 +1,7 @@
 # DESIGN.md — Bahasa Visual Udarasa
 
 Sumber kebenaran visual: **Figma "Udarasa — UI Mockup"** → https://www.figma.com/design/2efkoMEyH3qAlYouqxYtnO
-Halaman `Layar` (11 frame, 360×800 dp) dan `Token & Komponen` (variabel, gaya teks, komponen). Nama frame = nama Screen di kode.
+Halaman `Layar` (12 frame, 360×800 dp, termasuk "11 Tanya Udarasa") dan `Token & Komponen` (variabel, gaya teks, komponen). Nama frame = nama Screen di kode.
 Tema: **"udara & napas"** — tenang, lega, ramah; teal sebagai warna utama, warna zona hanya untuk makna klinis.
 
 ## 1. Warna (`ui/theme/Color.kt`)
@@ -62,6 +62,12 @@ Font **Plus Jakarta Sans** (OFL, karya desainer Indonesia) dibundel di `res/font
 | `ForecastChip` | Kartu 60 dp: hari, titik warna AQI 12 dp, nilai maks PM2.5, satuan. |
 | `QuestionCard` | Kartu pertanyaan GINA + `Switch`; saat "Ya" latar `primaryContainer`. Seluruh kartu dapat di-tap (toggle). |
 | `HistoryItemCard` | Lencana skor 48 dp (warna zona level), judul "Risiko Menengah", detail "Sab, 5 Des · 07.12 · Fuzzy", chevron. |
+| `ChatBubble` | Pesan pengguna: rata kanan, `primaryContainer`, sudut 20 dp (kanan-bawah 6 dp). Pesan asisten: rata kiri, `surface` + bayangan, avatar lingkaran 28 dp `primaryContainer` berisi ikon ✨ (`AutoAwesome`), sudut kiri-bawah 6 dp. Varian darurat: `zoneRedContainer` + ikon `WarningAmber`. Lebar maks 80%. |
+| `AiExplanationCard` | Kartu di Hasil Risiko (Figma "05 Hasil Risiko"), di antara statistik dan kartu detail teknis: `surface` + garis tepi 1 dp `primaryContainer`; header avatar ✨ 28 dp + "Penjelasan sederhana" `titleMedium` + badge "AI" (`surfaceContainer`). Keadaan awal: tombol tonal "✨ Jelaskan dengan bahasa sederhana". Memuat: shimmer 3 baris. Terisi: 2–3 kalimat `bodyMedium`, label `labelSmall` "Dibuat AI · bisa keliru", tombol teks "Tanya lebih lanjut ›". Gagal: pesan ramah + "Coba lagi". Offline: tombol nonaktif + "Butuh internet" (penjelasan tersimpan tetap tampil). |
+| `AiConsentDialog` | `AlertDialog` persetujuan data AI (ikon `PrivacyTip`), dipakai bersama layar Tanya dan Hasil Risiko; tidak tertutup saat ketuk di luar; "Setuju" / "Tidak sekarang" (tidak ada data dikirim). |
+| Kartu detail teknis (Hasil Risiko) | Judul "Detail teknis (aturan fuzzy)" untuk metode fuzzy, "Detail teknis (GINA)" untuk metode GINA; header bisa diketuk (≥ 48 dp) dengan chevron berputar, isi dilipat dengan `AnimatedVisibility`, default terbuka. |
+| `ActivityWindowCard` | Kartu di layar Udara (di bawah kartu PM2.5, di atas prakiraan 5 hari). Header ikon `DirectionsWalk` dalam lingkaran 40 dp `primaryContainer` + "Waktu terbaik aktivitas luar" `titleMedium` + subjudul "Prakiraan hari ini · jendela 2 jam" `labelMedium`; rentang "07.00–09.00" `titleLarge` + pill status (Disarankan = `zoneGreenContainer`, Hati-hati = `zoneYellowContainer`, Di dalam ruangan/Tunda = `zoneRedContainer`); teks saran `bodyMedium`; `FilterChip` 1 jam · 2 jam · 3 jam; `Pm25HourlyStrip`; baris "Hindari 13.00–15.00" (`WarningAmber`, `onSurfaceVariant`); footer `labelSmall` "Dihitung dari prakiraan PM2.5 (CAMS) · bukan AI". |
+| `Pm25HourlyStrip` | Satu batang per jam dari jam berjalan s.d. 19.00 (maks. 14; isi = `ActivityAdvice.hours`), lebar sama, jarak 3 dp, tinggi 12–48 dp sebanding PM2.5 (maks skala 75), sudut 4 dp, warna `Pm25Band` (≤15 AQI Baik, ≤37,5 Sedang, ≤75 Tidak sehat (sensitif), >75 Tidak sehat); jendela terbaik dibingkai stroke 2 dp `primary` sudut 8 dp; label tiap 3 jam `labelSmall`; legenda titik "≤15 Baik · ≤37,5 Sedang · >37,5 Buruk". `contentDescription` merangkum jendela terbaik (warna bukan satu-satunya informasi). |
 | `HeroSkyBackground` | Box latar atas yang warnanya mengikuti `AqiCategory` dengan `animateColorAsState` (latar "bernapas" sesuai udara). |
 
 ## 5. Gerak & umpan balik
@@ -70,9 +76,12 @@ Font **Plus Jakarta Sans** (OFL, karya desainer Indonesia) dibundel di `res/font
 - Haptik `LocalHapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)` saat "Hitung Risiko" & "Simpan".
 - Splash: `androidx.core:core-splashscreen`, latar `primary`, ikon aplikasi putih.
 - Onboarding: `HorizontalPager` 3 halaman (2 intro + 1 form profil & izin) + indikator titik (aktif 24×8 dp).
+- Layar **Tanya** (frame Figma "11 Tanya Udarasa"): banner disclaimer `surfaceContainer`, chip saran `AssistChip`, indikator mengetik 3 titik berdenyut, kolom input pill + tombol kirim lingkaran `primary` 48 dp.
+- Bilah navigasi **5 item**: Beranda · Udara · **Tanya** · Riwayat · Profil (Tanya di tengah, ikon `AutoAwesome`). Kartu risiko Beranda: chip kedua = "✨ Tanya kenapa?" (`primaryContainer`, ikon `AutoAwesome`) menggantikan chip metode → Tanya dengan prompt "Kenapa risiko saya <level> hari ini?"; tautan "Lihat alasan & rekomendasi" tetap. Chip metode tetap ada di Hasil Risiko.
+- **Saran waktu aktivitas** (Tahap 11, dihitung kode): kartu `ActivityWindowCard` di frame "07 Udara" (kini layar gulir, tinggi 1095); di Beranda baris `surfaceContainer` sudut 16 dp di bawah `AirQualityCard`: ikon `DirectionsWalk` + "Aktivitas luar terbaik" `labelMedium` + "07.00–09.00" `labelLarge` + chevron → tab Udara (komponen Figma `ActivityRow`; frame "03 Beranda"/"03b" kini layar gulir, tinggi 850). Contoh mockup: risiko Menengah → status "HATI-HATI" (`zoneYellowContainer`), jendela 13.00–15.00.
 
 ## 6. Ikon (Material Icons Rounded, `material-icons-extended`)
-Beranda `Home` · Udara `Air` · Riwayat `History` · Profil `Person` · Cek Gejala `FactCheck` · PEF `MonitorHeart` · Obat `Medication` · Lokasi `LocationOn` · Refresh `Refresh` · Info `Info` · Notifikasi `Notifications` · Peringatan `WarningAmber` · Rekomendasi `Lightbulb` · Tema `DarkMode` · Jam `Schedule` · Lanjut `ChevronRight` · Selesai `CheckCircle`.
+Beranda `Home` · Udara `Air` · Riwayat `History` · Profil `Person` · Cek Gejala `FactCheck` · PEF `MonitorHeart` · Obat `Medication` · Lokasi `LocationOn` · Refresh `Refresh` · Info `Info` · Notifikasi `Notifications` · Peringatan `WarningAmber` · Rekomendasi `Lightbulb` · Tema `DarkMode` · Jam `Schedule` · Lanjut `ChevronRight` · Selesai `CheckCircle` · Asisten/Tanya `AutoAwesome` · Kirim `Send` · Hapus riwayat `DeleteOutline` · Aktivitas luar `DirectionsWalk`.
 (Mockup Figma memakai ikon garis serupa; di kode pakai padanan Material di atas.)
 
 ## 7. Ikon aplikasi & aksesibilitas

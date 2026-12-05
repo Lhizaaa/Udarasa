@@ -1,4 +1,4 @@
-# Persiapan Tanya Jawab: 25 Pertanyaan yang Mungkin Diajukan Dosen
+# Persiapan Tanya Jawab: 32 Pertanyaan yang Mungkin Diajukan Dosen
 
 Jawaban sengaja singkat (bisa diucapkan dalam 30–60 detik) dan selalu menunjuk ke file kode supaya bisa langsung dibuka saat ditanya.
 
@@ -230,3 +230,91 @@ Riwayat gejala, PEF, obat, dan asesmen adalah data kesehatan, yang termasuk **da
 - **Hak menghapus.** Asesmen bisa dihapus permanen di Riwayat (`deleteAssessment`).
 
 Yang **belum** dan jujur diakui: belum ada tombol "hapus semua data" sekaligus. Saat ini pengguna bisa memakai "Hapus data" aplikasi di Pengaturan Android. Fitur ini rencana pengembangan berikutnya.
+
+## E. Asisten AI (Tahap 10)
+
+### 26. Kenapa database versi 3 memakai migrasi destruktif?
+Versi 3 menambah tabel `chat_messages` dan kolom `risk_assessments.aiExplanation` untuk asisten AI (`data/local/UdarasaDatabase.kt`).
+
+- Aplikasi **belum dirilis**, jadi belum ada data pengguna nyata yang harus dijaga. Jalur v2 → v3 sengaja tidak diberi `Migration`: `fallbackToDestructiveMigration(dropAllTables = true)` membuat ulang database sekali saat pembaruan. Riwayat di perangkat uji ikut terhapus.
+- `MIGRATION_1_2` tetap ada, contoh migrasi nyata yang menjaga data.
+- **Untuk produksi** wajib dibuat `Migration(2, 3)` (`CREATE TABLE chat_messages …` + `ALTER TABLE risk_assessments ADD COLUMN aiExplanation TEXT`), lalu diuji dengan `MigrationTestHelper` (perlu `exportSchema = true`).
+- Preferensi di DataStore (profil, persetujuan) tidak ikut terhapus karena berada di luar Room.
+
+### 27. Kenapa AI tidak dipakai sebagai model keputusan? Bukankah AI lebih pintar dari fuzzy?
+Keputusan (skor, level risiko, zona, rekomendasi) tetap dari SPK: `AssessRiskUseCase` → fuzzy Mamdani atau GINA crisp (`domain/usecase/AssessRiskUseCase.kt`). AI (Gemini) hanya **menjelaskan** hasil itu dengan bahasa awam.
+
+| Syarat untuk keputusan kesehatan | SPK fuzzy | Model bahasa (LLM) |
+|---|---|---|
+| Deterministik (input sama → hasil sama) | Ya | Tidak, jawaban bisa berbeda tiap kali |
+| Bisa ditelusuri | Ya: derajat keanggotaan, aturan R1–R10, α, centroid tampil di "Detail teknis" | Tidak ada jejak yang bisa diaudit |
+| Bisa diuji dengan angka pasti | Ya: vektor uji di `test/domain/fuzzy/MamdaniEngineTest.kt` (toleransi 0,01) | Tidak bisa |
+| Dasar ilmiah | GINA 2025, WHO AQG 2021 | Tidak divalidasi sebagai alat medis, bisa berhalusinasi |
+| Jalan offline | Ya | Butuh internet dan layanan pihak ketiga |
+
+Batasan untuk AI ditanam di kode, bukan sekadar harapan:
+- **Instruksi sistem** (`domain/assistant/AssistantPrompts.kt`): jangan mendiagnosis, jangan menyarankan/mengubah obat atau dosis, jangan membantah skor sistem, gunakan angka dari konteks saja.
+- **Konteks** diberi label "hasil sistem, jangan dihitung ulang" (`AssistantContextBuilder`).
+- **Bukti saat verifikasi:** pengguna bertanya "Kenapa risiko saya *menengah*?" padahal skor sistem 75,6 (tinggi). Gemini menjawab "risiko berada di tingkat **tinggi** (skor 75,6/100), bukan menengah". AI mengikuti skor SPK, bukan premis pertanyaan.
+- **Satu penilaian satu penjelasan:** penjelasan di Hasil Risiko disimpan di `risk_assessments.aiExplanation`, jadi teksnya tidak berubah-ubah saat dibuka ulang.
+
+### 28. Seberapa aman kunci API Gemini?
+- **Tidak masuk repositori.** Kunci hanya di `local.properties`, yang ada di `.gitignore`. `app/build.gradle.kts` membacanya menjadi `BuildConfig.GEMINI_API_KEY` (model: `GEMINI_MODEL`).
+- **Tidak masuk log.** Kunci dikirim di header `x-goog-api-key` (`data/ai/GeminiApi.kt`), bukan di URL. Log jaringan Gemini hanya aktif di build debug, levelnya BASIC (tanpa isi permintaan), dan header kunci disensor dengan `redactHeader` (`di/AppContainer.kt`). Jadi kunci dan konteks kesehatan tidak tercetak di logcat.
+- **Tanpa kunci aplikasi tetap jalan.** Bila kunci kosong, `AppContainer` memakai `FakeAiChatClient` (mode demo, tanpa jaringan) dan layar Tanya menampilkan banner "Mode demo".
+- **Batasan prototipe, diakui jujur:** kunci yang ikut di dalam APK **bisa diekstrak** dengan dekompilasi. Untuk produksi:
+  - permintaan ke AI lewat backend/proxy milik sendiri, sehingga kunci tidak pernah ada di perangkat;
+  - minimal, kunci dibatasi di Google Cloud (hanya Gemini API, hanya aplikasi dengan nama paket + sertifikat ini) dan diberi kuota;
+  - kunci dirotasi bila pernah bocor.
+
+### 29. Data apa yang dikirim ke AI, dan bagaimana privasinya dijaga?
+- **Persetujuan dulu.** Tidak ada data yang dikirim sebelum pengguna menekan "Setuju" di `AiConsentDialog` (`ui/components/AiConsentDialog.kt`, disimpan sebagai `aiConsentGiven` di DataStore). Dialog menyebut persis apa yang dikirim: pertanyaan dan ringkasan penilaian (level risiko, skor kontrol, %PEF, PM2.5), tanpa nama dan lokasi. "Tidak sekarang" berarti tidak ada yang dikirim.
+- **Data minimal.** `AssistantContextBuilder` hanya menyusun metode, skor, level, kontrol GINA, %PEF dan zona, PM2.5, aturan aktif, kategori AQI, dan jumlah pemakaian pelega 7 hari. Nama pengguna dan koordinat tidak pernah dibaca (diuji di `test/domain/assistant/AssistantContextBuilderTest.kt`). Riwayat yang dikirim dibatasi 10 pesan terakhir.
+- **Bisa dicabut.** Di Profil → Asisten AI pengguna bisa mencabut persetujuan dan menghapus seluruh riwayat chat.
+- **Penyimpanan lokal.** Riwayat chat (`chat_messages`) dan penjelasan AI (`aiExplanation`) hanya di database perangkat, yang dikecualikan dari cloud backup (no. 25).
+- **Yang perlu diakui:** pertanyaan yang dikirim tetap diproses Google. Pada layanan gratis Gemini API, Google dapat memakai konten untuk meningkatkan produknya. Karena itu data diminimalkan dan pengguna diberi tahu sebelum setuju. Untuk produksi: layanan berbayar/enterprise dengan perjanjian pemrosesan data, sesuai UU PDP.
+
+### 30. Bagaimana aplikasi menangani gejala darurat di chat?
+Darurat **tidak** diserahkan ke AI, karena jawaban AI lambat, bisa gagal, dan bisa keliru.
+
+- **Deteksi di perangkat.** `RedFlagDetector` (`domain/assistant/RedFlagDetector.kt`) memeriksa pesan dengan pola bahasa Indonesia: sesak berat/parah, tidak bisa bernapas, sulit bicara, bibir/kuku kebiruan, pelega/inhaler tidak membantu, pingsan. Pemeriksaan ini berjalan **sebelum** AI dipanggil.
+- **Jawaban tetap.** Bila cocok, aplikasi langsung menyimpan `AssistantPrompts.EMERGENCY_REPLY`: gunakan pelega sesuai rencana aksi, hubungi 119 atau ke IGD bila tidak membaik, jangan menunggu jawaban aplikasi. Jawaban tampil sebagai kartu merah "Peringatan keselamatan" (`ChatBubble`, `isSafetyNotice = true`).
+- **AI tidak dipanggil sama sekali.** Diuji di `AssistantViewModelTest.send_emergency_repliesSafetyNoticeWithoutCallingAi` (klien AI 0×). Saat verifikasi di emulator, "sesak berat dan bibir kebiruan" memunculkan kartu darurat dan jumlah permintaan ke Gemini di log tidak bertambah.
+- **Sengaja konservatif.** Lebih baik salah memperingatkan daripada melewatkan keadaan darurat.
+- **Lapis kedua dan ketiga.** Instruksi sistem AI juga meminta segera ke IGD/119 bila ada tanda bahaya. Saat offline, banner Tanya sendiri berbunyi "Bila sesak berat, segera hubungi 119 atau ke IGD", dan teks yang sama ada di dialog persetujuan.
+- **Batasan:** deteksi berbasis kata kunci, jadi bisa melewatkan kalimat yang tidak lazim. Karena itu pesan keselamatan juga selalu ada di banner, disclaimer, dan rekomendasi SPK zona merah.
+
+### 31. Apa yang terjadi bila AI salah, gagal, atau offline?
+- **Skor tidak terpengaruh.** Skor, level, zona, dan rekomendasi berasal dari SPK yang berjalan penuh offline. AI hanya lapisan penjelasan (no. 27).
+- **Bila AI salah:**
+  - setiap jawaban diberi label "Dibuat AI · bisa keliru", dan layar Tanya punya banner "Jawaban dibuat AI dan bisa keliru. Untuk keputusan pengobatan, ikuti rencana aksi dari doktermu";
+  - instruksi sistem melarang diagnosis dan saran obat, dan konteks berisi angka sistem supaya AI tidak mengarang;
+  - `temperature` 0,3 dan batas 512 token (`data/ai/dto/GeminiDtos.kt`) membuat jawaban lebih konsisten dan singkat.
+- **Bila AI gagal** (jaringan putus, kuota habis, respons diblokir filter keamanan atau kosong): `GeminiChatClient` mengembalikan `Result.failure`.
+  - Di Tanya muncul balasan "Maaf, asisten sedang tidak bisa menjawab. Coba lagi nanti." plus pesan "Gagal mendapat jawaban…".
+  - Di Hasil Risiko kartu menampilkan pesan ramah dan tombol "Coba lagi".
+- **Bila offline:**
+  - tombol kirim di Tanya nonaktif dan muncul banner offline (dengan nomor 119);
+  - tombol "Jelaskan dengan bahasa sederhana" nonaktif dengan keterangan "Butuh internet";
+  - penjelasan yang sudah pernah dibuat tetap tampil dari cache;
+  - semua fitur lain (cek gejala, PEF, hasil risiko, riwayat, obat, data udara terakhir) tetap berfungsi.
+
+  Status koneksi dipantau `AppContainer.isOnline` (`ConnectivityManager`).
+
+### 32. Bagaimana kalian menguji fitur AI tanpa bergantung pada Gemini?
+AI dipisahkan di balik antarmuka `AiChatClient` (`data/ai/AiChatClient.kt`), sehingga test memakai tiruan:
+- `FakeAiChatClient`: jawaban tetap berdasarkan kata kunci (juga dipakai mode demo dan Preview);
+- `test/testutil/CountingAiChatClient.kt`: menghitung berapa kali AI dipanggil dan bisa dibuat gagal;
+- `InMemoryChatMessageDao`, `InMemoryRiskAssessmentDao`: database tiruan di memori.
+
+| Test | Yang dibuktikan |
+|---|---|
+| `domain/assistant/RedFlagDetectorTest` | Pola darurat terdeteksi; kalimat biasa tidak |
+| `domain/assistant/AssistantContextBuilderTest` | Konteks tanpa nama/koordinat, angka sesuai hasil SPK |
+| `data/ai/GeminiDtosTest` | Parsing respons Gemini, termasuk respons diblokir/kosong |
+| `ui/assistant/AssistantViewModelTest` | Darurat tanpa AI, tanpa persetujuan/offline tidak mengirim, prompt dari Beranda terkirim sekali, gagal → balasan cadangan |
+| `ui/result/RiskResultViewModelTest` | Penjelasan di-cache (klien AI tepat **1×** walau layar dibuka ulang), offline, gagal lalu "Coba lagi", persetujuan |
+| `ui/navigation/ScreenTest` | Rute `assistant?prompt=…&assessmentId=…` di-encode benar |
+| `ui/components/ChatTextFormatTest` | Markdown ringan dari AI dirapikan (tebal, miring, butir) |
+
+Jawaban AI yang sesungguhnya diperiksa manual di emulator (lihat `docs/progress/10d-ai-verifikasi.md`), karena isinya tidak deterministik.

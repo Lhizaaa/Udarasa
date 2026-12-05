@@ -1,6 +1,7 @@
 package com.udarasa.app.data.mapper
 
 import com.udarasa.app.data.local.entity.AirQualityEntity
+import com.udarasa.app.data.local.entity.ChatMessageEntity
 import com.udarasa.app.data.local.entity.MedicationLogEntity
 import com.udarasa.app.data.local.entity.PeakFlowEntity
 import com.udarasa.app.data.local.entity.RiskAssessmentEntity
@@ -8,6 +9,7 @@ import com.udarasa.app.data.local.entity.SymptomCheckEntity
 import com.udarasa.app.data.remote.dto.AirQualityResponseDto
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AsthmaControlLevel
+import com.udarasa.app.domain.model.ChatMessage
 import com.udarasa.app.domain.model.MedicationLog
 import com.udarasa.app.domain.model.PeakFlowReading
 import com.udarasa.app.domain.model.RiskAssessment
@@ -193,3 +195,23 @@ fun RiskAssessment.toEntity(symptomCheckId: Long, peakFlowId: Long?, airQualityI
         firedRules = firedRules,
         recommendations = recommendations,
     )
+
+// ---- Pesan asisten ----
+
+fun ChatMessageEntity.toDomain(): ChatMessage = ChatMessage(
+    id = id,
+    role = role,
+    text = text,
+    createdAt = createdAt,
+    assessmentId = assessmentId,
+    isSafetyNotice = isSafetyNotice,
+)
+
+fun ChatMessage.toEntity(): ChatMessageEntity = ChatMessageEntity(
+    id = id,
+    role = role,
+    text = text,
+    createdAt = createdAt,
+    assessmentId = assessmentId,
+    isSafetyNotice = isSafetyNotice,
+)

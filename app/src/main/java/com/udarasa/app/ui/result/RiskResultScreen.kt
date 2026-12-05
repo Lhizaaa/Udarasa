@@ -1,11 +1,16 @@
 package com.udarasa.app.ui.result
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,11 +45,18 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -54,6 +68,9 @@ import com.udarasa.app.domain.fuzzy.FiredRule
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.ui.components.ActionZoneBadge
+import com.udarasa.app.ui.components.AiConsentDialog
+import com.udarasa.app.ui.components.AiExplanationCard
+import com.udarasa.app.ui.components.AiExplanationState
 import com.udarasa.app.ui.components.MethodChip
 import com.udarasa.app.ui.components.RiskGauge
 import com.udarasa.app.ui.components.color
@@ -71,10 +88,18 @@ private const val SECTION_DURATION_MILLIS = 300
 fun RiskResultScreen(
     viewModel: RiskResultViewModel,
     onNavigateBack: () -> Unit,
+    onAskMore: (assessmentId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    RiskResultContent(uiState = uiState, onBack = onNavigateBack, modifier = modifier)
+    RiskResultContent(
+        uiState = uiState,
+        onBack = onNavigateBack,
+        modifier = modifier,
+        onExplain = viewModel::explain,
+        onGiveAiConsent = viewModel::giveAiConsentAndExplain,
+        onAskMore = { uiState.assessment?.let { onAskMore(it.id) } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,7 +108,11 @@ fun RiskResultContent(
     uiState: RiskResultUiState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onExplain: () -> Unit = {},
+    onGiveAiConsent: () -> Unit = {},
+    onAskMore: () -> Unit = {},
 ) {
+    var showConsentDialog by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -107,13 +136,34 @@ fun RiskResultContent(
             assessment == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.result_not_found), style = MaterialTheme.typography.bodyLarge)
             }
-            else -> ResultBody(uiState = uiState, assessment = assessment, modifier = Modifier.padding(padding))
+            else -> ResultBody(
+                uiState = uiState,
+                assessment = assessment,
+                onExplain = { if (uiState.needsAiConsent) showConsentDialog = true else onExplain() },
+                onAskMore = onAskMore,
+                modifier = Modifier.padding(padding),
+            )
         }
+    }
+    if (showConsentDialog) {
+        AiConsentDialog(
+            onAgree = {
+                showConsentDialog = false
+                onGiveAiConsent()
+            },
+            onDecline = { showConsentDialog = false },
+        )
     }
 }
 
 @Composable
-private fun ResultBody(uiState: RiskResultUiState, assessment: RiskAssessment, modifier: Modifier = Modifier) {
+private fun ResultBody(
+    uiState: RiskResultUiState,
+    assessment: RiskAssessment,
+    onExplain: () -> Unit,
+    onAskMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val inspection = LocalInspectionMode.current
     val visibleState = remember { MutableTransitionState(inspection).apply { targetState = true } }
     Box(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
@@ -123,13 +173,21 @@ private fun ResultBody(uiState: RiskResultUiState, assessment: RiskAssessment, m
         ) {
             Section(visibleState, index = 0) { GaugeCard(assessment) }
             Section(visibleState, index = 1) { StatTiles(assessment) }
+            Section(visibleState, index = 2) {
+                AiExplanationCard(
+                    state = uiState.aiExplanation,
+                    isOffline = uiState.isOffline,
+                    onExplain = onExplain,
+                    onAskMore = onAskMore,
+                )
+            }
             if (uiState.rules.isNotEmpty() || uiState.otherReasons.isNotEmpty()) {
-                Section(visibleState, index = 2) { WhyCard(uiState.rules, uiState.otherReasons) }
+                Section(visibleState, index = 3) { TechnicalDetailCard(uiState.rules, uiState.otherReasons) }
             }
             if (uiState.recommendations.isNotEmpty()) {
-                Section(visibleState, index = 3) { RecommendationCard(uiState.recommendations) }
+                Section(visibleState, index = 4) { RecommendationCard(uiState.recommendations) }
             }
-            Section(visibleState, index = 4) { Disclaimer() }
+            Section(visibleState, index = 5) { Disclaimer() }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -222,14 +280,51 @@ private fun StatTile(value: String, label: String, modifier: Modifier = Modifier
     }
 }
 
+/**
+ * Kartu "Detail teknis" yang bisa dilipat (default terbuka): aturan fuzzy aktif beserta α, atau alasan GINA.
+ * Judul mengikuti metode: "(aturan fuzzy)" bila ada aturan fuzzy, selain itu "(GINA)".
+ */
 @Composable
-private fun WhyCard(rules: List<FiredRule>, otherReasons: List<String>) {
+private fun TechnicalDetailCard(rules: List<FiredRule>, otherReasons: List<String>) {
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "chevron")
+    val title = stringResource(
+        if (rules.isNotEmpty()) R.string.result_rules_title_fuzzy else R.string.result_rules_title_gina,
+    )
+    val stateLabel = stringResource(if (expanded) R.string.result_rules_expanded else R.string.result_rules_collapsed)
     ResultCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.result_why_title), style = MaterialTheme.typography.titleMedium)
-            rules.forEach { rule -> RuleRow(rule) }
-            otherReasons.forEach { reason ->
-                Text(reason, style = MaterialTheme.typography.bodyMedium)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .semantics { stateDescription = stateLabel }
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(rotation),
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rules.forEach { rule -> RuleRow(rule) }
+                    otherReasons.forEach { reason ->
+                        Text(reason, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         }
     }
@@ -323,7 +418,15 @@ private fun previewState(fuzzy: Boolean): RiskResultUiState = runBlocking {
 @Composable
 private fun RiskResultFuzzyPreview() {
     UdarasaTheme {
-        RiskResultContent(uiState = previewState(fuzzy = true), onBack = {})
+        RiskResultContent(
+            uiState = previewState(fuzzy = true).copy(
+                aiExplanation = AiExplanationState.Ready(
+                    "Risiko seranganmu hari ini menengah. Asmamu belum sepenuhnya terkontrol bulan ini dan udara di " +
+                        "sekitarmu cukup berpolusi. Ikuti langkah zona kuning di rencana aksimu.",
+                ),
+            ),
+            onBack = {},
+        )
     }
 }
 
@@ -331,6 +434,6 @@ private fun RiskResultFuzzyPreview() {
 @Composable
 private fun RiskResultGinaPreview() {
     UdarasaTheme {
-        RiskResultContent(uiState = previewState(fuzzy = false), onBack = {})
+        RiskResultContent(uiState = previewState(fuzzy = false).copy(isOffline = true), onBack = {})
     }
 }

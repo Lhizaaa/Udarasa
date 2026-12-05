@@ -30,4 +30,10 @@ interface RiskAssessmentDao {
 
     @Query("SELECT * FROM risk_assessments ORDER BY assessedAt DESC LIMIT 1")
     fun observeLatest(): Flow<RiskAssessmentEntity?>
+
+    @Query("SELECT aiExplanation FROM risk_assessments WHERE id = :id")
+    suspend fun getAiExplanation(id: Long): String?
+
+    @Query("UPDATE risk_assessments SET aiExplanation = :text WHERE id = :id")
+    suspend fun updateAiExplanation(id: Long, text: String): Int
 }

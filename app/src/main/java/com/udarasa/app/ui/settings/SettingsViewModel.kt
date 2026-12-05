@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.udarasa.app.R
+import com.udarasa.app.data.ai.AiChatClient
 import com.udarasa.app.data.preferences.UserPreferencesRepository
+import com.udarasa.app.data.repository.AssistantRepository
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.domain.model.UserPreferences
 import com.udarasa.app.ui.onboarding.OnboardingViewModel
@@ -32,6 +34,7 @@ data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val editProfile: ProfileEditState? = null,
     @StringRes val messageRes: Int? = null,
+    val isAiDemoMode: Boolean = false,
 )
 
 private data class SettingsControls(
@@ -41,12 +44,17 @@ private data class SettingsControls(
 
 /**
  * Profil & pengaturan: nama dan PEF terbaik (validasi sama dengan onboarding), jam pengingat,
- * notifikasi, dan tema. Semua disimpan di DataStore sehingga tema langsung berlaku lewat MainActivity.
+ * notifikasi, tema, dan bagian Asisten AI (cabut persetujuan data, hapus riwayat chat).
+ * Semua disimpan di DataStore sehingga tema langsung berlaku lewat MainActivity.
  */
 class SettingsViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val workScheduler: WorkScheduler? = null,
+    private val assistantRepository: AssistantRepository? = null,
+    aiChatClient: AiChatClient? = null,
 ) : ViewModel() {
+
+    private val isAiDemoMode = aiChatClient?.isConfigured == false
 
     private val _controls = MutableStateFlow(SettingsControls())
 
@@ -59,11 +67,12 @@ class SettingsViewModel(
             preferences = preferences,
             editProfile = controls.editProfile,
             messageRes = controls.messageRes,
+            isAiDemoMode = isAiDemoMode,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = SettingsUiState(),
+        initialValue = SettingsUiState(isAiDemoMode = isAiDemoMode),
     )
 
     fun startEditProfile() {
@@ -132,6 +141,16 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         persist { userPreferencesRepository.setThemeMode(mode) }
+    }
+
+    fun revokeAiConsent() {
+        persist(successMessage = R.string.settings_ai_consent_revoked) {
+            userPreferencesRepository.setAiConsentGiven(false)
+        }
+    }
+
+    fun clearChatHistory() {
+        persist(successMessage = R.string.settings_ai_history_cleared) { assistantRepository?.clearHistory() }
     }
 
     /** Hanya dipanggil dari tombol debug: menjalankan kedua worker sekali untuk demo notifikasi. */

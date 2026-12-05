@@ -49,7 +49,7 @@ ui/history/     HistoryScreen.kt HistoryViewModel.kt
 ui/medication/  MedicationScreen.kt MedicationViewModel.kt
 ui/settings/    SettingsScreen.kt SettingsViewModel.kt
 ```
-UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState AirQualityUiState RiskResultUiState HistoryUiState MedicationUiState SettingsUiState`.
+UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState AirQualityUiState RiskResultUiState HistoryUiState MedicationUiState SettingsUiState AssistantUiState`.
 
 ## Navigasi (`Screen` sealed class, `UdarasaNavHost`)
 | Screen object | route | argumen |
@@ -63,7 +63,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 | History | `history` | – |
 | Medication | `medication` | – |
 | Settings | `settings` | – |
-`TopLevelDestination` (enum, di `NavigationSuiteScaffold`): DASHBOARD "Beranda", AIR_QUALITY "Udara", HISTORY "Riwayat", SETTINGS "Profil".
+`TopLevelDestination` (enum, di `NavigationSuiteScaffold`): DASHBOARD "Beranda", AIR_QUALITY "Udara", ASSISTANT "Tanya", HISTORY "Riwayat", SETTINGS "Profil".
 
 ## Domain & SPK
 - `AsthmaControlLevel { TERKONTROL, TERKONTROL_SEBAGIAN, TIDAK_TERKONTROL }` + `companion fromScore(score:Int)`: 0 / 1–2 / 3–4 (GINA 2025, 4 pertanyaan 4 minggu terakhir).
@@ -109,7 +109,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `SymptomCheckViewModel.onAnswerChange(question: GinaQuestion, value: Boolean)`, `submit()`; `DashboardViewModel.refreshAirQuality()`; `AirQualityViewModel.refresh()`.
 
 ## Data
-- Room `UdarasaDatabase` (v2, `exportSchema=false`; `MIGRATION_1_2` = `ALTER TABLE air_quality_snapshots ADD COLUMN usAqiPm25 INTEGER`, + `fallbackToDestructiveMigration(dropAllTables = true)`), tabel: `symptom_checks`, `peak_flow_readings`, `medication_logs`, `air_quality_snapshots`, `risk_assessments`.
+- Room `UdarasaDatabase` (v3, `exportSchema=false`; `MIGRATION_1_2` = `ALTER TABLE air_quality_snapshots ADD COLUMN usAqiPm25 INTEGER`; v2→v3 tanpa migrasi (belum rilis) via `fallbackToDestructiveMigration(dropAllTables = true)`), tabel: `symptom_checks`, `peak_flow_readings`, `medication_logs`, `air_quality_snapshots`, `risk_assessments` (+ `aiExplanation?`), `chat_messages`.
 - `risk_assessments`: FK `symptomCheckId`→symptom_checks (CASCADE), `peakFlowId?`→peak_flow_readings (SET_NULL), `airQualityId?`→air_quality_snapshots (SET_NULL); index pada ketiga FK. `Converters`: enum ↔ String, `List<String>` ↔ String ("|").
 - Kolom (sesuai ERD): `symptom_checks(id, checkedAt, daytimeSymptoms, nightWaking, relieverNeed, activityLimitation, controlScore)`;
   `peak_flow_readings(id, measuredAt, valueLpm, personalBestLpm, percentOfBest)`; `medication_logs(id, takenAt, type, puffs, note?)`;
@@ -139,6 +139,10 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 `testutil/MainDispatcherRule.kt`, `domain/fuzzy/MembershipFunctionTest.kt`, `domain/fuzzy/MamdaniEngineTest.kt`,
 `domain/evaluator/GinaSymptomControlEvaluatorTest.kt`, `domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`,
 `domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
+
+## Asisten AI (Tahap 10 — detail & nama WAJIB persis `docs/AI_ASSISTANT.md`)
+- AI hanya edukasi/penjelasan (skor tetap `AssessRiskUseCase`); konteks tanpa nama/koordinat; persetujuan `aiConsentGiven` (DataStore); darurat → `RedFlagDetector` tanpa AI. `AiChatClient` → `GeminiChatClient` (kunci `BuildConfig.GEMINI_API_KEY`/`GEMINI_MODEL` dari `local.properties`) atau `FakeAiChatClient` (kunci kosong = mode demo).
+- Kelas: `domain/model/ChatRole·ChatMessage`, `domain/assistant/AssistantPrompts·AssistantContextBuilder·RedFlagDetector`, `data/ai/AiChatClient·GeminiApi·GeminiChatClient·FakeAiChatClient·dto/GeminiDtos`, `ChatMessageEntity/Dao`, `AssistantRepository/DefaultAssistantRepository`; UI `ui/assistant/` + `ui/components/ChatBubble.kt`, rute `assistant?prompt={prompt}&assessmentId={assessmentId}` (`Screen.Assistant.createRoute`), tab ke-3 "Tanya"; Settings "Asisten AI" (cabut persetujuan, hapus riwayat).
 
 ## Stretch (JANGAN dikerjakan sebelum diminta)
 S1 `ui/inhaler/InhalerCheckScreen.kt` + `InhalerCheckViewModel.kt`, rute `inhaler_check`: checklist teknik inhaler + foto (`ActivityResultContracts.TakePicture` + FileProvider).

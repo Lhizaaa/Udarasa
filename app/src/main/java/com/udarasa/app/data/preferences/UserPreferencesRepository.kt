@@ -41,6 +41,7 @@ class UserPreferencesRepository(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LAST_LATITUDE = doublePreferencesKey("last_latitude")
         val LAST_LONGITUDE = doublePreferencesKey("last_longitude")
+        val AI_CONSENT_GIVEN = booleanPreferencesKey("ai_consent_given")
     }
 
     private val defaults = UserPreferences()
@@ -60,6 +61,7 @@ class UserPreferencesRepository(
                     ?: defaults.themeMode,
                 lastLatitude = prefs[Keys.LAST_LATITUDE],
                 lastLongitude = prefs[Keys.LAST_LONGITUDE],
+                aiConsentGiven = prefs[Keys.AI_CONSENT_GIVEN] ?: defaults.aiConsentGiven,
             )
         }
 
@@ -82,6 +84,8 @@ class UserPreferencesRepository(
         it[Keys.LAST_LATITUDE] = latitude
         it[Keys.LAST_LONGITUDE] = longitude
     }
+
+    suspend fun setAiConsentGiven(given: Boolean) = update { it[Keys.AI_CONSENT_GIVEN] = given }
 
     private suspend fun update(transform: (MutablePreferences) -> Unit) {
         withContext(ioDispatcher) {
