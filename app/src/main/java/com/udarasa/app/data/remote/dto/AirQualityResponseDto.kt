@@ -25,6 +25,7 @@ data class CurrentAirQualityDto(
     @SerialName("pm2_5") val pm25: Double? = null,
     val pm10: Double? = null,
     @SerialName("us_aqi") val usAqi: Double? = null,
+    @SerialName("us_aqi_pm2_5") val usAqiPm25: Double? = null,
 )
 
 @Serializable
@@ -33,4 +34,5 @@ data class HourlyAirQualityDto(
     @SerialName("pm2_5") val pm25: List<Double?> = emptyList(),
     val pm10: List<Double?> = emptyList(),
     @SerialName("us_aqi") val usAqi: List<Double?> = emptyList(),
+    @SerialName("us_aqi_pm2_5") val usAqiPm25: List<Double?> = emptyList(),
 )

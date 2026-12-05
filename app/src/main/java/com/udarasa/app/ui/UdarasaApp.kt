@@ -4,6 +4,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
@@ -59,6 +61,14 @@ fun UdarasaApp(
     NavigationSuiteScaffold(
         modifier = modifier,
         state = navigationState,
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            shortNavigationBarContainerColor = MaterialTheme.colorScheme.surface,
+            navigationBarContainerColor = MaterialTheme.colorScheme.surface,
+            navigationRailContainerColor = MaterialTheme.colorScheme.surface,
+            wideNavigationRailColors = WideNavigationRailDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        ),
         navigationItems = {
             TopLevelDestination.entries.forEach { destination ->
                 val selected = destination == currentTopLevel

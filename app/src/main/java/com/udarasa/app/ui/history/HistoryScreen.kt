@@ -8,18 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -164,28 +161,28 @@ private fun FilterRow(selected: RiskLevel?, onFilterChange: (RiskLevel?) -> Unit
     LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(options, key = { it?.name ?: "ALL" }) { level ->
             val isSelected = selected == level
-            FilterChip(
+            Surface(
                 selected = isSelected,
                 onClick = { onFilterChange(level) },
-                modifier = Modifier.animateItem(),
-                label = {
-                    Text(stringResource(level?.labelRes() ?: R.string.history_filter_all))
-                },
-                leadingIcon = if (isSelected) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                shape = CircleShape,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
                 } else {
-                    null
+                    level?.containerColor() ?: MaterialTheme.colorScheme.surfaceContainer
                 },
-                shape = MaterialTheme.shapes.extraLarge,
-                border = null,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = level?.containerColor() ?: MaterialTheme.colorScheme.surfaceContainer,
-                    labelColor = level?.onContainerColor() ?: MaterialTheme.colorScheme.onSurface,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
+                contentColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    level?.onContainerColor() ?: MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.animateItem(),
+            ) {
+                Text(
+                    text = stringResource(level?.labelRes() ?: R.string.history_filter_all),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }

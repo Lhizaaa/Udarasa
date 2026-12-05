@@ -19,15 +19,16 @@ class AirQualityViewModelTest {
     private val now = 1_796_418_000_000L // Sabtu, 5 Des 2026 04.00 WIB
     private val today = LocalDate.of(2026, 12, 5)
 
-    private fun hourly(date: LocalDate, hour: Int, pm25: Double?, usAqi: Int?) = AirQuality(
+    private fun hourly(date: LocalDate, hour: Int, pm25: Double?, usAqiPm25: Int?) = AirQuality(
         latitude = -7.8,
         longitude = 110.4,
         observedAt = date.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli(),
         pm25 = pm25,
         pm10 = null,
-        usAqi = usAqi,
+        usAqi = null,
         isForecast = true,
         source = "test",
+        usAqiPm25 = usAqiPm25,
     )
 
     @Test
@@ -45,9 +46,9 @@ class AirQualityViewModelTest {
         assertEquals(listOf(today, today.plusDays(1)), days.map { it.date })
         assertEquals(15.0, requireNotNull(days[0].averagePm25), 0.001)
         assertEquals(20.0, requireNotNull(days[0].maxPm25), 0.001)
-        assertEquals(70, days[0].maxUsAqi)
+        assertEquals(70, days[0].maxUsAqiPm25)
         assertEquals(40.0, requireNotNull(days[1].averagePm25), 0.001)
-        assertEquals(112, days[1].maxUsAqi)
+        assertEquals(112, days[1].maxUsAqiPm25)
     }
 
     @Test

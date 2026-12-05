@@ -45,7 +45,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,6 +80,8 @@ import com.udarasa.app.R
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.domain.model.UserPreferences
 import com.udarasa.app.ui.onboarding.isNotificationPermissionGranted
+import com.udarasa.app.ui.components.UdarasaTextField
+import com.udarasa.app.ui.components.linkedStringResource
 import com.udarasa.app.ui.theme.UdarasaTheme
 import java.util.Locale
 
@@ -455,6 +456,11 @@ private fun DataSourceCard(versionName: String, modifier: Modifier = Modifier) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.settings_data_source_title), style = MaterialTheme.typography.titleSmall)
             Text(
+                text = linkedStringResource(R.string.air_quality_attribution),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
                 text = stringResource(R.string.settings_data_source_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -501,24 +507,20 @@ private fun EditProfileDialog(
         title = { Text(stringResource(R.string.settings_edit_profile_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+                UdarasaTextField(
                     value = state.name,
                     onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.onboarding_name_label)) },
+                    label = stringResource(R.string.onboarding_name_label),
                     isError = state.nameError != null,
-                    supportingText = state.nameError?.let { error -> { Text(stringResource(error)) } },
-                    singleLine = true,
+                    supportingText = state.nameError?.let { stringResource(it) },
                 )
-                OutlinedTextField(
+                UdarasaTextField(
                     value = state.pefText,
                     onValueChange = onPefChange,
-                    label = { Text(stringResource(R.string.onboarding_pef_label)) },
+                    label = stringResource(R.string.onboarding_pef_label),
                     isError = state.pefError != null,
-                    supportingText = {
-                        Text(stringResource(state.pefError ?: R.string.onboarding_pef_hint))
-                    },
+                    supportingText = stringResource(state.pefError ?: R.string.onboarding_pef_hint),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
                 )
             }
         },

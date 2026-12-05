@@ -71,7 +71,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `ActionZone { HIJAU, KUNING, MERAH }` + `fromPefPercent(p: Double?): ActionZone?` (≥80 HIJAU, ≥50 KUNING, <50 MERAH, null→null).
 - `RiskLevel { RENDAH, MENENGAH, TINGGI }` + `fromScore(s)`: <35 RENDAH, <65 MENENGAH, ≥65 TINGGI (titik potong kurva output).
 - `MedicationType { PENGONTROL, PELEGA }`; pelega >2×/minggu ditandai di `MedicationScreen` & Dashboard.
-- `AirQuality(id:Long=0, latitude, longitude, observedAt:Long, pm25:Double?, pm10:Double?, usAqi:Int?, isForecast:Boolean, source:String)`.
+- `AirQuality(id:Long=0, latitude, longitude, observedAt:Long, pm25:Double?, pm10:Double?, usAqi:Int?, isForecast:Boolean, source:String, usAqiPm25:Int?=null)`; `usAqiPm25` (sub-indeks US AQI PM2.5) dipakai untuk `AqiCategory`, pill AirQualityCard, HeroSkyBackground & titik ForecastChip.
 - `AqiCategory` (US AQI → 6 kategori, lihat DESIGN.md §1) + `ThemeMode { SYSTEM, LIGHT, DARK }`.
 - `RiskInput(controlScore:Int, pefPercent:Double?, pm25:Double?)`.
 - `RiskAssessment(id:Long=0, assessedAt:Long, controlScore:Int, controlLevel, pefPercent:Double?, pm25:Double?, riskScore:Double?, riskLevel, actionZone:ActionZone?, method:String, firedRules:List<String>, recommendations:List<String>)`.
@@ -109,19 +109,20 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `SymptomCheckViewModel.onAnswerChange(question: GinaQuestion, value: Boolean)`, `submit()`; `DashboardViewModel.refreshAirQuality()`; `AirQualityViewModel.refresh()`.
 
 ## Data
-- Room `UdarasaDatabase` (v1, `exportSchema=false`), tabel: `symptom_checks`, `peak_flow_readings`, `medication_logs`, `air_quality_snapshots`, `risk_assessments`.
+- Room `UdarasaDatabase` (v2, `exportSchema=false`; `MIGRATION_1_2` = `ALTER TABLE air_quality_snapshots ADD COLUMN usAqiPm25 INTEGER`, + `fallbackToDestructiveMigration(dropAllTables = true)`), tabel: `symptom_checks`, `peak_flow_readings`, `medication_logs`, `air_quality_snapshots`, `risk_assessments`.
 - `risk_assessments`: FK `symptomCheckId`→symptom_checks (CASCADE), `peakFlowId?`→peak_flow_readings (SET_NULL), `airQualityId?`→air_quality_snapshots (SET_NULL); index pada ketiga FK. `Converters`: enum ↔ String, `List<String>` ↔ String ("|").
 - Kolom (sesuai ERD): `symptom_checks(id, checkedAt, daytimeSymptoms, nightWaking, relieverNeed, activityLimitation, controlScore)`;
   `peak_flow_readings(id, measuredAt, valueLpm, personalBestLpm, percentOfBest)`; `medication_logs(id, takenAt, type, puffs, note?)`;
-  `air_quality_snapshots(id, latitude, longitude, observedAt, fetchedAt, pm25?, pm10?, usAqi?, isForecast, source)`;
+  `air_quality_snapshots(id, latitude, longitude, observedAt, fetchedAt, pm25?, pm10?, usAqi?, usAqiPm25?, isForecast, source)`;
   `risk_assessments(id, assessedAt, symptomCheckId, peakFlowId?, airQualityId?, controlScore, pefPercent?, pm25?, riskScore?, riskLevel, actionZone?, method, firedRules, recommendations)`.
 - `Mappers.kt`: `AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity>`, `XxxEntity.toDomain()`, `Xxx.toEntity()`.
 - `SymptomCheckUiState.savedAssessmentId: Long?` → `SymptomCheckScreen` navigasi lewat `LaunchedEffect`. Pola stateless: `SymptomCheckContent(uiState, onAnswerChange, onSubmit)`.
 - DAO: `@Insert`/`@Update`/`@Delete`/`@Query`, query list mengembalikan `Flow`.
-- Retrofit base `https://air-quality-api.open-meteo.com/`, `@GET("v1/air-quality")` `getAirQuality(latitude, longitude, current="pm2_5,pm10,us_aqi", hourly="pm2_5,pm10,us_aqi", timezone="auto", forecastDays=5, domains="cams_global")`. JSON `ignoreUnknownKeys=true`, semua field angka nullable `Double?`, pakai `utc_offset_seconds` untuk parse waktu ISO lokal. Tanpa API key; atribusi "CAMS ENSEMBLE via Open-Meteo (CC BY 4.0)" tampil di UI.
+- Retrofit base `https://air-quality-api.open-meteo.com/`, `@GET("v1/air-quality")` `getAirQuality(latitude, longitude, current="pm2_5,pm10,us_aqi,us_aqi_pm2_5", hourly="pm2_5,pm10,us_aqi,us_aqi_pm2_5", timezone="auto", forecastDays=5, domains="cams_global")`. JSON `ignoreUnknownKeys=true`, semua field angka nullable `Double?`, pakai `utc_offset_seconds` untuk parse waktu ISO lokal. Tanpa API key; atribusi (lisensi Open-Meteo CC BY 4.0: wajib tautan ke open-meteo.com di setiap tempat data tampil) — lengkap di AirQualityScreen & SettingsScreen: "Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com, lisensi CC BY 4.0"; singkat di footer AirQualityCard: "Prakiraan · CAMS via Open-Meteo · HH.mm WIB". "Open-Meteo(.com)" & "CC BY 4.0" berupa tautan.
+- Backup: `udarasa.db` (+ `-wal`/`-shm`/`-journal`) dan `files/datastore/` dikecualikan dari cloud backup & device transfer (`res/xml/data_extraction_rules.xml` API 31+, `res/xml/backup_rules.xml` API ≤30) — data kesehatan hanya di perangkat (UU PDP).
 - `OfflineFirstAirQualityRepository`: refresh → simpan current (isForecast=false) + hourly (true) ke Room dalam transaksi; UI selalu membaca Room (Flow). Error jaringan → `Result.failure`, cache tetap tampil.
 - `UserPreferencesRepository` (DataStore): userName, personalBestPef, onboardingCompleted, reminderHour(7), reminderMinute(0), notificationsEnabled, themeMode(SYSTEM), lastLatitude?, lastLongitude?.
-- `LocationTracker`: `FusedLocationProviderClient.getCurrentLocation(PRIORITY_BALANCED_POWER_ACCURACY)`, hanya `ACCESS_COARSE_LOCATION`; tanpa izin → `null`. TIDAK ada background location; worker memakai koordinat terakhir di DataStore.
+- `LocationTracker`: `FusedLocationProviderClient.getCurrentLocation(PRIORITY_BALANCED_POWER_ACCURACY)` (timeout 10 dtk) → `lastLocation` → koordinat terakhir di DataStore, hanya `ACCESS_COARSE_LOCATION`; tanpa izin → `null`. TIDAK ada background location; worker memakai koordinat terakhir di DataStore.
 
 ## Worker & notifikasi
 - `AirQualityAlertWorker` (CoroutineWorker): periodik 12 jam (CAMS global diperbarui ±12 jam), constraint CONNECTED, unique "air_quality_alert" KEEP, backoff eksponensial; notifikasi bila maks PM2.5 prakiraan 24 jam ≥ 37.5.

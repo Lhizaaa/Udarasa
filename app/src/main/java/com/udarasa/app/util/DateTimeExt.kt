@@ -5,11 +5,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 private val ID_LOCALE: Locale = Locale.forLanguageTag("id-ID")
 private val DAY_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", ID_LOCALE)
 private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH.mm", ID_LOCALE)
-private val TIME_ZONE: DateTimeFormatter = DateTimeFormatter.ofPattern("HH.mm zzz", ID_LOCALE)
 private val SHORT_DAY_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", ID_LOCALE)
 private val SHORT_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", ID_LOCALE)
 private val FULL_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE", ID_LOCALE)
@@ -22,9 +22,28 @@ fun Long.toDayDateLabel(zone: ZoneId = ZoneId.systemDefault()): String =
 fun Long.toTimeLabel(zone: ZoneId = ZoneId.systemDefault()): String =
     TIME.format(Instant.ofEpochMilli(this).atZone(zone))
 
-/** "07.00 WIB" — jam beserta singkatan zona waktu. */
-fun Long.toTimeZoneLabel(zone: ZoneId = ZoneId.systemDefault()): String =
-    TIME_ZONE.format(Instant.ofEpochMilli(this).atZone(zone))
+/**
+ * "07.00 WIB" — jam beserta singkatan zona waktu dari **offset** saat itu: +7 WIB, +8 WITA, +9 WIT,
+ * selain itu "GMT+5.30" / "GMT−3" / "GMT". Tidak memakai nama zona ICU agar hasilnya sama di semua perangkat
+ * (mis. Asia/Bangkok juga +7 → WIB).
+ */
+fun Long.toTimeZoneLabel(zone: ZoneId = ZoneId.systemDefault()): String {
+    val time = Instant.ofEpochMilli(this).atZone(zone)
+    return "${TIME.format(time)} ${time.offset.totalSeconds.toZoneAbbreviation()}"
+}
+
+private fun Int.toZoneAbbreviation(): String = when (this) {
+    7 * 3600 -> "WIB"
+    8 * 3600 -> "WITA"
+    9 * 3600 -> "WIT"
+    0 -> "GMT"
+    else -> {
+        val sign = if (this > 0) "+" else "−"
+        val hours = abs(this) / 3600
+        val minutes = abs(this) % 3600 / 60
+        if (minutes == 0) "GMT$sign$hours" else "GMT$sign$hours.${minutes.toString().padStart(2, '0')}"
+    }
+}
 
 /** "Sab, 5 Des" — tanggal ringkas untuk daftar riwayat. */
 fun Long.toShortDayDateLabel(zone: ZoneId = ZoneId.systemDefault()): String =

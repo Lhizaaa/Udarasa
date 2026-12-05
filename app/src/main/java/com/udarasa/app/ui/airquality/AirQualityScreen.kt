@@ -45,8 +45,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,23 +77,18 @@ import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.ForecastChip
 import com.udarasa.app.ui.components.HeroSkyBackground
+import com.udarasa.app.ui.components.linkedStringResource
 import com.udarasa.app.ui.onboarding.isGranted
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDayLabel
-import com.udarasa.app.util.toDecimalLabel
 import com.udarasa.app.util.toLocalDate
 import com.udarasa.app.util.toShortDayLabel
 import com.udarasa.app.util.toTimeLabel
 import java.time.ZoneId
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
-
-/** Pedoman WHO AQG 2021 untuk rata-rata PM2.5 24 jam (µg/m³). */
-private const val WHO_DAILY_PM25 = 15.0
-private const val WHO_RATIO_THRESHOLD = 1.05
 
 @Composable
 fun AirQualityScreen(
@@ -133,10 +130,12 @@ fun AirQualityScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val message = (uiState as? AirQualityUiState.Success)?.messageRes?.let { stringResource(it) }
+    val retryLabel = stringResource(R.string.action_retry)
     LaunchedEffect(message) {
         message?.let {
-            snackbarHostState.showSnackbar(it)
+            val result = snackbarHostState.showSnackbar(it, actionLabel = retryLabel, duration = SnackbarDuration.Long)
             viewModel.onMessageShown()
+            if (result == SnackbarResult.ActionPerformed) viewModel.refresh()
         }
     }
 
@@ -170,7 +169,7 @@ fun AirQualityContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val success = uiState as? AirQualityUiState.Success
-    val category = success?.current?.usAqi?.let(AqiCategory::fromUsAqi)
+    val category = success?.current?.usAqiPm25?.let(AqiCategory::fromUsAqi)
     val isRefreshing = when (uiState) {
         is AirQualityUiState.Success -> uiState.isRefreshing
         is AirQualityUiState.Error -> uiState.isRefreshing
@@ -203,7 +202,12 @@ fun AirQualityContent(
                         is AirQualityUiState.Success -> SuccessBody(state = uiState)
                     }
                     Text(
-                        text = stringResource(R.string.air_quality_attribution),
+                        text = linkedStringResource(R.string.air_quality_attribution),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.air_quality_model_note),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -270,7 +274,7 @@ private fun SuccessBody(state: AirQualityUiState.Success) {
             )
         }
         AirQualityCard(airQuality = state.current, placeName = state.placeName, modifier = Modifier.fillMaxWidth())
-        state.current.pm25?.let { WhoGuidelineCard(pm25 = it) }
+        WhoGuidelineCard()
         Text(stringResource(R.string.air_quality_forecast_title), style = MaterialTheme.typography.titleMedium)
         if (state.forecast.isEmpty()) {
             Text(
@@ -280,9 +284,9 @@ private fun SuccessBody(state: AirQualityUiState.Success) {
             )
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val gap = 6.dp
+                val gap = 8.dp
                 val visibleChips = state.forecast.size.coerceIn(1, FORECAST_VISIBLE_DAYS)
-                val chipWidth = ((maxWidth - gap * (visibleChips - 1)) / visibleChips).coerceAtLeast(60.dp)
+                val chipWidth = ((maxWidth - gap * (visibleChips - 1)) / visibleChips).coerceAtLeast(FORECAST_CHIP_MIN_WIDTH)
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     contentPadding = PaddingValues(vertical = 2.dp),
@@ -292,7 +296,7 @@ private fun SuccessBody(state: AirQualityUiState.Success) {
                             dayLabel = day.date.toShortDayLabel(),
                             maxPm25 = day.maxPm25,
                             averagePm25 = day.averagePm25,
-                            category = day.maxUsAqi?.let(AqiCategory::fromUsAqi),
+                            category = day.maxUsAqiPm25?.let(AqiCategory::fromUsAqi),
                             accessibilityDayLabel = day.date.toDayLabel(),
                             modifier = Modifier.widthIn(min = chipWidth).animateItem(),
                         )
@@ -304,23 +308,8 @@ private fun SuccessBody(state: AirQualityUiState.Success) {
 }
 
 @Composable
-private fun WhoGuidelineCard(pm25: Double, modifier: Modifier = Modifier) {
-    val ratio = pm25 / WHO_DAILY_PM25
-    val text = if (ratio >= WHO_RATIO_THRESHOLD) {
-        stringResource(R.string.air_quality_who_above, ratio.toRatioLabel())
-    } else {
-        stringResource(R.string.air_quality_who_below)
-    }
-    InfoCard(text = text, modifier = modifier)
-}
-
-/** "3" untuk 3,0; "2,4" untuk 2,43; angka ≥ 10 dibulatkan. */
-private fun Double.toRatioLabel(): String {
-    val rounded = (this * 10).roundToInt() / 10.0
-    return when {
-        rounded >= 10 || rounded % 1.0 == 0.0 -> rounded.roundToInt().toString()
-        else -> rounded.toDecimalLabel()
-    }
+private fun WhoGuidelineCard(modifier: Modifier = Modifier) {
+    InfoCard(text = stringResource(R.string.air_quality_who_guideline), modifier = modifier)
 }
 
 @Composable
@@ -426,3 +415,4 @@ private fun AirQualityContentErrorPreview() {
 }
 
 private const val FORECAST_VISIBLE_DAYS = 5
+private val FORECAST_CHIP_MIN_WIDTH = 56.dp

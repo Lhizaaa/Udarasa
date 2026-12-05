@@ -23,7 +23,7 @@ Tanggal: 5 Desember 2026. Rincian polishing dan audit ada di [08a-polish-audit.m
 | `worker/WorkSchedulerTest` | 5 |
 | `worker/AirQualityAlertWorkerTest` | 4 |
 | `ExampleUnitTest` (template, `com.udarasa.app`) | 1 |
-| `com.example.udarasa.ExampleUnitTest` (sisa template, lihat Catatan) | 1 |
+| `ExampleUnitTest` paket template bawaan (sisa template, dihapus pada Tahap 9) | 1 |
 | **Total: 17 kelas** | **110** |
 
 Path di bawah relatif terhadap `app/src/main/java/com/udarasa/app/`.
@@ -89,5 +89,5 @@ Path di bawah relatif terhadap `app/src/main/java/com/udarasa/app/`.
 | Tabel 9 | Onboarding "tombol Izinkan lokasi & notifikasi" | Dua baris izin yang dapat di-tap (lokasi, notifikasi) di halaman ke-3 pager |
 
 ## Catatan
-- Sisa template `com.example.udarasa` (`MainActivity`, `ui/theme/*`, 2 test contoh) masih ada dan ikut terhitung (1 test). Penghapusan menunggu persetujuan (lihat 08a).
+- Sisa paket template bawaan (`MainActivity`, `ui/theme/*`, 2 test contoh) saat itu masih ada dan ikut terhitung (1 test). Sudah dihapus pada Tahap 9 (lihat 09-beranda-figma.md).
 - Stretch S1/S2 belum dikerjakan.

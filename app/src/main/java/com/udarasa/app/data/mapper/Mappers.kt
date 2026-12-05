@@ -84,6 +84,7 @@ fun AirQualityEntity.toDomain(): AirQuality = AirQuality(
     usAqi = usAqi,
     isForecast = isForecast,
     source = source,
+    usAqiPm25 = usAqiPm25,
 )
 
 /** `fetchedAt` hanya ada di lapisan data (kapan cache diambil), sehingga diberikan pemanggil. */
@@ -96,12 +97,13 @@ fun AirQuality.toEntity(fetchedAt: Long): AirQualityEntity = AirQualityEntity(
     pm25 = pm25,
     pm10 = pm10,
     usAqi = usAqi,
+    usAqiPm25 = usAqiPm25,
     isForecast = isForecast,
     source = source,
 )
 
 /** Atribusi sumber data (CC BY 4.0) yang disimpan di setiap snapshot. */
-const val OPEN_METEO_SOURCE = "CAMS ENSEMBLE via Open-Meteo"
+const val OPEN_METEO_SOURCE = "CAMS via Open-Meteo"
 
 /**
  * Respons Open-Meteo → baris cache: kondisi kini (`isForecast = false`) lebih dulu, lalu prakiraan per jam.
@@ -123,6 +125,7 @@ fun AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity> {
             pm25 = dto.pm25,
             pm10 = dto.pm10,
             usAqi = dto.usAqi?.roundToInt(),
+            usAqiPm25 = dto.usAqiPm25?.roundToInt(),
             isForecast = false,
             source = OPEN_METEO_SOURCE,
         )
@@ -133,7 +136,8 @@ fun AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity> {
             val pm25 = dto.pm25.getOrNull(i)
             val pm10 = dto.pm10.getOrNull(i)
             val usAqi = dto.usAqi.getOrNull(i)
-            if (pm25 == null && pm10 == null && usAqi == null) {
+            val usAqiPm25 = dto.usAqiPm25.getOrNull(i)
+            if (pm25 == null && pm10 == null && usAqi == null && usAqiPm25 == null) {
                 null
             } else {
                 AirQualityEntity(
@@ -144,6 +148,7 @@ fun AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity> {
                     pm25 = pm25,
                     pm10 = pm10,
                     usAqi = usAqi?.roundToInt(),
+                    usAqiPm25 = usAqiPm25?.roundToInt(),
                     isForecast = true,
                     source = OPEN_METEO_SOURCE,
                 )

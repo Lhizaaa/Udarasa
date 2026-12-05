@@ -3,7 +3,7 @@
 Status: `./gradlew assembleDebug testDebugUnitTest` → **BUILD SUCCESSFUL** (5 Des 2026).
 
 ## Ringkasan
-- Paket/namespace/applicationId diganti dari `com.example.udarasa` ke `com.udarasa.app` (sesuai CLAUDE.md).
+- Paket/namespace/applicationId diganti dari paket template bawaan Android Studio ke `com.udarasa.app` (sesuai CLAUDE.md).
 - `gradle/libs.versions.toml` & `app/build.gradle.kts` dirapikan; semua dependensi stack dipasang (Compose, Room+KSP, Retrofit+kotlinx.serialization, DataStore, WorkManager, Location, splashscreen) + test (junit4, coroutines-test).
 - Kotlin bawaan AGP 9 dinaikkan dari KGP 2.2.10 ke 2.4.21 lewat `buildscript { classpath(libs.kotlin.gradle.plugin) }` di root, karena `kotlinx-serialization-json` 1.13.0 dikompilasi dengan Kotlin 2.4.
 - Manifest: izin `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`; `android:name=".UdarasaApplication"`; activity memakai `Theme.Udarasa.Starting`.

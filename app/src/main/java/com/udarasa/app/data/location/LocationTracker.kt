@@ -20,12 +20,28 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 
+/** Batas tunggu `getCurrentLocation` sebelum beralih ke `lastLocation` (emulator/GPS tanpa fix bisa lama). */
+const val CURRENT_LOCATION_TIMEOUT_MILLIS = 10_000L
+
+/**
+ * Urutan sumber lokasi: [current] (dibatasi [timeoutMillis]) → [last] → [stored]; sumber yang `null` dilewati.
+ * Dipisah dari [LocationTracker] agar urutan dan timeout dapat diuji tanpa perangkat.
+ */
+internal suspend fun <T : Any> firstAvailableLocation(
+    current: suspend () -> T?,
+    last: suspend () -> T?,
+    stored: suspend () -> T?,
+    timeoutMillis: Long = CURRENT_LOCATION_TIMEOUT_MILLIS,
+): T? = withTimeoutOrNull(timeoutMillis) { current() } ?: last() ?: stored()
+
 /**
  * Lokasi perkiraan (coarse) untuk mengambil kualitas udara setempat. Hanya `ACCESS_COARSE_LOCATION`,
- * tanpa lokasi latar belakang; koordinat terakhir disimpan ke DataStore agar worker dapat memakainya.
+ * tanpa lokasi latar belakang; koordinat terakhir disimpan ke DataStore agar worker dan layar tetap punya
+ * koordinat saat perangkat belum mendapat fix lokasi.
  */
 class LocationTracker(
     private val context: Context,
@@ -37,28 +53,24 @@ class LocationTracker(
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
-    /** Lokasi saat ini (fallback ke lokasi terakhir yang diketahui); `null` bila tanpa izin atau tidak tersedia. */
-    // await(cancellation) membatalkan permintaan lokasi bila coroutine pemanggil dibatalkan.
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @SuppressLint("MissingPermission")
+    /**
+     * Lokasi perangkat: `getCurrentLocation(PRIORITY_BALANCED_POWER_ACCURACY)` maksimal 10 detik, lalu `lastLocation`.
+     * Lokasi yang didapat disimpan ke DataStore. `null` bila tanpa izin atau kedua sumber tidak tersedia.
+     */
     suspend fun getCurrentLocation(): Location? {
         if (!hasLocationPermission()) return null
-        val location = try {
-            val cancellation = CancellationTokenSource()
-            client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cancellation.token).await(cancellation)
-                ?: client.lastLocation.await()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+        val location = firstAvailableLocation(
+            current = { requestCurrentLocation() },
+            last = { requestLastLocation() },
+            stored = { null },
+        )
         location?.let { userPreferencesRepository.setLastLocation(it.latitude, it.longitude) }
         return location
     }
 
     /**
-     * Koordinat untuk mengambil data udara: lokasi saat ini bila ada, selain itu koordinat terakhir di DataStore.
-     * `null` bila keduanya tidak tersedia (izin belum pernah diberikan).
+     * Koordinat untuk mengambil data udara: lokasi saat ini → lokasi terakhir perangkat → koordinat terakhir di DataStore.
+     * `null` bila ketiganya tidak tersedia.
      */
     suspend fun getCoordinatesOrLastKnown(): Pair<Double, Double>? {
         getCurrentLocation()?.let { return it.latitude to it.longitude }
@@ -66,6 +78,27 @@ class LocationTracker(
         val latitude = preferences.lastLatitude ?: return null
         val longitude = preferences.lastLongitude ?: return null
         return latitude to longitude
+    }
+
+    /** `await(cancellation)` ikut membatalkan permintaan GMS saat timeout atau coroutine pemanggil dibatalkan. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @SuppressLint("MissingPermission")
+    private suspend fun requestCurrentLocation(): Location? = try {
+        val cancellation = CancellationTokenSource()
+        client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cancellation.token).await(cancellation)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun requestLastLocation(): Location? = try {
+        client.lastLocation.await()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     /**

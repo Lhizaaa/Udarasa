@@ -38,4 +38,4 @@ karena pada (1, 75, 45) agregasi max per term tidak berubah sehingga crisp-nya s
 - Tambahan kecil di luar signature CLAUDE.md: `FuzzyVariable.term(label)`, konstanta `AsthmaFuzzyKnowledgeBase.KONTROL/PEF/PM25/RISIKO`, `AqiCategory.fromUsAqi`.
 
 ## Catatan
-- Sisa template `com/example/**` dan `mipmap-*dpi/*.webp` masih ada (penghapusan pada Tahap 1 diblokir izin).
+- Sisa paket template bawaan (dihapus pada Tahap 9) dan `mipmap-*dpi/*.webp` masih ada (penghapusan pada Tahap 1 diblokir izin).

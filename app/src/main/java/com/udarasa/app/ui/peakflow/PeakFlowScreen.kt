@@ -1,6 +1,17 @@
 package com.udarasa.app.ui.peakflow
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,7 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,8 +55,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -57,9 +65,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -251,33 +259,74 @@ private fun InputCard(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            TextField(
-                value = valueText,
-                onValueChange = onValueChange,
-                suffix = {
-                    Text(
-                        text = stringResource(R.string.peak_flow_unit),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.displayLarge.copy(textAlign = TextAlign.Center),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onDone() }),
-                enabled = personalBest != null,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                    unfocusedIndicatorColor = MaterialTheme.colorScheme.primary,
+        val focusRequester = remember { FocusRequester() }
+        val fieldState = rememberTextFieldState(valueText)
+        LaunchedEffect(fieldState) {
+            snapshotFlow { fieldState.text.toString() }.collect { text -> if (text != valueText) onValueChange(text) }
+        }
+        LaunchedEffect(valueText) {
+            if (fieldState.text.toString() != valueText) fieldState.setTextAndPlaceCursorAtEnd(valueText)
+        }
+        val enabled = personalBest != null
+        val valueStyle = MaterialTheme.typography.displayLarge.copy(
+            fontSize = 56.sp,
+            lineHeight = 64.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = null,
+                    indication = null,
+                    onClick = { focusRequester.requestFocus() },
                 ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row {
+                BasicTextField(
+                    state = fieldState,
+                    enabled = enabled,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = valueStyle,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    onKeyboardAction = { onDone() },
+                    decorator = { innerTextField ->
+                        Box(contentAlignment = Alignment.Center) {
+                            if (fieldState.text.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.peak_flow_input_placeholder),
+                                    style = valueStyle.copy(color = MaterialTheme.colorScheme.outline),
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                    modifier = Modifier
+                        .alignByBaseline()
+                        .width(IntrinsicSize.Min)
+                        .widthIn(min = 48.dp)
+                        .focusRequester(focusRequester)
+                        .semantics { contentDescription = inputLabel },
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.peak_flow_unit),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            Box(
                 modifier = Modifier
-                    .widthIn(max = 240.dp)
-                    .fillMaxWidth()
-                    .semantics { contentDescription = inputLabel },
+                    .padding(top = 6.dp)
+                    .width(200.dp)
+                    .height(2.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
             )
         }
         Spacer(Modifier.height(14.dp))

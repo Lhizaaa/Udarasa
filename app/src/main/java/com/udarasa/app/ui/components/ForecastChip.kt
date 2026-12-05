@@ -47,7 +47,7 @@ fun ForecastChip(
     )
     Card(
         modifier = modifier
-            .widthIn(min = 60.dp)
+            .widthIn(min = 56.dp)
             .clearAndSetSemantics { contentDescription = description },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),

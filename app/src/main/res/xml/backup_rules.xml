@@ -1,13 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Android 11 ke bawah (API 26–30, android:fullBackupContent); berlaku untuk cloud backup dan transfer perangkat.
+   Data kesehatan (UU PDP: data pribadi spesifik) di udarasa.db beserta -wal/-shm/-journal dan
+   DataStore preferences (files/datastore/) hanya disimpan di perangkat, tidak ikut backup.
+   Aturan Android 12+ ada di data_extraction_rules.xml.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="database" path="udarasa.db" />
+    <exclude domain="database" path="udarasa.db-wal" />
+    <exclude domain="database" path="udarasa.db-shm" />
+    <exclude domain="database" path="udarasa.db-journal" />
+    <exclude domain="file" path="datastore/" />
 </full-backup-content>

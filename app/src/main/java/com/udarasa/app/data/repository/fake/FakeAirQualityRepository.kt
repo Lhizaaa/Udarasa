@@ -50,6 +50,7 @@ class FakeAirQualityRepository(
         usAqi = 124,
         isForecast = false,
         source = SOURCE,
+        usAqiPm25 = 124,
     )
 
     private fun sampleForecast(latitude: Double, longitude: Double): List<AirQuality> {
@@ -67,6 +68,7 @@ class FakeAirQualityRepository(
                     usAqi = pm25ToUsAqi(pm25),
                     isForecast = true,
                     source = SOURCE,
+                    usAqiPm25 = pm25ToUsAqi(pm25),
                 )
             }
         }
@@ -77,7 +79,7 @@ class FakeAirQualityRepository(
         const val DAY = 24 * HOUR
         const val YOGYAKARTA_LAT = -7.7956
         const val YOGYAKARTA_LON = 110.3695
-        const val SOURCE = "CAMS ENSEMBLE via Open-Meteo"
+        const val SOURCE = "CAMS via Open-Meteo"
         val WIB: ZoneId = ZoneId.of("Asia/Jakarta")
 
         /** Maksimum PM2.5 harian (µg/m³) untuk 5 hari prakiraan. */

@@ -98,10 +98,10 @@ Preview baru: `@Preview(device = Devices.TABLET)` pada `DashboardContent`.
 | `XxxContent` tanpa `@Preview` | 0 |
 | `Color(0x…)` di luar `ui/theme` (paket `com.udarasa.app`) | 0 |
 
-**Temuan yang belum diperbaiki:** sisa template Android Studio dari commit pertama di paket `com.example.udarasa`:
-- `app/src/main/java/com/example/udarasa/` (`MainActivity`, `ui/theme/Color.kt`/`Theme.kt`/`Type.kt`);
-- `app/src/test/java/com/example/udarasa/ExampleUnitTest.kt`;
-- `app/src/androidTest/java/com/example/udarasa/ExampleInstrumentedTest.kt`.
+**Temuan yang belum diperbaiki:** sisa template Android Studio dari commit pertama di paket template bawaan (dihapus pada Tahap 9):
+- `MainActivity` dan `ui/theme/Color.kt`/`Theme.kt`/`Type.kt` di paket template;
+- `ExampleUnitTest.kt` di source set `test` paket template;
+- `ExampleInstrumentedTest.kt` di source set `androidTest` paket template.
 
 Paket ini tidak dirujuk manifest atau kode mana pun, tetapi ikut dikompilasi ke APK (berisi `Color(0x…)` dan teks "Android"). Penghapusan (`git rm -r`) ditolak oleh pengaman mode otomatis, sehingga masih menunggu persetujuan pengguna.
 

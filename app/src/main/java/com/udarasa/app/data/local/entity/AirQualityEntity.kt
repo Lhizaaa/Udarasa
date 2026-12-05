@@ -13,6 +13,7 @@ data class AirQualityEntity(
     val pm25: Double?,
     val pm10: Double?,
     val usAqi: Int?,
+    val usAqiPm25: Int?,
     val isForecast: Boolean,
     val source: String,
 )

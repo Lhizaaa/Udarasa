@@ -11,6 +11,7 @@ import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskAssessment
+import com.udarasa.app.ui.airquality.noLocationMessage
 import com.udarasa.app.util.DAY_MILLIS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -90,7 +91,7 @@ class DashboardViewModel(
         viewModelScope.launch {
             val coordinates = locationTracker.getCoordinatesOrLastKnown()
             if (coordinates == null) {
-                _refreshState.update { it.copy(isRefreshing = false, message = R.string.air_quality_no_location) }
+                _refreshState.update { it.copy(isRefreshing = false, message = locationTracker.noLocationMessage()) }
                 return@launch
             }
             val (latitude, longitude) = coordinates

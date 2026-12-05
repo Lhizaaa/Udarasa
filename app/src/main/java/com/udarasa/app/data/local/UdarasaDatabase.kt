@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.udarasa.app.data.local.dao.AirQualityDao
 import com.udarasa.app.data.local.dao.MedicationLogDao
 import com.udarasa.app.data.local.dao.PeakFlowDao
@@ -15,6 +17,16 @@ import com.udarasa.app.data.local.entity.MedicationLogEntity
 import com.udarasa.app.data.local.entity.PeakFlowEntity
 import com.udarasa.app.data.local.entity.RiskAssessmentEntity
 import com.udarasa.app.data.local.entity.SymptomCheckEntity
+
+/**
+ * v1 → v2: kolom `usAqiPm25` (sub-indeks US AQI PM2.5) ditambahkan ke cache udara. Kolom nullable,
+ * sehingga riwayat asesmen/PEF/obat tetap utuh; nilainya terisi pada refresh berikutnya.
+ */
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE air_quality_snapshots ADD COLUMN usAqiPm25 INTEGER")
+    }
+}
 
 /**
  * Database lokal Udarasa (sumber kebenaran offline-first). Satu instance per proses
@@ -28,7 +40,7 @@ import com.udarasa.app.data.local.entity.SymptomCheckEntity
         AirQualityEntity::class,
         RiskAssessmentEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -48,6 +60,8 @@ abstract class UdarasaDatabase : RoomDatabase() {
         fun getDatabase(context: Context): UdarasaDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, UdarasaDatabase::class.java, DATABASE_NAME)
+                    .addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }
             }

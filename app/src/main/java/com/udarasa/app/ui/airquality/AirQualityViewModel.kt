@@ -18,12 +18,12 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Ringkasan prakiraan satu hari lokal: rata-rata & maksimum PM2.5 serta US AQI tertinggi. */
+/** Ringkasan prakiraan satu hari lokal: rata-rata & maksimum PM2.5 serta AQI PM2.5 tertinggi. */
 data class DailyForecast(
     val date: LocalDate,
     val averagePm25: Double?,
     val maxPm25: Double?,
-    val maxUsAqi: Int?,
+    val maxUsAqiPm25: Int?,
 )
 
 sealed interface AirQualityUiState {
@@ -42,6 +42,14 @@ sealed interface AirQualityUiState {
         val isRefreshing: Boolean,
     ) : AirQualityUiState
 }
+
+/**
+ * Pesan saat semua sumber lokasi kosong: izin belum diberikan → ajakan memberi izin; izin ada → minta mengaktifkan
+ * Lokasi perangkat (bukan meminta izin lagi, yang menyesatkan bila izin sudah diberikan).
+ */
+@StringRes
+internal fun LocationTracker.noLocationMessage(): Int =
+    if (hasLocationPermission()) R.string.air_quality_no_location else R.string.air_quality_no_location_permission
 
 internal data class AirQualityRefreshState(
     val isRefreshing: Boolean = false,
@@ -90,8 +98,8 @@ class AirQualityViewModel(
                     it.copy(
                         isRefreshing = false,
                         hasAttempted = true,
-                        errorRes = R.string.air_quality_no_location,
-                        messageRes = R.string.air_quality_no_location,
+                        errorRes = locationTracker.noLocationMessage(),
+                        messageRes = locationTracker.noLocationMessage(),
                     )
                 }
                 return@launch
@@ -157,7 +165,7 @@ internal fun List<AirQuality>.toDailyForecasts(today: LocalDate, zone: ZoneId, d
             date = date,
             averagePm25 = pm25Values.takeIf { it.isNotEmpty() }?.average(),
             maxPm25 = pm25Values.maxOrNull(),
-            maxUsAqi = entries.mapNotNull { it.usAqi }.maxOrNull(),
+            maxUsAqiPm25 = entries.mapNotNull { it.usAqiPm25 }.maxOrNull(),
         )
     }
 }

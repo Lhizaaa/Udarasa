@@ -1,6 +1,17 @@
 package com.udarasa.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,6 +76,70 @@ fun QuestionCard(
     }
 }
 
+/**
+ * Kolom isian sesuai komponen "TextField" di Figma: kotak `surface` bergaris `outline` (fokus/eror 2 dp) dengan
+ * label kecil di dalam kotak dan teks bantuan di bawahnya. Dipakai bersama layar formulir (onboarding, obat, profil)
+ * agar gaya isian seragam.
+ */
+@Composable
+fun UdarasaTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+    isError: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val shape = MaterialTheme.shapes.small
+    val colors = MaterialTheme.colorScheme
+    val borderColor = when {
+        isError -> colors.error
+        focused -> colors.primary
+        else -> colors.outline
+    }
+    Column(modifier = modifier) {
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            isError = isError,
+            singleLine = true,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            interactionSource = interactionSource,
+            shape = shape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = colors.surface,
+                unfocusedContainerColor = colors.surface,
+                errorContainerColor = colors.surface,
+                disabledContainerColor = colors.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                focusedLabelColor = colors.primary,
+                unfocusedLabelColor = if (value.isEmpty()) colors.onSurfaceVariant else colors.primary,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(width = if (focused || isError) 2.dp else 1.dp, color = borderColor, shape = shape)
+                .semantics { if (isError && supportingText != null) error(supportingText) },
+        )
+        supportingText?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isError) colors.error else colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun QuestionCardPreview() {
@@ -75,6 +150,25 @@ private fun QuestionCardPreview() {
         ) {
             QuestionCard(stringResource(R.string.gina_daytime_symptoms), stringResource(R.string.symptom_question_supporting), true, {})
             QuestionCard(stringResource(R.string.gina_night_waking), stringResource(R.string.symptom_question_supporting), false, {})
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun UdarasaTextFieldPreview() {
+    UdarasaTheme {
+        Column(
+            modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            UdarasaTextField(value = "Raka", onValueChange = {}, label = stringResource(R.string.onboarding_name_label))
+            UdarasaTextField(
+                value = "",
+                onValueChange = {},
+                label = stringResource(R.string.onboarding_pef_label),
+                supportingText = stringResource(R.string.onboarding_pef_hint),
+            )
         }
     }
 }

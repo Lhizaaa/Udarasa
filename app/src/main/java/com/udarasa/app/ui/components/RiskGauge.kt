@@ -11,15 +11,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,9 +70,18 @@ fun RiskLevel.onContainerColor(): Color = when (this) {
     RiskLevel.TINGGI -> UdarasaTheme.colors.onZoneRedContainer
 }
 
+/** Titik tengah rentang level pada kurva output (RENDAH 0–35, MENENGAH 35–65, TINGGI 65–100). */
+private fun RiskLevel.midpointScore(): Float = when (this) {
+    RiskLevel.RENDAH -> 20f
+    RiskLevel.MENENGAH -> 50f
+    RiskLevel.TINGGI -> 80f
+}
+
 /**
- * Gauge setengah lingkaran skor risiko 0–100. Busur bergradasi hijau→kuning→merah dengan knob di ujung nilai;
- * skor dianimasikan dari 0 dan dapat "bernapas" pelan di Beranda. Skor null (metode GINA) hanya menampilkan level.
+ * Gauge setengah lingkaran skor risiko 0–100 (280×176 dp sesuai Figma). Busur bergradasi hijau→kuning→merah
+ * dengan knob di ujung nilai; skor dianimasikan dari 0 dan dapat "bernapas" pelan di Beranda.
+ * Skor null (metode GINA) tetap menggambar busur polos 60% sampai titik tengah level tanpa angka, karena
+ * kontrol gejala tidak menghasilkan skor; [onRecordPefClick] menampilkan ajakan mencatat PEF untuk skor lengkap.
  */
 @Composable
 fun RiskGauge(
@@ -80,9 +89,10 @@ fun RiskGauge(
     level: RiskLevel,
     modifier: Modifier = Modifier,
     breathing: Boolean = false,
+    onRecordPefClick: (() -> Unit)? = null,
 ) {
     var target by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(score) { target = (score ?: 0.0).toFloat().coerceIn(0f, 100f) }
+    LaunchedEffect(score, level) { target = score?.toFloat()?.coerceIn(0f, 100f) ?: level.midpointScore() }
     val animatedScore by animateFloatAsState(
         targetValue = target,
         animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
@@ -118,14 +128,19 @@ fun RiskGauge(
         UdarasaTheme.colors.zoneRed,
     )
 
-    Column(
-        modifier = modifier
-            .scale(breathScale)
-            .semantics(mergeDescendants = true) { contentDescription = description },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(modifier = Modifier.size(width = 240.dp, height = 140.dp), contentAlignment = Alignment.BottomCenter) {
-            Canvas(modifier = Modifier.size(width = 240.dp, height = 140.dp)) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(width = 280.dp, height = 176.dp)
+                .scale(breathScale)
+                .semantics(mergeDescendants = true) { contentDescription = description },
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = 6.dp)
+                    .size(width = 240.dp, height = 140.dp),
+            ) {
                 val strokeWidth = 18.dp.toPx()
                 val knobRadius = 12.dp.toPx()
                 val inset = strokeWidth / 2 + knobRadius / 2
@@ -133,6 +148,7 @@ fun RiskGauge(
                 val topLeft = Offset(inset, inset)
                 val arcSize = Size(diameter, diameter)
                 val center = Offset(size.width / 2, inset + diameter / 2)
+                val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
 
                 drawArc(
                     color = trackColor,
@@ -141,71 +157,94 @@ fun RiskGauge(
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                    style = stroke,
                 )
-                if (score != null && animatedScore > 0f) {
-                    val brush = Brush.sweepGradient(
-                        0.0f to gradient[2],
-                        0.5f to gradient[0],
-                        0.75f to gradient[1],
-                        1.0f to gradient[2],
-                        center = center,
-                    )
+                if (animatedScore > 0f) {
                     val sweep = animatedScore / 100f * 180f
-                    drawArc(
-                        brush = brush,
-                        startAngle = 180f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                    )
-                    val angle = Math.toRadians((180f + sweep).toDouble())
-                    val radius = diameter / 2
-                    val knobCenter = Offset(
-                        x = center.x + (radius * cos(angle)).toFloat(),
-                        y = center.y + (radius * sin(angle)).toFloat(),
-                    )
-                    drawCircle(color = knobFill, radius = knobRadius, center = knobCenter)
-                    drawCircle(
-                        color = levelColor,
-                        radius = knobRadius - 2.5.dp.toPx(),
-                        center = knobCenter,
-                        style = Stroke(width = 5.dp.toPx()),
-                    )
+                    if (score == null) {
+                        drawArc(
+                            color = levelColor.copy(alpha = 0.6f),
+                            startAngle = 180f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = stroke,
+                        )
+                    } else {
+                        val brush = Brush.sweepGradient(
+                            0.0f to gradient[2],
+                            0.5f to gradient[0],
+                            0.75f to gradient[1],
+                            1.0f to gradient[2],
+                            center = center,
+                        )
+                        drawArc(
+                            brush = brush,
+                            startAngle = 180f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = stroke,
+                        )
+                        val angle = Math.toRadians((180f + sweep).toDouble())
+                        val radius = diameter / 2
+                        val knobCenter = Offset(
+                            x = center.x + (radius * cos(angle)).toFloat(),
+                            y = center.y + (radius * sin(angle)).toFloat(),
+                        )
+                        drawCircle(color = knobFill, radius = knobRadius, center = knobCenter)
+                        drawCircle(
+                            color = levelColor,
+                            radius = knobRadius - 2.5.dp.toPx(),
+                            center = knobCenter,
+                            style = Stroke(width = 5.dp.toPx()),
+                        )
+                    }
                 }
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(bottom = 4.dp),
-            ) {
-                if (score != null) {
-                    Text(
-                        text = animatedScore.toDouble().toDecimalLabel(),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+            if (score != null) {
+                Text(
+                    text = animatedScore.toDouble().toDecimalLabel(),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = 86.dp),
+                )
                 Text(
                     text = levelText,
-                    style = if (score != null) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.labelSmall,
                     color = level.onContainerColor(),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = 142.dp),
+                )
+            } else {
+                Text(
+                    text = levelText,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = level.onContainerColor(),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = 102.dp),
                 )
             }
-        }
-        Row(modifier = Modifier.width(240.dp).padding(horizontal = 12.dp)) {
             Text(
                 text = stringResource(R.string.gauge_min),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.TopStart).offset(x = 34.dp, y = 150.dp),
             )
-            Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = stringResource(R.string.gauge_max),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-31).dp, y = 150.dp),
             )
+        }
+        if (score == null && onRecordPefClick != null) {
+            TextButton(onClick = onRecordPefClick, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(
+                    text = stringResource(R.string.gauge_record_pef_for_full_score),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
         }
     }
 }
@@ -217,7 +256,21 @@ private fun RiskGaugePreview() {
         Surface {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RiskGauge(score = 58.66, level = RiskLevel.MENENGAH)
-                RiskGauge(score = null, level = RiskLevel.RENDAH)
+                RiskGauge(score = 15.3, level = RiskLevel.RENDAH)
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun RiskGaugeGinaPreview() {
+    UdarasaTheme {
+        Surface {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                RiskLevel.entries.forEach { level ->
+                    RiskGauge(score = null, level = level, onRecordPefClick = {})
+                }
             }
         }
     }

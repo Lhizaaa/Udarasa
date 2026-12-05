@@ -28,6 +28,7 @@
     <string name="gauge_max">100</string>
     <string name="gauge_content_description">Skor risiko %1$s dari 100, risiko %2$s</string>
     <string name="gauge_content_description_no_score">Risiko %1$s berdasarkan kontrol gejala</string>
+    <string name="gauge_record_pef_for_full_score">Catat PEF untuk skor lengkap</string>
     <string name="zone_green">Zona Hijau</string>
     <string name="zone_yellow">Zona Kuning</string>
     <string name="zone_red">Zona Merah</string>
@@ -40,13 +41,15 @@
 
     <!-- AirQualityCard -->
     <string name="air_quality_title">Kualitas Udara</string>
-    <string name="air_quality_unit_pm25">µg/m³ PM2.5</string>
-    <string name="air_quality_aqi">AQI %1$d · %2$s</string>
-    <string name="air_quality_footer">Prakiraan · CAMS via Open-Meteo · %1$s</string>
+    <string name="air_quality_unit_pm25">µg/m³ PM2.5 saat ini</string>
+    <string name="air_quality_aqi_label">AQI PM2.5 (rata-rata 24 jam)</string>
+    <string name="air_quality_aqi">%1$d · %2$s</string>
+    <string name="air_quality_footer">Prakiraan · CAMS via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo&lt;/a&gt; · %1$s</string>
     <string name="air_quality_empty">Belum ada data kualitas udara. Izinkan lokasi lalu muat ulang.</string>
     <string name="air_quality_place_fallback">Lokasimu</string>
     <string name="air_quality_error">Gagal memperbarui data udara. Menampilkan data terakhir.</string>
-    <string name="air_quality_no_location">Lokasi belum tersedia. Izinkan akses lokasi untuk data udara.</string>
+    <string name="air_quality_no_location">Lokasi belum tersedia. Pastikan Lokasi di perangkat aktif, lalu coba lagi.</string>
+    <string name="air_quality_no_location_permission">Izin lokasi belum diberikan. Izinkan akses lokasi untuk data udara.</string>
     <string name="unit_pm25">µg/m³</string>
 
     <!-- Onboarding -->
@@ -117,6 +120,7 @@
     <string name="peak_flow_title">Catat Arus Puncak</string>
     <string name="peak_flow_input_label">Nilai PEF saat ini</string>
     <string name="peak_flow_unit">L/menit</string>
+    <string name="peak_flow_input_placeholder">0</string>
     <string name="peak_flow_percent_of_best">%1$s%% dari terbaik (%2$d)</string>
     <string name="peak_flow_percent_placeholder">Masukkan nilai untuk melihat zona</string>
     <string name="peak_flow_zone_scale_title">Posisi di zona rencana aksi</string>
@@ -136,11 +140,11 @@
     <!-- Kualitas udara -->
     <string name="air_quality_refresh">Perbarui data udara</string>
     <string name="air_quality_updated">%1$s · diperbarui %2$s</string>
-    <string name="air_quality_who_above">%1$s× di atas pedoman WHO 2021 untuk PM2.5 harian (15 µg/m³).</string>
-    <string name="air_quality_who_below">Di bawah pedoman WHO 2021 untuk PM2.5 harian (15 µg/m³).</string>
+    <string name="air_quality_who_guideline">Pedoman WHO 2021: PM2.5 rata-rata 24 jam ≤ 15 µg/m³</string>
     <string name="air_quality_forecast_title">Prakiraan 5 hari (maks. PM2.5)</string>
     <string name="air_quality_forecast_empty">Prakiraan belum tersedia.</string>
-    <string name="air_quality_attribution">Sumber: CAMS ENSEMBLE via Open-Meteo (CC BY 4.0), ±45 km, per jam. Nilai adalah prakiraan model, bukan sensor lokal.</string>
+    <string name="air_quality_attribution">Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo.com&lt;/a&gt;, lisensi &lt;a href=\"https://creativecommons.org/licenses/by/4.0/\"&gt;CC BY 4.0&lt;/a&gt;</string>
+    <string name="air_quality_model_note">Model CAMS global ±45 km, diperbarui tiap 12 jam. Nilai adalah prakiraan model, bukan sensor lokal.</string>
     <string name="air_quality_permission_title">Izinkan lokasi perkiraan</string>
     <string name="air_quality_permission_body">Udarasa butuh lokasi perkiraan untuk menampilkan kualitas udara di kotamu.</string>
     <string name="air_quality_permission_action">Izinkan</string>
@@ -199,7 +203,7 @@
     <string name="settings_about_body">Edukatif, bukan pengganti dokter</string>
     <string name="settings_about_dialog_body">Udarasa membantu memantau kontrol asma (kuesioner GINA 2025), arus puncak ekspirasi, dan kualitas udara (PM2.5, pedoman WHO 2021), lalu menilai risiko kambuh dengan logika fuzzy Mamdani.\n\nHasil dan rekomendasi bersifat edukatif dan bukan pengganti pemeriksaan atau rencana aksi dari dokter. Bila sesak memburuk atau PEF di bawah 50%, gunakan pelega sesuai rencana aksi dan segera ke IGD.</string>
     <string name="settings_data_source_title">Sumber data</string>
-    <string name="settings_data_source_body">Kualitas udara: CAMS ENSEMBLE via Open-Meteo (CC BY 4.0). Model fuzzy disusun dari GINA 2025 &amp; WHO AQG 2021.</string>
+    <string name="settings_data_source_body">Model fuzzy disusun dari GINA 2025 &amp; WHO AQG 2021.</string>
     <string name="settings_version">Udarasa v%1$s</string>
     <string name="settings_saved">Profil tersimpan.</string>
     <string name="settings_notifications_denied">Izin notifikasi ditolak. Aktifkan lewat pengaturan notifikasi aplikasi.</string>

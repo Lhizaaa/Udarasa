@@ -21,10 +21,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -57,11 +63,29 @@ fun AqiCategory.color(): Color = when (this) {
     AqiCategory.BERBAHAYA -> UdarasaTheme.colors.aqiBerbahaya
 }
 
+/**
+ * String resource yang memuat tautan `<a href>` → teks dengan tautan yang dapat diketuk (dibuka lewat browser).
+ * Lisensi Open-Meteo (CC BY 4.0) mewajibkan tautan di setiap tempat datanya ditampilkan.
+ */
+@Composable
+fun linkedStringResource(@StringRes id: Int, vararg formatArgs: Any): AnnotatedString {
+    val html = stringResource(id, *formatArgs)
+    val linkColor = MaterialTheme.colorScheme.primary
+    return remember(html, linkColor) {
+        AnnotatedString.fromHtml(
+            htmlString = html,
+            linkStyles = TextLinkStyles(style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
+        )
+    }
+}
+
 /** PM2.5 ditampilkan bulat bila ≥ 10 ("45"), satu desimal bila kecil ("7,4"). */
 internal fun Double.toPm25Label(): String = if (this >= 10) roundToInt().toString() else toDecimalLabel()
 
 /**
- * Ringkasan kualitas udara: PM2.5, kategori AQI (titik warna + teks), lokasi, dan atribusi sumber.
+ * Ringkasan kualitas udara: PM2.5 saat ini (per jam), AQI PM2.5 rata-rata 24 jam (titik warna + kategori), lokasi,
+ * dan atribusi sumber. Keduanya diberi label eksplisit karena basis waktunya berbeda dan nilainya bisa tampak bertentangan.
+ * Pill AQI disembunyikan bila `usAqiPm25` belum ada (cache lama) agar label "PM2.5" tidak menampilkan AQI gabungan.
  * `airQuality` null → ajakan mengizinkan lokasi.
  */
 @Composable
@@ -72,7 +96,7 @@ fun AirQualityCard(
     onClick: (() -> Unit)? = null,
 ) {
     val content: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Air, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
@@ -117,9 +141,15 @@ fun AirQualityCard(
                         modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
-                airQuality.usAqi?.let { aqi ->
+                airQuality.usAqiPm25?.let { aqi ->
                     val category = AqiCategory.fromUsAqi(aqi)
-                    Spacer(Modifier.size(10.dp))
+                    Spacer(Modifier.size(12.dp))
+                    Text(
+                        text = stringResource(R.string.air_quality_aqi_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.size(4.dp))
                     Row(
                         modifier = Modifier
                             .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
@@ -136,7 +166,7 @@ fun AirQualityCard(
                 }
                 Spacer(Modifier.size(12.dp))
                 Text(
-                    text = stringResource(R.string.air_quality_footer, airQuality.observedAt.toTimeZoneLabel()),
+                    text = linkedStringResource(R.string.air_quality_footer, airQuality.observedAt.toTimeZoneLabel()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -157,7 +187,8 @@ fun AirQualityCard(
 private fun AirQualityCardPreview() {
     val sample = AirQuality(
         latitude = -7.7956, longitude = 110.3695, observedAt = 1_796_418_000_000L,
-        pm25 = 45.0, pm10 = 60.0, usAqi = 124, isForecast = false, source = "CAMS ENSEMBLE via Open-Meteo",
+        pm25 = 45.0, pm10 = 60.0, usAqi = 124, isForecast = false, source = "CAMS via Open-Meteo",
+        usAqiPm25 = 124,
     )
     UdarasaTheme {
         Column(

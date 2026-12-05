@@ -30,11 +30,12 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,9 +52,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
+import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskAssessment
+import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.ui.components.ActionZoneBadge
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.HeroSkyBackground
@@ -106,20 +109,22 @@ fun DashboardContent(
     onAssessmentClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val category = uiState.airQuality?.usAqi?.let(AqiCategory::fromUsAqi)
+    val category = uiState.airQuality?.usAqiPm25?.let(AqiCategory::fromUsAqi)
     val snackbarHostState = remember { SnackbarHostState() }
     val message = uiState.airQualityMessage?.let { stringResource(it) }
+    val retryLabel = stringResource(R.string.action_retry)
     LaunchedEffect(message) {
         message?.let {
-            snackbarHostState.showSnackbar(it)
+            val result = snackbarHostState.showSnackbar(it, actionLabel = retryLabel, duration = SnackbarDuration.Long)
             onAirQualityMessageShown()
+            if (result == SnackbarResult.ActionPerformed) onRefresh()
         }
     }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh) {
                 Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    HeroSkyBackground(category = category, height = 320.dp)
+                    HeroSkyBackground(category = category, height = 330.dp)
                     Column(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -127,7 +132,7 @@ fun DashboardContent(
                             .fillMaxWidth()
                             .statusBarsPadding()
                             .padding(horizontal = 20.dp)
-                            .padding(top = 12.dp, bottom = 24.dp),
+                            .padding(top = 4.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Header(
@@ -137,7 +142,11 @@ fun DashboardContent(
                         )
                         val assessment = uiState.latestAssessment
                         if (assessment != null) {
-                            RiskSummaryCard(assessment = assessment, onClick = { onAssessmentClick(assessment.id) })
+                            RiskSummaryCard(
+                                assessment = assessment,
+                                onClick = { onAssessmentClick(assessment.id) },
+                                onRecordPefClick = onPeakFlowClick,
+                            )
                         } else if (!uiState.isLoading) {
                             EmptyAssessmentCard(onSymptomCheckClick = onSymptomCheckClick)
                         }
@@ -210,27 +219,46 @@ private fun Header(dateLabel: String, userName: String, onNotificationsClick: ()
 }
 
 @Composable
-private fun RiskSummaryCard(assessment: RiskAssessment, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun RiskSummaryCard(
+    assessment: RiskAssessment,
+    onClick: () -> Unit,
+    onRecordPefClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp, start = 16.dp, end = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            RiskGauge(score = assessment.riskScore, level = assessment.riskLevel, breathing = true)
+            RiskGauge(
+                score = assessment.riskScore,
+                level = assessment.riskLevel,
+                breathing = true,
+                onRecordPefClick = onRecordPefClick,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 assessment.actionZone?.let { ActionZoneBadge(zone = it) }
                 MethodChip(method = assessment.method)
             }
-            TextButton(onClick = onClick) {
-                Text(stringResource(R.string.dashboard_see_reason), style = MaterialTheme.typography.titleSmall)
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.dashboard_see_reason),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }
@@ -298,7 +326,7 @@ private fun RelieverWarning(count: Int, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-private fun previewState(withAssessment: Boolean): DashboardUiState = runBlocking {
+private fun previewState(withAssessment: Boolean, gina: Boolean = false): DashboardUiState = runBlocking {
     val now = System.currentTimeMillis()
     val asthma = FakeAsthmaRepository.withSampleData(now)
     val weekAgo = now - 7 * DAY_MILLIS
@@ -306,7 +334,11 @@ private fun previewState(withAssessment: Boolean): DashboardUiState = runBlockin
         isLoading = false,
         today = now,
         userName = "Raka",
-        latestAssessment = if (withAssessment) asthma.observeLatestAssessment().first() else null,
+        latestAssessment = when {
+            gina -> GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 2, pefPercent = null, pm25 = null))
+            withAssessment -> asthma.observeLatestAssessment().first()
+            else -> null
+        },
         airQuality = FakeAirQualityRepository(now).observeLatest().first(),
         placeName = "Sleman",
         relieverUsesLast7Days = asthma.observeMedicationLogs().first()
@@ -334,6 +366,18 @@ private fun DashboardContentEmptyPreview() {
     UdarasaTheme {
         DashboardContent(
             uiState = previewState(withAssessment = false).copy(relieverUsesLast7Days = 0),
+            onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
+            onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun DashboardContentGinaPreview() {
+    UdarasaTheme {
+        DashboardContent(
+            uiState = previewState(withAssessment = true, gina = true),
             onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
             onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
         )

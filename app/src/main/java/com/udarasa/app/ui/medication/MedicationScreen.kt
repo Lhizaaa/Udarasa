@@ -35,9 +35,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -71,6 +71,7 @@ import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.model.MedicationLog
 import com.udarasa.app.domain.model.MedicationType
+import com.udarasa.app.ui.components.UdarasaTextField
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.DAY_MILLIS
 import com.udarasa.app.util.toLocalDate
@@ -292,6 +293,10 @@ private fun FormCard(
                     onClick = { onPuffsChange(puffs - 1) },
                     enabled = puffs > MedicationViewModel.PUFFS_RANGE.first,
                     modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                 ) {
                     Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.medication_puffs_decrease))
                 }
@@ -309,11 +314,10 @@ private fun FormCard(
                     Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.medication_puffs_increase))
                 }
             }
-            OutlinedTextField(
+            UdarasaTextField(
                 value = note,
                 onValueChange = onNoteChange,
-                label = { Text(stringResource(R.string.medication_note_label)) },
-                singleLine = true,
+                label = stringResource(R.string.medication_note_label),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

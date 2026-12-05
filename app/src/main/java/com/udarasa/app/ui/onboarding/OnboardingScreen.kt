@@ -46,7 +46,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
+import com.udarasa.app.ui.components.UdarasaTextField
 import com.udarasa.app.ui.theme.UdarasaTheme
 import kotlinx.coroutines.launch
 
@@ -252,7 +252,7 @@ private fun Illustration(icon: ImageVector, modifier: Modifier = Modifier) {
         modifier = modifier.size(260.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.offset(x = 85.dp, y = (-80).dp).size(10.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+        Box(Modifier.offset(x = 85.dp, y = (-80).dp).size(10.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
         Box(Modifier.offset(x = (-100).dp, y = (-56).dp).size(14.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), CircleShape))
         Box(Modifier.offset(x = (-86).dp, y = 85.dp).size(8.dp).background(accent, CircleShape))
         Box(Modifier.offset(x = 98.dp, y = 79.dp).size(16.dp).background(UdarasaTheme.colors.skySedang, CircleShape))
@@ -307,29 +307,23 @@ private fun ProfilePage(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedTextField(
+        UdarasaTextField(
             value = uiState.name,
             onValueChange = onNameChange,
-            label = { Text(stringResource(R.string.onboarding_name_label)) },
+            label = stringResource(R.string.onboarding_name_label),
             isError = uiState.nameError != null,
-            supportingText = uiState.nameError?.let { error -> { Text(stringResource(error)) } },
-            singleLine = true,
+            supportingText = uiState.nameError?.let { stringResource(it) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        UdarasaTextField(
             value = uiState.pefText,
             onValueChange = onPefChange,
-            label = { Text(stringResource(R.string.onboarding_pef_label)) },
+            label = stringResource(R.string.onboarding_pef_label),
             isError = uiState.pefError != null,
-            supportingText = {
-                Text(stringResource(uiState.pefError ?: R.string.onboarding_pef_hint))
-            },
-            singleLine = true,
+            supportingText = stringResource(uiState.pefError ?: R.string.onboarding_pef_hint),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSave() }),
-            shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
         Card(
