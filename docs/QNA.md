@@ -1,4 +1,4 @@
-# Persiapan Tanya Jawab: 32 Pertanyaan yang Mungkin Diajukan Dosen
+# Persiapan Tanya Jawab: 35 Pertanyaan yang Mungkin Diajukan Dosen
 
 Jawaban sengaja singkat (bisa diucapkan dalam 30–60 detik) dan selalu menunjuk ke file kode supaya bisa langsung dibuka saat ditanya.
 
@@ -318,3 +318,57 @@ AI dipisahkan di balik antarmuka `AiChatClient` (`data/ai/AiChatClient.kt`), seh
 | `ui/components/ChatTextFormatTest` | Markdown ringan dari AI dirapikan (tebal, miring, butir) |
 
 Jawaban AI yang sesungguhnya diperiksa manual di emulator (lihat `docs/progress/10d-ai-verifikasi.md`), karena isinya tidak deterministik.
+
+## F. Saran waktu aktivitas (Tahap 11)
+
+### 33. Kenapa jendela terbaik dipilih dari PM2.5 **maksimum**, bukan rata-rata?
+Penderita asma bereaksi terhadap **puncak** paparan. Satu jam yang buruk sudah cukup memicu gejala, dan rata-rata bisa menyembunyikan jam itu.
+
+- **Contoh jendela 3 jam:**
+
+  | Jendela | Nilai per jam | Rata-rata | Maks |
+  |---|---|---|---|
+  | A | 10, 10, 40 | 20 | 40 |
+  | B | 22, 22, 22 | 22 | 22 |
+
+  Kalau memakai rata-rata, A yang terpilih, padahal satu jamnya di atas 37,5 (IT-3 WHO). Kalau memakai maksimum, B yang terpilih, dan **setiap** jam di dalamnya ≤ 22.
+- **Angka yang ditampilkan menjadi jaminan.** "PM2.5 maks 20 µg/m³" berarti tidak ada satu jam pun di jendela itu yang lebih buruk. Kalimat ini mudah dijelaskan dan bisa dicek pengguna di strip per jam.
+- **Rata-rata tetap dipakai sebagai pemecah seri.** Urutannya maks naik → rata-rata naik → jam paling awal (`domain/activity/ActivityWindowCalculator.kt:40`). Baris "Hindari" memakai urutan kebalikannya (`:45`).
+- **Ambangnya bukan angka baru.** Dipakai 15 / 37,5 / 75 yang sama dengan model fuzzy (`Pm25Band`, `domain/model/ActivityAdvice.kt:16`).
+- **Yang perlu diakui:** ambang WHO aslinya untuk rata-rata 24 jam. Menerapkannya per jam adalah penyederhanaan yang sengaja konservatif, bukan standar resmi.
+- **Bukti:**
+  - vektor uji V1–V10 di `test/domain/activity/ActivityWindowCalculatorTest.kt`;
+  - verifikasi dengan data nyata: 14 nilai per jam dihitung manual dan cocok untuk durasi 1, 2, dan 3 jam (`docs/progress/11c-activity-verifikasi.md`).
+
+### 34. Kenapa saran waktu aktivitas dihitung kode, bukan AI?
+Alasannya sama dengan SPK (no. 27). Ini keputusan yang menyangkut kesehatan, jadi harus bisa diulang, diuji, dan dijelaskan.
+
+| Syarat | `ActivityWindowCalculator` | AI (Gemini) |
+|---|---|---|
+| Deterministik | Ya, fungsi murni: input dan `now` yang sama menghasilkan jendela yang sama | Tidak |
+| Bisa diuji dengan angka pasti | Ya, V1–V10 dan test use case | Tidak |
+| Jalan offline | Ya, dihitung dari prakiraan di Room (diverifikasi dalam mode pesawat) | Tidak |
+| Privasi | Tidak ada data yang dikirim | Butuh persetujuan dan mengirim konteks |
+| Bisa ditelusuri | Ya, strip per jam menunjukkan dasar pilihannya | Tidak ada jejak |
+| Biaya dan kecepatan | Langsung, gratis | Butuh jaringan dan kuota |
+
+- **Peran AI hanya menjelaskan.** Hasil kalkulator dikirim ke AI sebagai baris konteks "Jendela aktivitas (dihitung aplikasi): …", yang ditandai sebagai hasil sistem dan tidak boleh dihitung ulang (`domain/assistant/AssistantContextBuilder.kt`).
+- **Bukti saat verifikasi** (`docs/progress/11c-activity-verifikasi.md`):
+  - pertanyaan "Kapan waktu terbaik untuk jogging hari ini?" dijawab Gemini dengan angka yang persis sama dengan aplikasi, 09.00–11.00 dan maks 20 µg/m³, tanpa angka karangan;
+  - status hari itu `POSTPONE_HEALTH`. Kartu aplikasi tegas menulis "Tunda olahraga hari ini", sedangkan AI hanya menyarankan konsultasi ke dokter. Ini contoh nyata kenapa keputusan tidak diserahkan ke AI: kode menerapkan aturan tunda secara pasti, AI tidak.
+- Footer kartu menyatakannya terang-terangan: "Dihitung dari prakiraan PM2.5 (CAMS) · bukan AI · bukan pengganti saran dokter".
+
+### 35. Apa keterbatasan saran ini, mengingat resolusi CAMS 3 jam dan ±45 km?
+**Keterbatasannya** (lihat juga no. 23):
+1. **Ruang ±45 km.** CAMS global memakai grid 0,4°. Satu nilai mewakili satu wilayah luas: taman di dekat rumah dan jalan raya di sebelahnya mendapat angka yang sama. Sumber lokal seperti pembakaran sampah, asap dapur, atau kemacetan tidak terlihat.
+2. **Waktu 3 jam.** Menurut dokumentasi Open-Meteo, keluaran CAMS global berselang 3 jam, sedangkan nilai per jam disajikan oleh Open-Meteo. Selisih antarjam yang berdekatan jangan dibaca sebagai pengukuran presisi, terutama untuk jendela 1 jam.
+3. **Prakiraan, bukan pengukuran.** Model diperbarui sekitar 12 jam sekali. Saat cuaca berubah cepat (hujan, angin), prakiraan bisa meleset.
+
+**Cara aplikasi menanganinya:**
+- **Ditampilkan sebagai perkiraan.** Subjudul kartu "Prakiraan hari ini · jendela 2 jam" dan footer "Dihitung dari prakiraan PM2.5 (CAMS)". Keterangan model "±45 km … bukan sensor lokal" (`air_quality_model_note`) ada di layar yang sama.
+- **Durasi bawaan 2 jam,** lebih dekat ke resolusi asli model daripada 1 jam.
+- **Aturan maksimum** (no. 33) memberi margin aman terhadap ketidakpastian.
+- **Kondisi pasien didahulukan.** Penilaian TINGGI atau zona MERAH ≤ 24 jam selalu menghasilkan "Tunda olahraga hari ini", berapa pun angka udaranya.
+- **Selalu dari data terbaru di Room.** Saran dihitung ulang setiap kali prakiraan diperbarui. Saat offline, kartu memakai cache dan snackbar "Menampilkan data terakhir" muncul.
+
+**Untuk produksi:** gabungkan dengan sensor atau stasiun lokal (misalnya data ISPU) dan model beresolusi lebih tinggi, lalu validasi saran terhadap pengukuran nyata.

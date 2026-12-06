@@ -90,6 +90,8 @@
     <string name="dashboard_action_pef">Catat PEF</string>
     <string name="dashboard_action_medication">Catat Obat</string>
     <string name="dashboard_reliever_warning">Obat pelega dipakai %1$d× minggu ini. Pertimbangkan konsultasi ke dokter.</string>
+    <string name="dashboard_activity_label">Aktivitas luar terbaik</string>
+    <string name="dashboard_activity_postpone">Tunda olahraga hari ini</string>
 
     <!-- Cek gejala -->
     <string name="symptom_title">Cek Kontrol Asma</string>
@@ -167,6 +169,30 @@
     <string name="air_quality_error_title">Data udara belum tersedia</string>
     <string name="forecast_average">rata² %1$s</string>
     <string name="forecast_chip_description">%1$s, maksimum %2$s, rata-rata %3$s µg/m³, %4$s</string>
+
+    <!-- Saran waktu aktivitas (ActivityWindowCard) -->
+    <string name="activity_title">Waktu terbaik aktivitas luar</string>
+    <string name="activity_subtitle_today">Prakiraan hari ini · jendela %1$d jam</string>
+    <string name="activity_subtitle_tomorrow">Prakiraan besok · jendela %1$d jam</string>
+    <string name="activity_range_tomorrow">Besok %1$s</string>
+    <string name="activity_range_tomorrow_inline">besok %1$s</string>
+    <string name="activity_status_recommended">Udara paling bersih %1$s. Cocok untuk aktivitas luar — tetap bawa pelega.</string>
+    <string name="activity_status_caution">Waktu terbaik %1$s. Pilih aktivitas ringan, bawa pelega, berhenti bila gejala muncul.</string>
+    <string name="activity_status_stay_indoor">Udara kurang baik sepanjang hari. Utamakan aktivitas di dalam ruangan; bila harus keluar, pilih %1$s dan pakai masker.</string>
+    <string name="activity_status_postpone">Kondisi asma Anda sedang perlu perhatian. Tunda olahraga hari ini dan ikuti rencana aksi Anda.</string>
+    <string name="activity_status_no_data">Prakiraan belum tersedia. Perbarui data saat online.</string>
+    <string name="activity_pill_recommended">DISARANKAN</string>
+    <string name="activity_pill_caution">HATI-HATI</string>
+    <string name="activity_pill_stay_indoor">DI DALAM RUANGAN</string>
+    <string name="activity_pill_postpone">TUNDA OLAHRAGA</string>
+    <string name="activity_duration">%1$d jam</string>
+    <string name="activity_avoid">Hindari %1$s · PM2.5 maks %2$d µg/m³</string>
+    <string name="activity_footer">Dihitung dari prakiraan PM2.5 (CAMS) · bukan AI · bukan pengganti saran dokter</string>
+    <string name="activity_legend_good">≤15 Baik</string>
+    <string name="activity_legend_moderate">≤37,5 Sedang</string>
+    <string name="activity_legend_poor">&gt;37,5 Buruk</string>
+    <string name="activity_strip_description">PM2.5 per jam pukul %1$s sampai %2$s. Waktu terbaik %3$s, PM2.5 maks %4$d µg/m³.</string>
+    <string name="activity_strip_description_no_window">PM2.5 per jam pukul %1$s sampai %2$s. Belum ada jendela tanpa data kosong.</string>
 
     <!-- Riwayat -->
     <string name="history_title">Riwayat</string>
@@ -271,6 +297,7 @@
     <string name="notification_channel_medication_description">Pengingat harian obat pengontrol asma.</string>
     <string name="notification_air_quality_title">Udara diprakirakan tidak sehat</string>
     <string name="notification_air_quality_body">PM2.5 hingga %1$s µg/m³ dalam 24 jam ke depan. Kurangi aktivitas luar ruang, pakai masker, dan bawa pelega.</string>
+    <string name="notification_air_quality_best_window">Waktu terbaik: %1$s.</string>
     <string name="notification_air_quality_ok_title">Prakiraan udara 24 jam</string>
     <string name="notification_air_quality_ok_body">PM2.5 maksimum %1$s µg/m³, masih di bawah ambang 37,5 µg/m³. Tetap pantau gejalamu.</string>
     <string name="notification_medication_title">Waktunya obat pengontrol</string>

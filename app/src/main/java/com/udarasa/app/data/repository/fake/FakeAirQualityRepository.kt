@@ -37,6 +37,11 @@ class FakeAirQualityRepository(
 
     override suspend fun getLatestCached(): AirQuality? = latest.value
 
+    /** Mengganti seluruh prakiraan (seperti batch baru di Room), mis. untuk menguji Flow yang bereaksi pada prakiraan. */
+    fun setForecast(forecast: List<AirQuality>) {
+        this.forecast.value = forecast
+    }
+
     private fun startOfToday(): Long =
         Instant.ofEpochMilli(now).atZone(WIB).toLocalDate().atStartOfDay(WIB).toInstant().toEpochMilli()
 

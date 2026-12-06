@@ -12,6 +12,7 @@ import com.udarasa.app.domain.assistant.RedFlagDetector
 import com.udarasa.app.domain.model.ChatMessage
 import com.udarasa.app.domain.model.ChatRole
 import com.udarasa.app.domain.model.RiskAssessment
+import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +24,7 @@ import java.util.concurrent.TimeUnit
 /**
  * [AssistantRepository] berbasis Room + [AiChatClient]. Pesan darurat dijawab balasan tetap tanpa memanggil AI;
  * data hanya dikirim ke AI setelah persetujuan pengguna (`aiConsentGiven`), berupa konteks tanpa nama/koordinat
- * dan maksimal [HISTORY_LIMIT] pesan terakhir. Kegagalan AI disimpan sebagai balasan ramah agar percakapan tetap utuh.
+ * (termasuk jendela aktivitas dari [GetActivityAdviceUseCase]) dan maksimal [HISTORY_LIMIT] pesan terakhir. Kegagalan AI disimpan sebagai balasan ramah agar percakapan tetap utuh.
  */
 class DefaultAssistantRepository(
     private val chatMessageDao: ChatMessageDao,
@@ -34,6 +35,7 @@ class DefaultAssistantRepository(
     private val aiChatClient: AiChatClient,
     private val contextBuilder: AssistantContextBuilder,
     private val redFlagDetector: RedFlagDetector,
+    private val getActivityAdviceUseCase: GetActivityAdviceUseCase,
     private val nowProvider: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AssistantRepository {
@@ -105,6 +107,7 @@ class DefaultAssistantRepository(
         assessment = assessment,
         airQuality = airQualityRepository.getLatestCached(),
         relieverUses7d = asthmaRepository.countRelieverUsesSince(nowProvider() - WEEK_MILLIS),
+        activityAdvice = getActivityAdviceUseCase().first(),
     )
 
     private suspend fun save(role: ChatRole, text: String, assessmentId: Long?, isSafetyNotice: Boolean = false) {

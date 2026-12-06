@@ -74,10 +74,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.ui.components.ActivityWindowCard
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.ForecastChip
 import com.udarasa.app.ui.components.HeroSkyBackground
 import com.udarasa.app.ui.components.linkedStringResource
+import com.udarasa.app.ui.components.previewActivityAdvice
 import com.udarasa.app.ui.onboarding.isGranted
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDayLabel
@@ -144,6 +146,7 @@ fun AirQualityScreen(
         locationGranted = locationGranted,
         locationPermanentlyDenied = permanentlyDenied,
         onRefresh = viewModel::refresh,
+        onActivityDurationChange = viewModel::onActivityDurationChange,
         onRequestLocation = {
             if (permanentlyDenied) {
                 context.startActivity(
@@ -167,6 +170,7 @@ fun AirQualityContent(
     modifier: Modifier = Modifier,
     locationPermanentlyDenied: Boolean = false,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onActivityDurationChange: (Int) -> Unit = {},
 ) {
     val success = uiState as? AirQualityUiState.Success
     val category = success?.current?.usAqiPm25?.let(AqiCategory::fromUsAqi)
@@ -199,7 +203,10 @@ fun AirQualityContent(
                             contentAlignment = Alignment.Center,
                         ) { CircularProgressIndicator() }
                         is AirQualityUiState.Error -> ErrorCard(messageRes = uiState.messageRes, onRetry = onRefresh)
-                        is AirQualityUiState.Success -> SuccessBody(state = uiState)
+                        is AirQualityUiState.Success -> SuccessBody(
+                            state = uiState,
+                            onActivityDurationChange = onActivityDurationChange,
+                        )
                     }
                     Text(
                         text = linkedStringResource(R.string.air_quality_attribution),
@@ -254,7 +261,7 @@ private fun Header(isRefreshing: Boolean, onRefresh: () -> Unit, modifier: Modif
 }
 
 @Composable
-private fun SuccessBody(state: AirQualityUiState.Success) {
+private fun SuccessBody(state: AirQualityUiState.Success, onActivityDurationChange: (Int) -> Unit) {
     val placeName = state.placeName ?: stringResource(R.string.air_quality_place_fallback)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,6 +282,9 @@ private fun SuccessBody(state: AirQualityUiState.Success) {
         }
         AirQualityCard(airQuality = state.current, placeName = state.placeName, modifier = Modifier.fillMaxWidth())
         WhoGuidelineCard()
+        state.activityAdvice?.let { advice ->
+            ActivityWindowCard(advice = advice, onDurationChange = onActivityDurationChange)
+        }
         Text(stringResource(R.string.air_quality_forecast_title), style = MaterialTheme.typography.titleMedium)
         if (state.forecast.isEmpty()) {
             Text(
@@ -388,6 +398,7 @@ private fun previewSuccess(): AirQualityUiState = runBlocking {
         refresh = AirQualityRefreshState(hasAttempted = true, placeName = "Sleman"),
         today = now.toLocalDate(zone),
         zone = zone,
+        activityAdvice = previewActivityAdvice(controlScore = 2),
     )
 }
 

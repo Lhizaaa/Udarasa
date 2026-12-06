@@ -1,21 +1,34 @@
 package com.udarasa.app.domain.assistant
 
 import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.domain.model.ActivityAdvice
+import com.udarasa.app.domain.model.ActivityAdviceStatus
+import com.udarasa.app.domain.model.ActivityWindow
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskLevel
+import com.udarasa.app.util.toLocalDate
+import com.udarasa.app.util.toTimeLabel
+import java.time.ZoneId
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Menyusun konteks teks untuk AI dari hasil SPK, kualitas udara, dan pemakaian pelega.
  * Data minimal demi privasi: tanpa nama pengguna dan tanpa koordinat (`latitude`/`longitude` tidak pernah dibaca),
- * dan angka disajikan sebagai hasil sistem yang tidak boleh dihitung ulang oleh AI.
+ * dan angka disajikan sebagai hasil sistem yang tidak boleh dihitung ulang oleh AI (termasuk jendela aktivitas,
+ * yang dihitung aplikasi; AI hanya boleh menjelaskannya). [zoneId] menentukan jam lokal jendela aktivitas.
  */
-class AssistantContextBuilder {
+class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault()) {
 
-    fun build(assessment: RiskAssessment?, airQuality: AirQuality?, relieverUses7d: Int): String = buildString {
+    fun build(
+        assessment: RiskAssessment?,
+        airQuality: AirQuality?,
+        relieverUses7d: Int,
+        activityAdvice: ActivityAdvice? = null,
+    ): String = buildString {
         appendLine("Konteks dari aplikasi Udarasa (hasil sistem, jangan dihitung ulang):")
         if (assessment == null) {
             appendLine("- Penilaian risiko: belum ada.")
@@ -43,7 +56,24 @@ class AssistantContextBuilder {
             val aqi = airQuality.usAqiPm25?.let { "; AQI PM2.5 $it (${AqiCategory.fromUsAqi(it).label()})" } ?: ""
             appendLine("- Kualitas udara terkini (prakiraan model CAMS): $pm25$aqi.")
         }
+        activityAdvice?.let { appendLine(it.contextLine()) }
         append("- Pemakaian obat pelega 7 hari terakhir: $relieverUses7d kali.")
+    }
+
+    /** "- Jendela aktivitas (dihitung aplikasi): 07.00–09.00, PM2.5 maks 10 µg/m³, status RECOMMENDED." */
+    private fun ActivityAdvice.contextLine(): String {
+        val best = bestWindow
+        return if (status == ActivityAdviceStatus.NO_DATA || best == null) {
+            "- Jendela aktivitas (dihitung aplikasi): prakiraan belum tersedia."
+        } else {
+            "- Jendela aktivitas (dihitung aplikasi): ${best.timeRange(generatedAt)}, " +
+                "PM2.5 maks ${best.maxPm25.roundToInt()} µg/m³, status $status."
+        }
+    }
+
+    private fun ActivityWindow.timeRange(now: Long): String {
+        val range = "${startAt.toTimeLabel(zoneId)}–${endAt.toTimeLabel(zoneId)}"
+        return if (startAt.toLocalDate(zoneId) > now.toLocalDate(zoneId)) "besok $range" else range
     }
 
     private fun Double.format(digits: Int = 1): String = String.format(ID_LOCALE, "%.${digits}f", this)

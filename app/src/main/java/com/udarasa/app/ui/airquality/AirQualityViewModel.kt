@@ -6,12 +6,18 @@ import androidx.lifecycle.viewModelScope
 import com.udarasa.app.R
 import com.udarasa.app.data.location.LocationTracker
 import com.udarasa.app.data.repository.AirQualityRepository
+import com.udarasa.app.domain.model.ActivityAdvice
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.util.toLocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -35,6 +41,8 @@ sealed interface AirQualityUiState {
         val forecast: List<DailyForecast>,
         val isRefreshing: Boolean,
         @StringRes val messageRes: Int?,
+        val activityAdvice: ActivityAdvice? = null,
+        val activityDurationHours: Int = DEFAULT_ACTIVITY_DURATION_HOURS,
     ) : AirQualityUiState
 
     data class Error(
@@ -42,6 +50,20 @@ sealed interface AirQualityUiState {
         val isRefreshing: Boolean,
     ) : AirQualityUiState
 }
+
+/** Durasi jendela aktivitas bawaan (jam) dan pilihan yang diizinkan (FilterChip 1/2/3 jam). */
+internal const val DEFAULT_ACTIVITY_DURATION_HOURS = 2
+internal val ACTIVITY_DURATION_OPTIONS = 1..3
+
+/**
+ * Saran aktivitas untuk durasi terpilih: setiap durasi baru membatalkan perhitungan lama ([flatMapLatest]),
+ * jadi saran langsung dihitung ulang saat FilterChip diganti.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun activityAdviceFlow(
+    durations: Flow<Int>,
+    getActivityAdvice: GetActivityAdviceUseCase,
+): Flow<ActivityAdvice> = durations.distinctUntilChanged().flatMapLatest { getActivityAdvice(it) }
 
 /**
  * Pesan saat semua sumber lokasi kosong: izin belum diberikan → ajakan memberi izin; izin ada → minta mengaktifkan
@@ -66,18 +88,22 @@ internal data class AirQualityRefreshState(
 class AirQualityViewModel(
     private val airQualityRepository: AirQualityRepository,
     private val locationTracker: LocationTracker,
+    getActivityAdviceUseCase: GetActivityAdviceUseCase,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
 
     private val _refreshState = MutableStateFlow(AirQualityRefreshState())
+    private val _activityDuration = MutableStateFlow(DEFAULT_ACTIVITY_DURATION_HOURS)
 
     val uiState: StateFlow<AirQualityUiState> = combine(
         airQualityRepository.observeLatest(),
         airQualityRepository.observeForecast(),
         _refreshState,
-    ) { latest, forecast, refresh ->
-        toAirQualityUiState(latest, forecast, refresh, clock().toLocalDate(zone), zone)
+        activityAdviceFlow(_activityDuration, getActivityAdviceUseCase),
+        _activityDuration,
+    ) { latest, forecast, refresh, advice, duration ->
+        toAirQualityUiState(latest, forecast, refresh, clock().toLocalDate(zone), zone, advice, duration)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -119,6 +145,11 @@ class AirQualityViewModel(
         }
     }
 
+    /** Ganti durasi jendela aktivitas (1–3 jam); nilai lain diabaikan. Hanya state ViewModel, tidak disimpan. */
+    fun onActivityDurationChange(hours: Int) {
+        if (hours in ACTIVITY_DURATION_OPTIONS) _activityDuration.value = hours
+    }
+
     /** Snackbar sudah tampil; hapus pesan agar tidak muncul lagi. */
     fun onMessageShown() {
         _refreshState.update { it.copy(messageRes = null) }
@@ -139,6 +170,8 @@ internal fun toAirQualityUiState(
     refresh: AirQualityRefreshState,
     today: LocalDate,
     zone: ZoneId,
+    activityAdvice: ActivityAdvice? = null,
+    activityDurationHours: Int = DEFAULT_ACTIVITY_DURATION_HOURS,
 ): AirQualityUiState = when {
     latest != null -> AirQualityUiState.Success(
         current = latest,
@@ -146,6 +179,8 @@ internal fun toAirQualityUiState(
         forecast = forecast.toDailyForecasts(today, zone),
         isRefreshing = refresh.isRefreshing,
         messageRes = refresh.messageRes,
+        activityAdvice = activityAdvice,
+        activityDurationHours = activityDurationHours,
     )
     refresh.hasAttempted -> AirQualityUiState.Error(
         messageRes = refresh.errorRes ?: R.string.air_quality_error,

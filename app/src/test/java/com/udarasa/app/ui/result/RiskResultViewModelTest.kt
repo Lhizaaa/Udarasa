@@ -7,12 +7,14 @@ import com.udarasa.app.data.repository.DefaultAssistantRepository
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.assistant.AssistantContextBuilder
+import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.assistant.RedFlagDetector
 import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.evaluator.RECOMMENDATION_DISCLAIMER
 import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
 import com.udarasa.app.domain.model.RiskInput
+import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.testutil.CountingAiChatClient
 import com.udarasa.app.testutil.InMemoryChatMessageDao
 import com.udarasa.app.testutil.InMemoryPreferencesDataStore
@@ -60,15 +62,22 @@ class RiskResultViewModelTest {
             ioDispatcher = mainDispatcherRule.testDispatcher,
         )
         aiChatClient = CountingAiChatClient(FakeAiChatClient())
+        val airQualityRepository = FakeAirQualityRepository(now)
         assistantRepository = DefaultAssistantRepository(
             chatMessageDao = InMemoryChatMessageDao(),
             riskAssessmentDao = riskAssessmentDao,
             asthmaRepository = asthmaRepository,
-            airQualityRepository = FakeAirQualityRepository(now),
+            airQualityRepository = airQualityRepository,
             userPreferencesRepository = userPreferencesRepository,
             aiChatClient = aiChatClient,
             contextBuilder = AssistantContextBuilder(),
             redFlagDetector = RedFlagDetector(),
+            getActivityAdviceUseCase = GetActivityAdviceUseCase(
+                airQualityRepository,
+                asthmaRepository,
+                ActivityWindowCalculator(),
+                nowProvider = { now },
+            ),
             nowProvider = { now },
             ioDispatcher = mainDispatcherRule.testDispatcher,
         )

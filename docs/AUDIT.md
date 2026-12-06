@@ -1,6 +1,6 @@
 # Audit Akhir terhadap CLAUDE.md
 
-Tanggal: 5 Desember 2026 · Cabang `main`. **Diperbarui 6 Desember 2026** untuk Tahap 10 (Asisten AI, 10A–10C): kelas dan rute baru di §9, baris yang berubah ditandai "(Tahap 10)". Perubahan Tahap 10 belum di-commit.
+Tanggal: 5 Desember 2026 · Cabang `main`. **Diperbarui 6 Desember 2026** untuk Tahap 10 (Asisten AI, 10A–10C): kelas dan rute baru di §9, baris yang berubah ditandai "(Tahap 10)". **Diperbarui lagi 6 Desember 2026** untuk Tahap 11 (saran waktu aktivitas, 11A–11C): kelas baru di §10. Perubahan Tahap 11 belum di-commit.
 
 **Cara audit:** setiap nama paket, kelas, file, rute, tabel, signature, dan angka di CLAUDE.md dicari di kode dengan `grep`. Statusnya ditulis ADA atau TIDAK ADA beserta lokasinya. Semua path relatif terhadap `app/src/main/java/com/udarasa/app/`, kecuali yang diawali `app/`, `test/`, atau `res/`. `test/` berarti `app/src/test/java/com/udarasa/app/`, dan `res/` berarti `app/src/main/res/`.
 
@@ -322,5 +322,69 @@ Acuan nama: CLAUDE.md bagian "Asisten AI" dan `docs/AI_ASSISTANT.md`. Semua nama
 | Tab "Beranda" tidak berpindah setelah Tanya dibuka dari chip Beranda (`restoreState` memulihkan tumpukan Tanya) | Diperbaiki di 10C: `navigateToTopLevel(DASHBOARD)` memakai `popBackStack(dashboard, saveState = true)`; masuk kontekstual memakai `navigateToAssistant` |
 | Jawaban demo `FakeAiChatClient` masih merujuk kartu lama "Mengapa hasil ini?" | Diganti menjadi "Detail teknis" di Hasil Risiko |
 | Teks miring `*…*` dari Gemini tampil dengan tanda bintang | `formatChatText` kini merender miring; diuji `ChatTextFormatTest` |
-| Baris "Aktivitas luar terbaik" (`ActivityRow`) di frame Figma "03 Beranda" belum ada di aplikasi | Bukan bagian Tahap 10; direncanakan di Tahap 11 (`docs/ACTIVITY_WINDOW.md`) |
+| Baris "Aktivitas luar terbaik" (`ActivityRow`) di frame Figma "03 Beranda" belum ada di aplikasi | Bukan bagian Tahap 10; **selesai di Tahap 11B** (lihat §10) |
 
+## 10. Tahap 11: Saran waktu aktivitas (kelas baru)
+
+Acuan nama: CLAUDE.md bagian "Saran waktu aktivitas" dan `docs/ACTIVITY_WINDOW.md`. Semua nama dicari dengan `grep`; semuanya **ADA**. Tidak ada izin, rute, tabel, atau versi database baru: `git diff` pada manifest, `data/local/`, dan `ui/navigation/` kosong.
+
+### 10.1 Domain
+
+| Butir | Status | Path |
+|---|---|---|
+| `ActivityAdviceStatus { RECOMMENDED, CAUTION, STAY_INDOOR, POSTPONE_HEALTH, NO_DATA }` | ADA | `domain/model/ActivityAdvice.kt:13` |
+| `Pm25Band { BAIK, SEDANG, BURUK, SANGAT_BURUK }` + `fromPm25(v)` (≤15 / ≤37,5 = `PM25_ALERT_THRESHOLD` / ≤75 / >75) | ADA | `domain/model/ActivityAdvice.kt:16`, `:25` |
+| `HourlyPm25(time, pm25?)`, `ActivityWindow(startAt, endAt, maxPm25, meanPm25)` | ADA | `domain/model/ActivityAdvice.kt:35`, `:38` |
+| `ActivityAdvice(status, bestWindow?, avoidWindow?, durationHours, hours, basedOnRiskLevel?, generatedAt)` | ADA | `domain/model/ActivityAdvice.kt:44` |
+| `ActivityWindowCalculator(zoneId, dayStartHour = 6, dayEndHour = 20)` + `calculate(forecast, now, durationHours = 2, latestAssessment?)` (fungsi murni, java.time) | ADA | `domain/activity/ActivityWindowCalculator.kt:22`, `:28` |
+| Urutan terbaik maks → rata-rata → paling awal; hindari kebalikannya, hanya bila > 37,5 | ADA | `domain/activity/ActivityWindowCalculator.kt:40`, `:45` |
+| `GetActivityAdviceUseCase(airQualityRepository, asthmaRepository, calculator, nowProvider)` + `invoke(durationHours = 2)` = `combine(observeForecast(), observeLatestAssessment())`; penilaian > 24 jam diabaikan | ADA | `domain/usecase/GetActivityAdviceUseCase.kt:15`, `:22` |
+| `AssistantContextBuilder(zoneId)` + `build(…, activityAdvice?)`, baris "Jendela aktivitas (dihitung aplikasi): …" | ADA | `domain/assistant/AssistantContextBuilder.kt:24`, `:30`, `:59` |
+| `AppContainer.activityWindowCalculator`, `getActivityAdviceUseCase`; diteruskan ke `DefaultAssistantRepository` | ADA | `di/AppContainer.kt:112`, `:114`, `:178`; `data/repository/DefaultAssistantRepository.kt:38`, `:110` |
+| `FakeAirQualityRepository.setForecast(forecast)` (untuk test) | ADA | `data/repository/fake/FakeAirQualityRepository.kt:41` |
+
+### 10.2 UI, worker, notifikasi
+
+| Butir | Status | Path |
+|---|---|---|
+| `ActivityWindowFormatter.timeRange(window, zoneId)` / `dayOffset(window, now, zoneId)` | ADA | `ui/components/ActivityWindowFormatter.kt:13`, `:15`, `:18` |
+| `ActivityWindowCard(advice, onDurationChange)` + `Pm25HourlyStrip(hours, highlight)` (stateless, `@PreviewLightDark` 5 status + Font 1.3) | ADA | `ui/components/ActivityWindowCard.kt:78`, `:132`, `:412`, `:431` |
+| `activityWindowLabel(…, inline)` ("Besok …" / "besok …"), `previewActivityAdvice(…)` (internal) | ADA | `ui/components/ActivityWindowCard.kt:231`, `:386` |
+| `AirQualityUiState.Success.activityAdvice` / `activityDurationHours`; `AirQualityViewModel.onActivityDurationChange(hours)`; `activityAdviceFlow` | ADA | `ui/airquality/AirQualityViewModel.kt:44–45`, `:149`, `:63` |
+| Kartu di `SuccessBody` setelah info WHO (posisi Figma "07 Udara") | ADA | `ui/airquality/AirQualityScreen.kt:286` |
+| `DashboardUiState.activityAdvice` + baris `ActivityRow` (private) di bawah `AirQualityCard` → tab Udara | ADA | `ui/dashboard/DashboardViewModel.kt:36`, `:82`; `ui/dashboard/DashboardScreen.kt:180`, `:317` |
+| `AppViewModelProvider`: `getActivityAdviceUseCase` untuk Dashboard dan AirQuality | ADA | `ui/AppViewModelProvider.kt:34`, `:68` |
+| `AirQualityAlertWorker.bestWindowForAlert(advice)` (maks ≤ 37,5 dan bukan `POSTPONE_HEALTH`) | ADA | `worker/AirQualityAlertWorker.kt:46`, `:70` |
+| `NotificationHelper.showAirQualityAlert(maxPm25, bestWindow?, now)` + `notification_air_quality_best_window` | ADA | `notification/NotificationHelper.kt:61`, `:75` |
+
+### 10.3 Test baru
+
+| File | Isi |
+|---|---|
+| `test/domain/activity/ActivityWindowCalculatorTest.kt` | 11 test: V1–V10 + titik ganda/`isForecast = false` |
+| `test/domain/model/Pm25BandTest.kt` | 2 test: batas 15 / 37,5 / 75 |
+| `test/domain/usecase/GetActivityAdviceUseCaseTest.kt` | 3 test: penilaian > 24 jam diabaikan, TINGGI → `POSTPONE_HEALTH`, Flow memancar ulang |
+| `test/ui/components/ActivityWindowFormatterTest.kt` | 4 test: format, `dayOffset` (V8 = 1, WIB vs UTC) |
+| Ditambah: `AirQualityViewModelTest` (+2), `AssistantContextBuilderTest` (+4), `AirQualityAlertWorkerTest` (+2) | ganti durasi, baris konteks AI, aturan notifikasi |
+
+### 10.4 Aturan mutlak setelah Tahap 11
+
+| Aturan | Hasil cek (6 Des 2026) |
+|---|---|
+| `!!` di `app/src` | 0 |
+| `import android` di `domain/` (termasuk `domain/activity/`) | 0 |
+| `MutableStateFlow` publik di `ui/` | 0 (`_activityDuration` private) |
+| `Text("…")` literal | 0 (semua teks di `strings.xml`, grup `activity_*`, `dashboard_activity_*`) |
+| Warna hard-coded di file UI baru/diubah | 0 (`UdarasaTheme.colors.aqi*`, `zone*Container`, `MaterialTheme`) |
+| Kunci Gemini di file repo | 0 (hanya jumlah kemunculan yang dihitung) |
+| Izin, rute, tabel baru | Tidak ada |
+| `CLAUDE.md` < 150 baris | 149 |
+
+### 10.5 Temuan dalam verifikasi Tahap 11 (11C)
+
+| Temuan | Tindakan |
+|---|---|
+| Baris hindari tertulis "Hindari **B**esok 06.00–08.00", padahal `ACTIVITY_WINDOW.md` meminta "besok" huruf kecil di tengah kalimat | Diperbaiki: `AvoidRow` memakai `activityWindowLabel(…, inline = true)` (`ui/components/ActivityWindowCard.kt:370`), lalu dicek ulang di emulator |
+| Batang > 75 µg/m³ berwarna merah (`aqiTidakSehat`), tetapi legenda hanya 3 titik (sesuai `DESIGN.md`) | Tidak diubah. Bisa ditambah titik ">75 Sangat buruk" bila diminta |
+| Saat status `POSTPONE_HEALTH`, Gemini menyebut jendela 09.00–11.00 "yang disarankan" lalu menyarankan konsultasi dokter, bukan "tunda olahraga" | Angkanya benar dan tidak dikarang. Pengetatan instruksi menunggu keputusan pengguna (lihat `docs/progress/11c-activity-verifikasi.md`) |
+| Baris "Aktivitas luar terbaik" di Figma "03 Beranda" (catatan §9.4) | Selesai di Tahap 11B (`ActivityRow`) |

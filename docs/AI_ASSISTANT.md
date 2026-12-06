@@ -22,7 +22,7 @@ Taruh di `docs/AI_ASSISTANT.md`. Nama kelas/file/rute di sini WAJIB dipakai pers
 | `domain/model/ChatRole.kt` | `enum class ChatRole { USER, ASSISTANT }` |
 | `domain/model/ChatMessage.kt` | `data class ChatMessage(id:Long=0, role:ChatRole, text:String, createdAt:Long, assessmentId:Long?, isSafetyNotice:Boolean=false)` |
 | `domain/assistant/AssistantPrompts.kt` | `object AssistantPrompts { SYSTEM_INSTRUCTION; fun explainPrompt(context:String): String }` |
-| `domain/assistant/AssistantContextBuilder.kt` | `class AssistantContextBuilder { fun build(assessment:RiskAssessment?, airQuality:AirQuality?, relieverUses7d:Int, activityAdvice:ActivityAdvice? = null): String }` — tanpa nama/koordinat; parameter `activityAdvice` ditambahkan di Tahap 11 |
+| `domain/assistant/AssistantContextBuilder.kt` | `class AssistantContextBuilder { fun build(assessment:RiskAssessment?, airQuality:AirQuality?, relieverUses7d:Int, activityAdvice:ActivityAdvice? = null): String }` — tanpa nama/koordinat; parameter `activityAdvice` ditambahkan di Tahap 11 → baris "- Jendela aktivitas (dihitung aplikasi): 07.00–09.00, PM2.5 maks 10 µg/m³, status RECOMMENDED." ("besok …" bila esok hari; "prakiraan belum tersedia." bila NO_DATA). Konstruktor opsional `zoneId` (default zona perangkat) untuk jam lokal; `DefaultAssistantRepository` mengambil nilai pertama `GetActivityAdviceUseCase()` |
 | `domain/assistant/RedFlagDetector.kt` | `class RedFlagDetector { fun isEmergency(text:String): Boolean }` — kata kunci bahasa Indonesia |
 | `data/ai/AiChatClient.kt` | `interface AiChatClient { val isConfigured:Boolean; suspend fun generate(systemInstruction:String, history:List<ChatMessage>): Result<String> }` |
 | `data/ai/GeminiChatClient.kt` | Implementasi #1, memakai `GeminiApi` (Retrofit) |

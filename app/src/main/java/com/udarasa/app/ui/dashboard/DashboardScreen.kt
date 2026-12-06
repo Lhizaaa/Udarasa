@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -54,6 +57,8 @@ import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
+import com.udarasa.app.domain.model.ActivityAdvice
+import com.udarasa.app.domain.model.ActivityAdviceStatus
 import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskAssessment
@@ -62,6 +67,8 @@ import com.udarasa.app.ui.components.ActionZoneBadge
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.HeroSkyBackground
 import com.udarasa.app.ui.components.QuickActionCard
+import com.udarasa.app.ui.components.activityWindowLabel
+import com.udarasa.app.ui.components.previewActivityAdvice
 import com.udarasa.app.ui.components.RiskGauge
 import com.udarasa.app.ui.components.labelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
@@ -69,6 +76,7 @@ import com.udarasa.app.util.DAY_MILLIS
 import com.udarasa.app.util.toDayDateLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.time.ZoneId
 import java.util.Locale
 
 private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
@@ -168,6 +176,9 @@ fun DashboardContent(
                             onClick = onAirQualityClick,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        uiState.activityAdvice?.let { advice ->
+                            ActivityRow(advice = advice, onClick = onAirQualityClick)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             QuickActionCard(
                                 icon = Icons.AutoMirrored.Rounded.FactCheck,
@@ -298,6 +309,61 @@ private fun AskWhyChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Baris "Aktivitas luar terbaik 07.00–09.00 ›" (komponen Figma `ActivityRow`, "03 Beranda") → tab Udara.
+ * Saat kondisi asma perlu perhatian menjadi "Tunda olahraga hari ini"; tidak tampil bila prakiraan belum ada.
+ */
+@Composable
+private fun ActivityRow(advice: ActivityAdvice, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val best = advice.bestWindow
+    if (best == null || advice.status == ActivityAdviceStatus.NO_DATA) return
+    val postpone = advice.status == ActivityAdviceStatus.POSTPONE_HEALTH
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.DirectionsWalk,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.size(10.dp))
+            if (postpone) {
+                Text(
+                    text = stringResource(R.string.dashboard_activity_postpone),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.dashboard_activity_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = activityWindowLabel(best, advice.generatedAt, ZoneId.systemDefault()),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun EmptyAssessmentCard(onSymptomCheckClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
@@ -377,6 +443,7 @@ private fun previewState(withAssessment: Boolean, gina: Boolean = false): Dashbo
         placeName = "Sleman",
         relieverUsesLast7Days = asthma.observeMedicationLogs().first()
             .count { it.type == MedicationType.PELEGA && it.takenAt >= weekAgo },
+        activityAdvice = previewActivityAdvice(controlScore = if (withAssessment) 2 else null),
     )
 }
 

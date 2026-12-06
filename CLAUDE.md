@@ -136,14 +136,14 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - Izin runtime via `rememberLauncherForActivityResult` (tanpa Accompanist) di `OnboardingScreen` & `AirQualityScreen`.
 
 ## Test (app/src/test/java/com/udarasa/app/)
-`testutil/MainDispatcherRule.kt`, `domain/fuzzy/MembershipFunctionTest.kt`, `domain/fuzzy/MamdaniEngineTest.kt`,
-`domain/evaluator/GinaSymptomControlEvaluatorTest.kt`, `domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`,
-`domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
+`testutil/MainDispatcherRule.kt`, `domain/fuzzy/MembershipFunctionTest.kt`, `domain/fuzzy/MamdaniEngineTest.kt`, `domain/evaluator/GinaSymptomControlEvaluatorTest.kt`, `domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`, `domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
 
 ## Asisten AI (Tahap 10 — detail & nama WAJIB persis `docs/AI_ASSISTANT.md`)
 - AI hanya edukasi/penjelasan (skor tetap `AssessRiskUseCase`); konteks tanpa nama/koordinat; persetujuan `aiConsentGiven` (DataStore); darurat → `RedFlagDetector` tanpa AI. `AiChatClient` → `GeminiChatClient` (kunci `BuildConfig.GEMINI_API_KEY`/`GEMINI_MODEL` dari `local.properties`) atau `FakeAiChatClient` (kunci kosong = mode demo).
 - Kelas: `domain/model/ChatRole·ChatMessage`, `domain/assistant/AssistantPrompts·AssistantContextBuilder·RedFlagDetector`, `data/ai/AiChatClient·GeminiApi·GeminiChatClient·FakeAiChatClient·dto/GeminiDtos`, `ChatMessageEntity/Dao`, `AssistantRepository/DefaultAssistantRepository`; UI `ui/assistant/` + `ui/components/ChatBubble.kt`, rute `assistant?prompt={prompt}&assessmentId={assessmentId}` (`Screen.Assistant.createRoute`), tab ke-3 "Tanya"; Settings "Asisten AI" (cabut persetujuan, hapus riwayat).
 
+## Saran waktu aktivitas (Tahap 11 — detail & nama WAJIB persis `docs/ACTIVITY_WINDOW.md`)
+- Dihitung kode, bukan AI: jendela geser atas prakiraan PM2.5 per jam (Room) + penilaian ≤24 jam (TINGGI/MERAH → tunda olahraga); ambang 15/37,5/75. Kelas: `domain/model/ActivityAdvice.kt` (ActivityAdviceStatus, Pm25Band, HourlyPm25, ActivityWindow, ActivityAdvice), `domain/activity/ActivityWindowCalculator`, `domain/usecase/GetActivityAdviceUseCase`, `ui/components/ActivityWindowCard·ActivityWindowFormatter`; tanpa izin/rute/tabel baru; test vektor V1–V10.
+
 ## Stretch (JANGAN dikerjakan sebelum diminta)
-S1 `ui/inhaler/InhalerCheckScreen.kt` + `InhalerCheckViewModel.kt`, rute `inhaler_check`: checklist teknik inhaler + foto (`ActivityResultContracts.TakePicture` + FileProvider).
-S2 `report/ReportExporter.kt`: ekspor laporan PDF (`PdfDocument`) + share Intent.
+S1 `ui/inhaler/InhalerCheckScreen.kt` + `InhalerCheckViewModel.kt`, rute `inhaler_check`: checklist teknik inhaler + foto (`ActivityResultContracts.TakePicture` + FileProvider). · S2 `report/ReportExporter.kt`: ekspor laporan PDF (`PdfDocument`) + share Intent.

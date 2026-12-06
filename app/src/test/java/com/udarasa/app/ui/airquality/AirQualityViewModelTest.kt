@@ -2,9 +2,20 @@ package com.udarasa.app.ui.airquality
 
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
+import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
+import com.udarasa.app.domain.activity.ActivityWindowCalculator
+import com.udarasa.app.domain.model.ActivityAdvice
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,7 +23,8 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Logika murni layar udara: ringkasan prakiraan harian dan pemilihan state Loading/Success/Error. */
+/** Logika murni layar udara: ringkasan prakiraan harian, pemilihan state Loading/Success/Error, dan saran aktivitas. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AirQualityViewModelTest {
 
     private val zone: ZoneId = ZoneId.of("Asia/Jakarta")
@@ -128,5 +140,54 @@ class AirQualityViewModelTest {
         ) as AirQualityUiState.Success
         assertNull(state.placeName)
         assertTrue(state.forecast.isEmpty())
+    }
+
+    @Test
+    fun activityAdviceFlow_durationChange_recalculatesAdvice() = runTest {
+        val dataA = listOf(12, 10, 9, 14, 20, 28, 35, 40, 42, 38, 30, 22, 18, 16)
+            .mapIndexed { index, pm25 -> hourly(today, 6 + index, pm25.toDouble(), null) }
+        val useCase = GetActivityAdviceUseCase(
+            airQualityRepository = FakeAirQualityRepository(now).apply { setForecast(dataA) },
+            asthmaRepository = FakeAsthmaRepository { now },
+            calculator = ActivityWindowCalculator(zone),
+            nowProvider = { now },
+        )
+        val durations = MutableStateFlow(DEFAULT_ACTIVITY_DURATION_HOURS)
+        val emissions = mutableListOf<ActivityAdvice>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            activityAdviceFlow(durations, useCase).toList(emissions)
+        }
+        advanceUntilIdle()
+
+        durations.value = 1
+        advanceUntilIdle()
+        durations.value = 3
+        advanceUntilIdle()
+
+        assertEquals(listOf(2, 1, 3), emissions.map { it.durationHours })
+        assertEquals(
+            "best 07–09 → 08–09 → 06–09",
+            listOf(7, 8, 6).map { hourly(today, it, null, null).observedAt },
+            emissions.map { requireNotNull(it.bestWindow) { "jendela terbaik" }.startAt },
+        )
+    }
+
+    @Test
+    fun uiState_success_carriesActivityAdviceAndDuration() = runBlocking {
+        val repository = FakeAirQualityRepository(now)
+        val advice = ActivityWindowCalculator(zone).calculate(emptyList(), now, durationHours = 3)
+
+        val state = toAirQualityUiState(
+            latest = repository.observeLatest().first(),
+            forecast = emptyList(),
+            refresh = AirQualityRefreshState(hasAttempted = true),
+            today = today,
+            zone = zone,
+            activityAdvice = advice,
+            activityDurationHours = 3,
+        ) as AirQualityUiState.Success
+
+        assertEquals(advice, state.activityAdvice)
+        assertEquals(3, state.activityDurationHours)
     }
 }

@@ -5,15 +5,20 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.udarasa.app.UdarasaApplication
 import com.udarasa.app.domain.evaluator.PM25_ALERT_THRESHOLD
+import com.udarasa.app.domain.model.ActivityAdvice
+import com.udarasa.app.domain.model.ActivityAdviceStatus
+import com.udarasa.app.domain.model.ActivityWindow
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.model.Pm25Band
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
  * Worker periodik (±12 jam, mengikuti siklus pembaruan CAMS global): memperbarui data udara di koordinat
  * terakhir yang tersimpan (tanpa lokasi latar belakang), lalu memberi notifikasi bila PM2.5 maksimum
- * prakiraan 24 jam ke depan ≥ 37,5 µg/m³ (WHO AQG 2021 IT-3). Dengan [KEY_FORCE] (tombol uji debug)
- * preferensi dan ambang diabaikan agar notifikasi selalu dapat didemokan.
+ * prakiraan 24 jam ke depan ≥ 37,5 µg/m³ (WHO AQG 2021 IT-3), ditambah waktu aktivitas terbaik bila aman
+ * ([bestWindowForAlert]). Dengan [KEY_FORCE] (tombol uji debug) preferensi dan ambang diabaikan agar notifikasi
+ * selalu dapat didemokan.
  */
 class AirQualityAlertWorker(
     appContext: Context,
@@ -38,7 +43,8 @@ class AirQualityAlertWorker(
         val forecast = container.airQualityRepository.observeForecast().first()
         val maxPm25 = maxForecastPm25(forecast, System.currentTimeMillis()) ?: return Result.success()
         if (force || maxPm25 >= PM25_ALERT_THRESHOLD) {
-            container.notificationHelper.showAirQualityAlert(maxPm25)
+            val advice = container.getActivityAdviceUseCase().first()
+            container.notificationHelper.showAirQualityAlert(maxPm25, bestWindowForAlert(advice), advice.generatedAt)
         }
         return Result.success()
     }
@@ -56,5 +62,14 @@ class AirQualityAlertWorker(
                 .filter { it.observedAt in (now - LOOKBACK_MILLIS)..(now + WINDOW_MILLIS) }
                 .mapNotNull { it.pm25 }
                 .maxOrNull()
+
+        /**
+         * Jendela untuk baris "Waktu terbaik" di notifikasi: hanya bila PM2.5 maksnya ≤ 37,5 µg/m³ dan status bukan
+         * POSTPONE_HEALTH (aplikasi tidak menyarankan waktu olahraga saat kondisi asma sedang perlu perhatian).
+         */
+        internal fun bestWindowForAlert(advice: ActivityAdvice): ActivityWindow? =
+            advice.bestWindow?.takeIf {
+                advice.status != ActivityAdviceStatus.POSTPONE_HEALTH && Pm25Band.fromPm25(it.maxPm25) <= Pm25Band.SEDANG
+            }
     }
 }

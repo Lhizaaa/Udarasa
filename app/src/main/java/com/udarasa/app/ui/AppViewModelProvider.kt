@@ -31,6 +31,7 @@ object AppViewModelProvider {
                 asthmaRepository = container.asthmaRepository,
                 airQualityRepository = container.airQualityRepository,
                 locationTracker = container.locationTracker,
+                getActivityAdviceUseCase = container.getActivityAdviceUseCase,
             )
         }
         initializer {
@@ -64,6 +65,7 @@ object AppViewModelProvider {
             AirQualityViewModel(
                 airQualityRepository = container.airQualityRepository,
                 locationTracker = container.locationTracker,
+                getActivityAdviceUseCase = container.getActivityAdviceUseCase,
             )
         }
         initializer {

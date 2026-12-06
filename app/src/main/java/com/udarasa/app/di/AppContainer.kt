@@ -26,12 +26,14 @@ import com.udarasa.app.data.remote.OpenMeteoAirQualityApi
 import com.udarasa.app.data.repository.DefaultAssistantRepository
 import com.udarasa.app.data.repository.OfflineFirstAirQualityRepository
 import com.udarasa.app.data.repository.OfflineFirstAsthmaRepository
+import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.assistant.AssistantContextBuilder
 import com.udarasa.app.domain.assistant.RedFlagDetector
 import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
 import com.udarasa.app.domain.usecase.AssessRiskUseCase
+import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.notification.NotificationHelper
 import com.udarasa.app.worker.WorkScheduler
 import kotlinx.coroutines.channels.awaitClose
@@ -107,6 +109,12 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val activityWindowCalculator: ActivityWindowCalculator by lazy { ActivityWindowCalculator() }
+
+    val getActivityAdviceUseCase: GetActivityAdviceUseCase by lazy {
+        GetActivityAdviceUseCase(airQualityRepository, asthmaRepository, activityWindowCalculator)
+    }
+
     /**
      * Klien Gemini memakai OkHttp sendiri: timeout lebih panjang untuk respons AI, dan log debug hanya BASIC
      * (tanpa header & isi) dengan header kunci disensor, sehingga kunci API dan konteks kesehatan tidak masuk logcat.
@@ -167,6 +175,7 @@ class AppContainer(private val context: Context) {
             aiChatClient = aiChatClient,
             contextBuilder = assistantContextBuilder,
             redFlagDetector = redFlagDetector,
+            getActivityAdviceUseCase = getActivityAdviceUseCase,
         )
     }
 

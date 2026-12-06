@@ -58,17 +58,23 @@ Data B: 06:48 · 07:45 · 08:40 · 09:34 · 10:26 · 11:20 · 12:16 · 13:14 · 
 | POSTPONE_HEALTH | "Kondisi asma Anda sedang perlu perhatian. Tunda olahraga hari ini dan ikuti rencana aksi Anda." |
 | NO_DATA | "Prakiraan belum tersedia. Perbarui data saat online." |
 Label pill status (`labelSmall` kapital): DISARANKAN (hijau) · HATI-HATI (kuning) · DI DALAM RUANGAN (merah) · TUNDA OLAHRAGA (merah) · tanpa pill untuk NO_DATA.
-`{waktu}` = "07.00–09.00" atau "Besok 06.00–08.00". Footer: "Dihitung dari prakiraan PM2.5 (CAMS) · bukan AI · bukan pengganti saran dokter".
+`{waktu}` = "07.00–09.00" atau "Besok 06.00–08.00" (di tengah kalimat ditulis "besok 06.00–08.00").
+Footer (versi panjang, diputuskan Tahap 11B): "Dihitung dari prakiraan PM2.5 (CAMS) · bukan AI · bukan pengganti saran dokter".
+Baris hindari: "Hindari {waktu} · PM2.5 maks {n} µg/m³" ({n} = `avoidWindow.maxPm25` dibulatkan).
 
 ## Tampilan & integrasi
 - **`AirQualityScreen`** (frame Figma "07 Udara"): `ActivityWindowCard` di bawah kartu PM2.5 saat ini, di atas prakiraan 5 hari.
   Isi: judul "Waktu terbaik aktivitas luar" + ikon `DirectionsWalk`; rentang waktu `titleLarge`; teks status; `FilterChip` durasi **1 jam · 2 jam · 3 jam**;
   `Pm25HourlyStrip` (satu batang per jam dari jam berjalan s.d. 19.00, warna `Pm25Band` → AQI Baik/Sedang/Sensitif/Tidak sehat, jendela terbaik diberi bingkai `primary`);
-  baris "Hindari 13.00–15.00" (ikon `WarningAmber`) bila ada; footer.
+  baris "Hindari 13.00–15.00 · PM2.5 maks 42 µg/m³" (ikon `WarningAmber`) bila ada; footer versi panjang.
+  Subjudul "Prakiraan hari ini · jendela 2 jam" (menjadi "Prakiraan besok · …" bila jendela terbaik esok hari).
+  Strip hanya memuat jam pada tanggal jendela terbaik (jam berjalan s.d. 19.00), karena `hours` bisa ikut memuat jam besok pagi.
   `AirQualityUiState` + `activityAdvice: ActivityAdvice?`, `activityDurationHours: Int = 2`; `AirQualityViewModel.onActivityDurationChange(hours: Int)` (state ViewModel saja).
 - **Beranda**: di bawah `AirQualityCard`, baris/chip "🚶 Aktivitas luar terbaik: 07.00–09.00 ›" → tab Udara. Saat `POSTPONE_HEALTH`: "Tunda olahraga hari ini"; `NO_DATA`: disembunyikan.
   `DashboardUiState.activityAdvice`.
-- **Notifikasi** `AirQualityAlertWorker`: bila notifikasi PM2.5 tinggi dikirim dan ada `bestWindow` dengan maks ≤ 37,5 → tambahkan "Waktu terbaik: 07.00–09.00".
+- **Notifikasi** `AirQualityAlertWorker`: bila notifikasi PM2.5 tinggi dikirim, ada `bestWindow` dengan maks ≤ 37,5, **dan status bukan
+  `POSTPONE_HEALTH`** → tambahkan "Waktu terbaik: 07.00–09.00" (fungsi `AirQualityAlertWorker.bestWindowForAlert`). Saat kondisi asma
+  perlu perhatian, aplikasi tidak menyarankan waktu olahraga, sejalan dengan status kartu.
 - **Asisten AI**: `AssistantContextBuilder.build(..., activityAdvice: ActivityAdvice? = null)` menambah baris
   "Jendela aktivitas (dihitung aplikasi): 07.00–09.00, PM2.5 maks 10 µg/m³, status RECOMMENDED" → AI boleh menjelaskan, tidak boleh menghitung sendiri.
 - `AppContainer`: `activityWindowCalculator`, `getActivityAdviceUseCase`.

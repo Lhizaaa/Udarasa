@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 import com.udarasa.app.MainActivity
 import com.udarasa.app.R
 import com.udarasa.app.domain.evaluator.PM25_ALERT_THRESHOLD
+import com.udarasa.app.domain.model.ActivityWindow
+import com.udarasa.app.ui.components.ActivityWindowFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -52,20 +54,33 @@ class NotificationHelper(private val context: Context) {
         return permissionGranted && notificationManager.areNotificationsEnabled()
     }
 
-    /** Di bawah ambang hanya terjadi lewat tombol uji debug; teksnya lalu menyatakan udara masih di bawah ambang. */
-    fun showAirQualityAlert(maxPm25: Double) {
+    /**
+     * Di bawah ambang hanya terjadi lewat tombol uji debug; teksnya lalu menyatakan udara masih di bawah ambang.
+     * [bestWindow] (sudah disaring worker) ditambahkan sebagai "Waktu terbaik: …" hanya pada peringatan PM2.5 tinggi.
+     */
+    fun showAirQualityAlert(maxPm25: Double, bestWindow: ActivityWindow? = null, now: Long = System.currentTimeMillis()) {
         val pm25Text = String.format(Locale.ROOT, "%d", maxPm25.roundToInt())
         val unhealthy = maxPm25 >= PM25_ALERT_THRESHOLD
+        val body = context.getString(
+            if (unhealthy) R.string.notification_air_quality_body else R.string.notification_air_quality_ok_body,
+            pm25Text,
+        )
+        val bestWindowText = bestWindow?.takeIf { unhealthy }?.let { window ->
+            val range = ActivityWindowFormatter.timeRange(window)
+            val time = if (ActivityWindowFormatter.dayOffset(window, now) == 1) {
+                context.getString(R.string.activity_range_tomorrow, range)
+            } else {
+                range
+            }
+            context.getString(R.string.notification_air_quality_best_window, time)
+        }
         notify(
             id = NOTIFICATION_ID_AIR_QUALITY,
             channelId = CHANNEL_AIR_QUALITY,
             title = context.getString(
                 if (unhealthy) R.string.notification_air_quality_title else R.string.notification_air_quality_ok_title,
             ),
-            text = context.getString(
-                if (unhealthy) R.string.notification_air_quality_body else R.string.notification_air_quality_ok_body,
-                pm25Text,
-            ),
+            text = listOfNotNull(body, bestWindowText).joinToString(" "),
         )
     }
 

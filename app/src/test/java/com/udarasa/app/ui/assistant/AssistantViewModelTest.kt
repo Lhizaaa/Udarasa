@@ -8,11 +8,13 @@ import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.data.repository.DefaultAssistantRepository
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
+import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.assistant.AssistantContextBuilder
 import com.udarasa.app.domain.assistant.AssistantPrompts
 import com.udarasa.app.domain.assistant.RedFlagDetector
 import com.udarasa.app.domain.model.ChatMessage
 import com.udarasa.app.domain.model.ChatRole
+import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.testutil.CountingAiChatClient
 import com.udarasa.app.testutil.InMemoryChatMessageDao
 import com.udarasa.app.testutil.InMemoryPreferencesDataStore
@@ -58,18 +60,28 @@ class AssistantViewModelTest {
         repository = createRepository(aiChatClient)
     }
 
-    private fun createRepository(client: AiChatClient) = DefaultAssistantRepository(
-        chatMessageDao = chatMessageDao,
-        riskAssessmentDao = InMemoryRiskAssessmentDao(),
-        asthmaRepository = FakeAsthmaRepository { clock },
-        airQualityRepository = FakeAirQualityRepository(clock),
-        userPreferencesRepository = userPreferencesRepository,
-        aiChatClient = client,
-        contextBuilder = AssistantContextBuilder(),
-        redFlagDetector = RedFlagDetector(),
-        nowProvider = { clock++ },
-        ioDispatcher = mainDispatcherRule.testDispatcher,
-    )
+    private fun createRepository(client: AiChatClient): DefaultAssistantRepository {
+        val asthmaRepository = FakeAsthmaRepository { clock }
+        val airQualityRepository = FakeAirQualityRepository(clock)
+        return DefaultAssistantRepository(
+            chatMessageDao = chatMessageDao,
+            riskAssessmentDao = InMemoryRiskAssessmentDao(),
+            asthmaRepository = asthmaRepository,
+            airQualityRepository = airQualityRepository,
+            userPreferencesRepository = userPreferencesRepository,
+            aiChatClient = client,
+            contextBuilder = AssistantContextBuilder(),
+            redFlagDetector = RedFlagDetector(),
+            getActivityAdviceUseCase = GetActivityAdviceUseCase(
+                airQualityRepository,
+                asthmaRepository,
+                ActivityWindowCalculator(),
+                nowProvider = { clock },
+            ),
+            nowProvider = { clock++ },
+            ioDispatcher = mainDispatcherRule.testDispatcher,
+        )
+    }
 
     private fun TestScope.createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
