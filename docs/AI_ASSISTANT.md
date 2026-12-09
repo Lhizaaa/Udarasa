@@ -1,6 +1,6 @@
 # AI_ASSISTANT.md — Asisten "Tanya Udarasa" (Tahap 10)
 
-Taruh di `docs/AI_ASSISTANT.md`. Nama kelas/file/rute di sini WAJIB dipakai persis (dipakai di worksheet & diagram).
+Taruh di `docs/AI_ASSISTANT.md`. **Tahap 13:** aturan menulis AI, `SYSTEM_INSTRUCTION`, `explainPrompt`, nama tab "Asisten", dan pintu masuk dari Hasil Cek mengikuti `docs/SIMPLE_UX.md` §Asisten AI (mengalahkan bagian di bawah bila berbeda); `AiExplanationCard` dihapus dari Hasil Cek. Nama kelas/file/rute di sini WAJIB dipakai persis (dipakai di worksheet & diagram).
 
 ## Prinsip
 - **AI bukan model keputusan.** Skor & tingkat risiko tetap dari `AssessRiskUseCase` (fuzzy/GINA). AI hanya: (1) chat edukasi kontekstual,
@@ -60,7 +60,7 @@ Taruh di `docs/AI_ASSISTANT.md`. Nama kelas/file/rute di sini WAJIB dipakai pers
    panggil `AiChatClient.generate(AssistantPrompts.SYSTEM_INSTRUCTION + konteks, 10 pesan terakhir)`. 4. Respons kosong/diblokir/error →
    pesan ramah "Maaf, asisten sedang tidak bisa menjawab. Coba lagi nanti." 5. Simpan balasan.
 
-## SYSTEM_INSTRUCTION (ringkas, bahasa Indonesia)
+## SYSTEM_INSTRUCTION (versi Tahap 10 — diganti di Tahap 13, lihat `docs/SIMPLE_UX.md`)
 Kamu "Tanya Udarasa", asisten edukasi asma. Jawab singkat (≤ 5 kalimat), ramah, bahasa awam. Gunakan konteks penilaian yang diberikan, jangan
 mengarang angka. Jangan mendiagnosis, jangan menyarankan/mengubah dosis atau obat, jangan membantah skor sistem. Untuk keputusan pengobatan arahkan
 ke rencana aksi asma dari dokter. Bila ada tanda bahaya (sesak berat, sulit bicara, bibir kebiruan, pelega tidak membantu) minta segera ke IGD/119.
