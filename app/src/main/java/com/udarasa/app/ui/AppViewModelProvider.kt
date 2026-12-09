@@ -48,9 +48,6 @@ object AppViewModelProvider {
             RiskResultViewModel(
                 savedStateHandle = createSavedStateHandle(),
                 asthmaRepository = container.asthmaRepository,
-                assistantRepository = container.assistantRepository,
-                userPreferencesRepository = container.userPreferencesRepository,
-                isOnline = container.isOnline,
             )
         }
         initializer {

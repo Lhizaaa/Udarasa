@@ -54,6 +54,15 @@
     <string name="step_high_3">Hubungi dokter bila tidak membaik.</string>
     <string name="step_pollution">Kurangi kegiatan di luar dan pakai masker.</string>
     <string name="emergency_banner">Sesak berat? Pakai obat darurat dan segera ke IGD atau hubungi 119.</string>
+    <string name="status_overline_today">Kondisi hari ini</string>
+    <string name="status_overline_last">Hasil cek terakhir · %1$s</string>
+    <string name="status_see_steps">Lihat yang perlu dilakukan</string>
+    <string name="reason_symptoms">Gejala:</string>
+    <string name="reason_pef">Tiupan napas:</string>
+    <string name="reason_pollution">Polusi saat dicek:</string>
+    <string name="pollution_no_data">Belum ada data</string>
+    <string name="air_advice_good">Aman untuk kegiatan di luar.</string>
+    <string name="air_advice_moderate">Bawa obat darurat bila keluar.</string>
 
     <!-- AirQualityCard -->
     <string name="air_quality_title">Polusi hari ini</string>
@@ -96,11 +105,9 @@
     <string name="dashboard_greeting">Halo, %1$s</string>
     <string name="dashboard_greeting_anonymous">Halo!</string>
     <string name="dashboard_notifications">Pengaturan notifikasi</string>
-    <string name="dashboard_see_reason">Lihat hasil cek</string>
-    <string name="dashboard_ask_why">Tanya kenapa?</string>
-    <string name="dashboard_ask_why_prompt">Kenapa hasil saya %1$s hari ini?</string>
     <string name="dashboard_no_assessment_title">Bagaimana napas Anda hari ini?</string>
     <string name="dashboard_no_assessment_body">Jawab 4 pertanyaan singkat untuk melihat kondisi Anda.</string>
+    <string name="dashboard_check_now">Cek kondisi saya</string>
     <string name="dashboard_action_symptom">Cek Gejala</string>
     <string name="dashboard_action_pef">Ukur Napas</string>
     <string name="dashboard_action_medication">Catat Obat</string>
@@ -116,7 +123,6 @@
     <string name="gina_night_waking">Pernah terbangun malam karena asma?</string>
     <string name="gina_reliever_need">Perlu obat darurat lebih dari 2× seminggu?</string>
     <string name="gina_activity_limitation">Ada kegiatan yang terganggu karena asma?</string>
-    <string name="symptom_score_preview">Skor sementara %1$d dari 4 · %2$s</string>
     <string name="symptom_submit">Lihat hasil</string>
     <string name="control_controlled">Terkendali</string>
     <string name="control_partly">Belum sepenuhnya terkendali</string>
@@ -124,21 +130,19 @@
 
     <!-- Hasil cek -->
     <string name="result_title">Hasil Cek</string>
+    <string name="result_overline_today">Hasil cek hari ini</string>
+    <string name="result_overline_date">Hasil cek · %1$s</string>
+    <string name="result_why_title">Kenapa hasilnya begini?</string>
+    <string name="result_detail_pill">Detail perhitungan</string>
+    <string name="result_method">Metode: %1$s</string>
+    <string name="result_domain_recommendation_title">Rekomendasi lengkap</string>
+    <string name="result_ask_assistant">Tanya Asisten</string>
+    <string name="result_ask_assistant_prompt">Jelaskan hasil cek saya dengan bahasa sederhana</string>
     <string name="result_control_value">%1$d/4</string>
     <string name="result_control_label">Skor gejala</string>
     <string name="result_pef_value">%1$s%%</string>
     <string name="result_pef_label">dari tiupan terbaik</string>
     <string name="result_pm25_label">PM2.5 µg/m³</string>
-    <string name="result_ai_title">Penjelasan sederhana</string>
-    <string name="result_ai_badge">AI</string>
-    <string name="result_ai_explain">Jelaskan dengan bahasa sederhana</string>
-    <string name="result_ai_loading">Membuat penjelasan…</string>
-    <string name="result_ai_label">Dibuat AI · bisa keliru</string>
-    <string name="result_ai_ask_more">Tanya lebih lanjut</string>
-    <string name="result_ai_needs_internet">Butuh internet</string>
-    <string name="result_ai_error">Penjelasan belum bisa dibuat. Periksa koneksi lalu coba lagi.</string>
-    <string name="result_rules_title_fuzzy">Kenapa hasilnya begini?</string>
-    <string name="result_rules_title_gina">Kenapa hasilnya begini?</string>
     <string name="result_rules_expanded">Terbuka, ketuk untuk menyembunyikan</string>
     <string name="result_rules_collapsed">Tertutup, ketuk untuk menampilkan</string>
     <string name="result_rule_alpha">α %1$s</string>

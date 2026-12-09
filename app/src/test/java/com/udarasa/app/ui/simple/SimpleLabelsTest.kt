@@ -71,4 +71,16 @@ class SimpleLabelsTest {
         assertEquals(Pm25Band.entries.size, Pm25Band.entries.map { it.simpleLabelRes() }.toSet().size)
         assertEquals(AqiCategory.entries.size, AqiCategory.entries.map { it.simpleLabelRes() }.toSet().size)
     }
+
+    @Test
+    fun aqiCategory_mapsToOneAdviceSentence_unhealthyAndAboveUseMaskStep() {
+        assertEquals(R.string.air_advice_good, AqiCategory.BAIK.simpleAdviceRes())
+        assertEquals(R.string.air_advice_moderate, AqiCategory.SEDANG.simpleAdviceRes())
+        listOf(
+            AqiCategory.TIDAK_SEHAT_SENSITIF,
+            AqiCategory.TIDAK_SEHAT,
+            AqiCategory.SANGAT_TIDAK_SEHAT,
+            AqiCategory.BERBAHAYA,
+        ).forEach { assertEquals("$it", R.string.step_pollution, it.simpleAdviceRes()) }
+    }
 }

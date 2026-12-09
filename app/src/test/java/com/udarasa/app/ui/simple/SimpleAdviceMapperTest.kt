@@ -2,6 +2,7 @@ package com.udarasa.app.ui.simple
 
 import com.udarasa.app.R
 import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.RiskLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,5 +86,48 @@ class SimpleAdviceMapperTest {
             assertFalse(showEmergencyBanner(ActionZone.HIJAU, level))
             assertFalse(showEmergencyBanner(null, level))
         }
+    }
+
+    @Test
+    fun reasons_threeRowsInOrder_symptomsPeakFlowPollution() {
+        val reasons = simpleReasons(AsthmaControlLevel.TERKONTROL_SEBAGIAN, ActionZone.KUNING, 45.0)
+        assertEquals(
+            listOf(R.string.reason_symptoms, R.string.reason_pef, R.string.reason_pollution),
+            reasons.map { it.labelRes },
+        )
+        assertEquals(
+            listOf(R.string.control_partly, R.string.zone_yellow, R.string.aqi_unhealthy_sensitive),
+            reasons.map { it.valueRes },
+        )
+        assertEquals(listOf(SimpleTone.CAUTION, SimpleTone.CAUTION, SimpleTone.CAUTION), reasons.map { it.tone })
+    }
+
+    @Test
+    fun reasons_tonePerControlLevelAndZone() {
+        assertEquals(SimpleTone.GOOD, simpleReasons(AsthmaControlLevel.TERKONTROL, null, null)[0].tone)
+        assertEquals(SimpleTone.CAUTION, simpleReasons(AsthmaControlLevel.TERKONTROL_SEBAGIAN, null, null)[0].tone)
+        assertEquals(SimpleTone.ALERT, simpleReasons(AsthmaControlLevel.TIDAK_TERKONTROL, null, null)[0].tone)
+
+        assertEquals(SimpleTone.GOOD, simpleReasons(AsthmaControlLevel.TERKONTROL, ActionZone.HIJAU, null)[1].tone)
+        assertEquals(SimpleTone.CAUTION, simpleReasons(AsthmaControlLevel.TERKONTROL, ActionZone.KUNING, null)[1].tone)
+        assertEquals(SimpleTone.ALERT, simpleReasons(AsthmaControlLevel.TERKONTROL, ActionZone.MERAH, null)[1].tone)
+    }
+
+    @Test
+    fun reasons_pollutionBandsAtWhoThresholds() {
+        fun pollution(pm25: Double) = simpleReasons(AsthmaControlLevel.TERKONTROL, ActionZone.HIJAU, pm25)[2]
+        assertEquals(R.string.aqi_good to SimpleTone.GOOD, pollution(15.0).let { it.valueRes to it.tone })
+        assertEquals(R.string.aqi_moderate to SimpleTone.CAUTION, pollution(37.5).let { it.valueRes to it.tone })
+        assertEquals(R.string.aqi_unhealthy_sensitive to SimpleTone.CAUTION, pollution(75.0).let { it.valueRes to it.tone })
+        assertEquals(R.string.aqi_unhealthy to SimpleTone.ALERT, pollution(80.0).let { it.valueRes to it.tone })
+    }
+
+    @Test
+    fun reasons_missingPeakFlowAndPollution_areNeutralWords() {
+        val reasons = simpleReasons(AsthmaControlLevel.TERKONTROL, null, null)
+        assertEquals(R.string.pef_not_measured, reasons[1].valueRes)
+        assertEquals(SimpleTone.NEUTRAL, reasons[1].tone)
+        assertEquals(R.string.pollution_no_data, reasons[2].valueRes)
+        assertEquals(SimpleTone.NEUTRAL, reasons[2].tone)
     }
 }

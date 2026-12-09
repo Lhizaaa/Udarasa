@@ -10,8 +10,11 @@ import com.udarasa.app.data.repository.AirQualityRepository
 import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.domain.model.ActivityAdvice
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.domain.model.MedicationLog
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskAssessment
+import com.udarasa.app.domain.model.UserPreferences
 import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.ui.airquality.noLocationMessage
 import com.udarasa.app.util.DAY_MILLIS
@@ -36,6 +39,38 @@ data class DashboardUiState(
     val activityAdvice: ActivityAdvice? = null,
 ) {
     val showRelieverWarning: Boolean get() = relieverUsesLast7Days > MedicationType.RELIEVER_WEEKLY_LIMIT
+
+    /** Kartu "Bagaimana napas Anda hari ini?" tampil bila belum pernah cek atau cek terakhir lebih dari 24 jam lalu. */
+    val needsCheckIn: Boolean
+        get() = latestAssessment?.let { today - it.assessedAt > DAY_MILLIS } ?: true
+
+    /** Ada hasil cek, tetapi sudah lebih dari 24 jam: kartu status diberi label "Hasil cek terakhir · tanggal". */
+    val isAssessmentStale: Boolean get() = latestAssessment != null && needsCheckIn
+
+    /** Kategori polusi dari sub-indeks US AQI PM2.5; `null` bila belum ada data (cache lama tanpa `usAqiPm25`). */
+    val airQualityCategory: AqiCategory? get() = airQuality?.usAqiPm25?.let(AqiCategory::fromUsAqi)
+}
+
+/**
+ * Menyusun [DashboardUiState] dari data cache (tanpa status refresh). Dipisah dari [DashboardViewModel] agar dapat
+ * diuji tanpa `LocationTracker` (butuh `Context`).
+ */
+internal fun buildDashboardUiState(
+    preferences: UserPreferences,
+    assessment: RiskAssessment?,
+    airQuality: AirQuality?,
+    medicationLogs: List<MedicationLog>,
+    now: Long,
+): DashboardUiState {
+    val weekAgo = now - 7 * DAY_MILLIS
+    return DashboardUiState(
+        isLoading = false,
+        today = now,
+        userName = preferences.userName,
+        latestAssessment = assessment,
+        airQuality = airQuality,
+        relieverUsesLast7Days = medicationLogs.count { it.type == MedicationType.PELEGA && it.takenAt >= weekAgo },
+    )
 }
 
 private data class RefreshState(
@@ -45,7 +80,8 @@ private data class RefreshState(
 )
 
 /**
- * Ringkasan Beranda: risiko terakhir, udara terkini, pemakaian pelega 7 hari, dan saran waktu aktivitas (jendela 2 jam).
+ * Ringkasan Beranda: hasil cek terakhir (status sederhana), polusi terkini, pemakaian obat darurat 7 hari, dan saran
+ * waktu aman keluar (jendela 2 jam).
  * Data dibaca dari cache (Flow); [refreshAirQuality] memperbarui udara di latar.
  */
 class DashboardViewModel(
@@ -66,16 +102,8 @@ class DashboardViewModel(
         asthmaRepository.observeMedicationLogs(),
         _refreshState,
     ) { preferences, assessment, airQuality, medicationLogs, refresh ->
-        val now = clock()
-        val weekAgo = now - 7 * DAY_MILLIS
-        DashboardUiState(
-            isLoading = false,
-            today = now,
-            userName = preferences.userName,
-            latestAssessment = assessment,
-            airQuality = airQuality,
+        buildDashboardUiState(preferences, assessment, airQuality, medicationLogs, now = clock()).copy(
             placeName = refresh.placeName,
-            relieverUsesLast7Days = medicationLogs.count { it.type == MedicationType.PELEGA && it.takenAt >= weekAgo },
             isRefreshing = refresh.isRefreshing,
             airQualityMessage = refresh.message,
         )

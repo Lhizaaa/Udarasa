@@ -1,13 +1,10 @@
 package com.udarasa.app.ui.symptom
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,10 +40,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
-import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.GinaQuestion
 import com.udarasa.app.ui.components.QuestionCard
-import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 
 @StringRes
@@ -154,39 +148,8 @@ fun SymptomCheckContent(
                         modifier = Modifier.fillMaxWidth().animateItem(),
                     )
                 }
-                item(key = "score") {
-                    ScorePreview(
-                        score = uiState.score,
-                        controlLevel = uiState.controlLevel,
-                        modifier = Modifier.animateItem(),
-                    )
-                }
             }
         }
-    }
-}
-
-@Composable
-private fun ScorePreview(score: Int, controlLevel: AsthmaControlLevel, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Outlined.Info,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.size(8.dp))
-        Text(
-            text = stringResource(R.string.symptom_score_preview, score, stringResource(controlLevel.simpleLabelRes())),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

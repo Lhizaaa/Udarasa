@@ -18,10 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.NotificationsNone
@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -56,30 +57,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.model.ActivityAdvice
 import com.udarasa.app.domain.model.ActivityAdviceStatus
-import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskAssessment
-import com.udarasa.app.domain.model.RiskInput
-import com.udarasa.app.ui.components.ActionZoneBadge
+import com.udarasa.app.ui.LocalShowCalculationDetails
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.HeroSkyBackground
 import com.udarasa.app.ui.components.QuickActionCard
+import com.udarasa.app.ui.components.RiskGauge
+import com.udarasa.app.ui.components.SimpleStatusCard
 import com.udarasa.app.ui.components.activityWindowLabel
 import com.udarasa.app.ui.components.previewActivityAdvice
-import com.udarasa.app.ui.components.RiskGauge
-import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.DAY_MILLIS
 import com.udarasa.app.util.toDayDateLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
-import java.util.Locale
-
-private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
 @Composable
 fun DashboardScreen(
@@ -90,7 +85,6 @@ fun DashboardScreen(
     onNavigateToAirQuality: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToResult: (Long) -> Unit,
-    onNavigateToAssistant: (prompt: String, assessmentId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,11 +98,15 @@ fun DashboardScreen(
         onAirQualityClick = onNavigateToAirQuality,
         onNotificationsClick = onNavigateToSettings,
         onAssessmentClick = onNavigateToResult,
-        onAskWhyClick = onNavigateToAssistant,
         modifier = modifier,
     )
 }
 
+/**
+ * Beranda sederhana (docs/SIMPLE_UX.md, Figma S03): sapaan, ajakan cek bila belum cek/lebih dari 24 jam, kartu status
+ * tanpa angka (gauge berskor hanya saat Detail perhitungan menyala), polusi ringkas, waktu aman keluar, aksi cepat,
+ * dan peringatan obat darurat.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardContent(
@@ -122,9 +120,7 @@ fun DashboardContent(
     onNotificationsClick: () -> Unit,
     onAssessmentClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    onAskWhyClick: (prompt: String, assessmentId: Long) -> Unit = { _, _ -> },
 ) {
-    val category = uiState.airQuality?.usAqiPm25?.let(AqiCategory::fromUsAqi)
     val snackbarHostState = remember { SnackbarHostState() }
     val message = uiState.airQualityMessage?.let { stringResource(it) }
     val retryLabel = stringResource(R.string.action_retry)
@@ -139,7 +135,7 @@ fun DashboardContent(
         Box {
             PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh) {
                 Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    HeroSkyBackground(category = category, height = 330.dp)
+                    HeroSkyBackground(category = uiState.airQualityCategory, height = 330.dp)
                     Column(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -155,20 +151,16 @@ fun DashboardContent(
                             userName = uiState.userName,
                             onNotificationsClick = onNotificationsClick,
                         )
-                        val assessment = uiState.latestAssessment
-                        if (assessment != null) {
-                            val askWhyPrompt = stringResource(
-                                R.string.dashboard_ask_why_prompt,
-                                stringResource(assessment.riskLevel.statusLabelRes()).lowercase(IndonesianLocale),
-                            )
-                            RiskSummaryCard(
+                        if (uiState.needsCheckIn && !uiState.isLoading) {
+                            CheckInCard(onCheckClick = onSymptomCheckClick)
+                        }
+                        uiState.latestAssessment?.let { assessment ->
+                            StatusCard(
                                 assessment = assessment,
+                                isStale = uiState.isAssessmentStale,
                                 onClick = { onAssessmentClick(assessment.id) },
                                 onRecordPefClick = onPeakFlowClick,
-                                onAskWhyClick = { onAskWhyClick(askWhyPrompt, assessment.id) },
                             )
-                        } else if (!uiState.isLoading) {
-                            EmptyAssessmentCard(onSymptomCheckClick = onSymptomCheckClick)
                         }
                         AirQualityCard(
                             airQuality = uiState.airQuality,
@@ -181,7 +173,7 @@ fun DashboardContent(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             QuickActionCard(
-                                icon = Icons.AutoMirrored.Rounded.FactCheck,
+                                icon = Icons.AutoMirrored.Rounded.Assignment,
                                 label = stringResource(R.string.dashboard_action_symptom),
                                 onClick = onSymptomCheckClick,
                                 modifier = Modifier.weight(1f),
@@ -241,76 +233,45 @@ private fun Header(dateLabel: String, userName: String, onNotificationsClick: ()
     }
 }
 
+/**
+ * Kartu status Beranda: "Kondisi hari ini" (atau "Hasil cek terakhir · tanggal" bila lebih dari 24 jam) + kata status dan
+ * kalimat, ketuk → Hasil Cek. Detail perhitungan menyala → gauge dengan skor di dalam kartu.
+ */
 @Composable
-private fun RiskSummaryCard(
+private fun StatusCard(
     assessment: RiskAssessment,
+    isStale: Boolean,
     onClick: () -> Unit,
     onRecordPefClick: () -> Unit,
-    onAskWhyClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    val overline = if (isStale) {
+        stringResource(R.string.status_overline_last, assessment.assessedAt.toDayDateLabel())
+    } else {
+        stringResource(R.string.status_overline_today)
+    }
+    val showDetails = LocalShowCalculationDetails.current
+    SimpleStatusCard(
+        level = assessment.riskLevel,
+        overline = overline,
+        modifier = modifier,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        actionLabel = stringResource(R.string.status_see_steps),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        if (showDetails) {
             RiskGauge(
                 score = assessment.riskScore,
                 level = assessment.riskLevel,
                 breathing = true,
                 onRecordPefClick = onRecordPefClick,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                assessment.actionZone?.let { ActionZoneBadge(zone = it) }
-                AskWhyChip(onClick = onAskWhyClick)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.dashboard_see_reason),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-}
-
-/** Chip "✨ Tanya kenapa?" (Figma "03 Beranda"): membuka Tanya dengan prompt level hari ini; area sentuh ≥ 48dp. */
-@Composable
-private fun AskWhyChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.size(6.dp))
-            Text(stringResource(R.string.dashboard_ask_why), style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
 /**
- * Baris "Aktivitas luar terbaik 07.00–09.00 ›" (komponen Figma `ActivityRow`, "03 Beranda") → tab Udara.
+ * Baris "Waktu aman keluar 07.00–09.00 ›" (komponen Figma `ActivityRow`, S03) → tab Polusi.
  * Saat kondisi asma perlu perhatian menjadi "Tunda olahraga hari ini"; tidak tampil bila prakiraan belum ada.
  */
 @Composable
@@ -364,8 +325,9 @@ private fun ActivityRow(advice: ActivityAdvice, onClick: () -> Unit, modifier: M
     }
 }
 
+/** "Bagaimana napas Anda hari ini?" + tombol utama "Cek kondisi saya" (belum ada cek atau cek > 24 jam). */
 @Composable
-private fun EmptyAssessmentCard(onSymptomCheckClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun CheckInCard(onCheckClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -394,8 +356,8 @@ private fun EmptyAssessmentCard(onSymptomCheckClick: () -> Unit, modifier: Modif
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.size(4.dp))
-            Button(onClick = onSymptomCheckClick) {
-                Text(stringResource(R.string.dashboard_action_symptom))
+            Button(onClick = onCheckClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.dashboard_check_now))
             }
         }
     }
@@ -405,7 +367,7 @@ private fun EmptyAssessmentCard(onSymptomCheckClick: () -> Unit, modifier: Modif
 private fun RelieverWarning(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(
             containerColor = UdarasaTheme.colors.zoneYellowContainer,
@@ -426,18 +388,19 @@ private fun RelieverWarning(count: Int, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-private fun previewState(withAssessment: Boolean, gina: Boolean = false): DashboardUiState = runBlocking {
+private fun previewState(withAssessment: Boolean, stale: Boolean = false): DashboardUiState = runBlocking {
     val now = System.currentTimeMillis()
     val asthma = FakeAsthmaRepository.withSampleData(now)
     val weekAgo = now - 7 * DAY_MILLIS
+    val latest = asthma.observeLatestAssessment().first()
     DashboardUiState(
         isLoading = false,
         today = now,
         userName = "Raka",
         latestAssessment = when {
-            gina -> GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 2, pefPercent = null, pm25 = null))
-            withAssessment -> asthma.observeLatestAssessment().first()
-            else -> null
+            !withAssessment -> null
+            stale -> latest?.copy(assessedAt = now - 2 * DAY_MILLIS)
+            else -> latest
         },
         airQuality = FakeAirQualityRepository(now).observeLatest().first(),
         placeName = "Sleman",
@@ -447,40 +410,47 @@ private fun previewState(withAssessment: Boolean, gina: Boolean = false): Dashbo
     )
 }
 
+@Composable
+private fun DashboardPreviewContent(uiState: DashboardUiState, showCalculationDetails: Boolean = false) {
+    UdarasaTheme {
+        CompositionLocalProvider(LocalShowCalculationDetails provides showCalculationDetails) {
+            DashboardContent(
+                uiState = uiState,
+                onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {},
+                onMedicationClick = {}, onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
+            )
+        }
+    }
+}
+
 @Preview(name = "Font 1.3", fontScale = 1.3f, showBackground = true)
 @Preview(name = "Tablet", device = Devices.TABLET, showBackground = true)
 @PreviewLightDark
 @Composable
 private fun DashboardContentPreview() {
-    UdarasaTheme {
-        DashboardContent(
-            uiState = previewState(withAssessment = true),
-            onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
-            onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
-        )
-    }
+    DashboardPreviewContent(previewState(withAssessment = true))
+}
+
+@PreviewLightDark
+@Composable
+private fun DashboardContentDetailPreview() {
+    DashboardPreviewContent(previewState(withAssessment = true), showCalculationDetails = true)
+}
+
+@PreviewLightDark
+@Composable
+private fun DashboardContentStalePreview() {
+    DashboardPreviewContent(previewState(withAssessment = true, stale = true))
+}
+
+@PreviewLightDark
+@Composable
+private fun DashboardContentStaleDetailPreview() {
+    DashboardPreviewContent(previewState(withAssessment = true, stale = true), showCalculationDetails = true)
 }
 
 @PreviewLightDark
 @Composable
 private fun DashboardContentEmptyPreview() {
-    UdarasaTheme {
-        DashboardContent(
-            uiState = previewState(withAssessment = false).copy(relieverUsesLast7Days = 0),
-            onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
-            onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun DashboardContentGinaPreview() {
-    UdarasaTheme {
-        DashboardContent(
-            uiState = previewState(withAssessment = true, gina = true),
-            onRefresh = {}, onAirQualityMessageShown = {}, onSymptomCheckClick = {}, onPeakFlowClick = {}, onMedicationClick = {},
-            onAirQualityClick = {}, onNotificationsClick = {}, onAssessmentClick = {},
-        )
-    }
+    DashboardPreviewContent(previewState(withAssessment = false).copy(relieverUsesLast7Days = 0))
 }

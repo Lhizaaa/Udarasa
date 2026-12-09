@@ -1,8 +1,11 @@
 package com.udarasa.app.ui.simple
 
+import androidx.annotation.StringRes
 import com.udarasa.app.R
 import com.udarasa.app.domain.evaluator.PM25_ALERT_THRESHOLD
 import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.domain.model.AsthmaControlLevel
+import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.domain.model.RiskLevel
 
 /** Batas langkah di layar utama ("satu layar, satu pesan utama"). */
@@ -32,3 +35,47 @@ fun simpleSteps(riskLevel: RiskLevel, actionZone: ActionZone?, pm25: Double?): L
  */
 @Suppress("UNUSED_PARAMETER")
 fun showEmergencyBanner(actionZone: ActionZone?, riskLevel: RiskLevel): Boolean = actionZone == ActionZone.MERAH
+
+/** Nada warna titik di "Kenapa hasilnya begini?": hijau / kuning / merah, atau netral bila data belum ada. */
+enum class SimpleTone { GOOD, CAUTION, ALERT, NEUTRAL }
+
+/** Satu baris alasan: label tebal ("Gejala:") + nilai kata ("belum sepenuhnya terkendali") + nada warna. */
+data class SimpleReason(@StringRes val labelRes: Int, @StringRes val valueRes: Int, val tone: SimpleTone)
+
+/**
+ * Tiga baris "Kenapa hasilnya begini?" (gejala, tiupan napas, polusi saat dicek) dari input penilaian, tanpa angka.
+ * Polusi memakai pita PM2.5 yang sama dengan saran aktivitas; "kurang sehat" tetap kuning (Figma S05a), merah hanya "tidak sehat".
+ */
+fun simpleReasons(controlLevel: AsthmaControlLevel, actionZone: ActionZone?, pm25: Double?): List<SimpleReason> {
+    val symptoms = SimpleReason(
+        labelRes = R.string.reason_symptoms,
+        valueRes = controlLevel.simpleLabelRes(),
+        tone = when (controlLevel) {
+            AsthmaControlLevel.TERKONTROL -> SimpleTone.GOOD
+            AsthmaControlLevel.TERKONTROL_SEBAGIAN -> SimpleTone.CAUTION
+            AsthmaControlLevel.TIDAK_TERKONTROL -> SimpleTone.ALERT
+        },
+    )
+    val peakFlow = SimpleReason(
+        labelRes = R.string.reason_pef,
+        valueRes = actionZone.simpleLabelRes(),
+        tone = when (actionZone) {
+            ActionZone.HIJAU -> SimpleTone.GOOD
+            ActionZone.KUNING -> SimpleTone.CAUTION
+            ActionZone.MERAH -> SimpleTone.ALERT
+            null -> SimpleTone.NEUTRAL
+        },
+    )
+    val band = pm25?.let(Pm25Band::fromPm25)
+    val pollution = SimpleReason(
+        labelRes = R.string.reason_pollution,
+        valueRes = band?.simpleLabelRes() ?: R.string.pollution_no_data,
+        tone = when (band) {
+            Pm25Band.BAIK -> SimpleTone.GOOD
+            Pm25Band.SEDANG, Pm25Band.BURUK -> SimpleTone.CAUTION
+            Pm25Band.SANGAT_BURUK -> SimpleTone.ALERT
+            null -> SimpleTone.NEUTRAL
+        },
+    )
+    return listOf(symptoms, peakFlow, pollution)
+}

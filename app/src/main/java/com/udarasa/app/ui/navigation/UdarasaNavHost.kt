@@ -66,7 +66,6 @@ fun UdarasaNavHost(
                 onNavigateToAirQuality = { navController.navigateToTopLevel(TopLevelDestination.AIR_QUALITY) },
                 onNavigateToSettings = { navController.navigateToTopLevel(TopLevelDestination.SETTINGS) },
                 onNavigateToResult = { id -> navController.navigate(Screen.RiskResult.createRoute(id)) },
-                onNavigateToAssistant = { prompt, id -> navController.navigateToAssistant(prompt = prompt, assessmentId = id) },
             )
         }
         composable(Screen.SymptomCheck.route) {
@@ -87,7 +86,7 @@ fun UdarasaNavHost(
             RiskResultScreen(
                 viewModel = viewModel(factory = AppViewModelProvider.Factory),
                 onNavigateBack = { navController.popBackStack() },
-                onAskMore = { id -> navController.navigateToAssistant(assessmentId = id) },
+                onAskAssistant = { prompt, id -> navController.navigateToAssistant(prompt = prompt, assessmentId = id) },
             )
         }
         composable(Screen.PeakFlow.route) {

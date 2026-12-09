@@ -66,3 +66,18 @@ fun AqiCategory.simpleLabelRes(): Int = when (this) {
     AqiCategory.SANGAT_TIDAK_SEHAT -> R.string.aqi_very_unhealthy
     AqiCategory.BERBAHAYA -> R.string.aqi_hazardous
 }
+
+/**
+ * Satu kalimat saran polusi (Beranda & Polusi): Baik → aman di luar, Sedang → bawa obat darurat,
+ * Kurang sehat ke atas → kurangi kegiatan di luar dan pakai masker (teks sama dengan langkah polusi Hasil Cek).
+ */
+@StringRes
+fun AqiCategory.simpleAdviceRes(): Int = when (this) {
+    AqiCategory.BAIK -> R.string.air_advice_good
+    AqiCategory.SEDANG -> R.string.air_advice_moderate
+    AqiCategory.TIDAK_SEHAT_SENSITIF,
+    AqiCategory.TIDAK_SEHAT,
+    AqiCategory.SANGAT_TIDAK_SEHAT,
+    AqiCategory.BERBAHAYA,
+    -> R.string.step_pollution
+}

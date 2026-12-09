@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import com.udarasa.app.R
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.ui.LocalShowCalculationDetails
+import com.udarasa.app.ui.simple.simpleAdviceRes
 import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDecimalLabel
@@ -74,10 +78,10 @@ fun linkedStringResource(@StringRes id: Int, vararg formatArgs: Any): AnnotatedS
 internal fun Double.toPm25Label(): String = if (this >= 10) roundToInt().toString() else toDecimalLabel()
 
 /**
- * Ringkasan kualitas udara: PM2.5 saat ini (per jam), AQI PM2.5 rata-rata 24 jam (titik warna + kategori), lokasi,
- * dan atribusi sumber. Keduanya diberi label eksplisit karena basis waktunya berbeda dan nilainya bisa tampak bertentangan.
- * Pill AQI disembunyikan bila `usAqiPm25` belum ada (cache lama) agar label "PM2.5" tidak menampilkan AQI gabungan.
- * `airQuality` null → ajakan mengizinkan lokasi.
+ * Kartu polusi ringkas (Beranda & Polusi, docs/SIMPLE_UX.md): kategori kata dari sub-indeks US AQI PM2.5 + satu kalimat
+ * saran dengan titik warna, lokasi, dan footer "Perkiraan · Open-Meteo · diperbarui HH.mm" (tautan wajib CC BY 4.0).
+ * Angka PM2.5 µg/m³ (per jam) dan AQI PM2.5 (rata-rata 24 jam) hanya tampil saat Detail perhitungan menyala.
+ * Kategori "–" bila `usAqiPm25` belum ada (cache lama); `airQuality` null → ajakan mengizinkan lokasi.
  */
 @Composable
 fun AirQualityCard(
@@ -86,6 +90,7 @@ fun AirQualityCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
+    val showDetails = LocalShowCalculationDetails.current
     val content: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,42 +124,16 @@ fun AirQualityCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = airQuality.pm25?.toPm25Label() ?: stringResource(R.string.value_unavailable),
-                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp, lineHeight = 44.sp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.air_quality_unit_pm25),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
+                val category = airQuality.usAqiPm25?.let(AqiCategory::fromUsAqi)
+                Text(
+                    text = category?.let { stringResource(it.simpleLabelRes()) } ?: stringResource(R.string.value_unavailable),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                category?.let {
+                    Spacer(Modifier.size(10.dp))
+                    DotPill(dotColor = it.color(), text = stringResource(it.simpleAdviceRes()))
                 }
-                airQuality.usAqiPm25?.let { aqi ->
-                    val category = AqiCategory.fromUsAqi(aqi)
-                    Spacer(Modifier.size(12.dp))
-                    Text(
-                        text = stringResource(R.string.air_quality_aqi_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.size(4.dp))
-                    Row(
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(8.dp).background(category.color(), CircleShape))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.air_quality_aqi, aqi, stringResource(category.simpleLabelRes())),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
+                if (showDetails) NumericDetails(airQuality)
                 Spacer(Modifier.size(12.dp))
                 Text(
                     text = linkedStringResource(R.string.air_quality_footer, airQuality.observedAt.toTimeZoneLabel()),
@@ -167,9 +146,57 @@ fun AirQualityCard(
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     val elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, colors = colors, elevation = elevation) { content() }
+        Card(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), colors = colors, elevation = elevation) { content() }
     } else {
         Card(modifier = modifier, colors = colors, elevation = elevation) { content() }
+    }
+}
+
+/** Pill abu dengan titik warna kategori di depan teks (saran polusi, atau nilai AQI saat Detail perhitungan). */
+@Composable
+private fun DotPill(dotColor: Color, text: String) {
+    Row(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+        Spacer(Modifier.width(6.dp))
+        Text(text = text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Angka untuk Detail perhitungan: PM2.5 saat ini (µg/m³) dan AQI PM2.5 rata-rata 24 jam. */
+@Composable
+private fun NumericDetails(airQuality: AirQuality) {
+    Spacer(Modifier.size(12.dp))
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = airQuality.pm25?.toPm25Label() ?: stringResource(R.string.value_unavailable),
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp, lineHeight = 44.sp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.air_quality_unit_pm25),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+    }
+    airQuality.usAqiPm25?.let { aqi ->
+        val category = AqiCategory.fromUsAqi(aqi)
+        Spacer(Modifier.size(8.dp))
+        Text(
+            text = stringResource(R.string.air_quality_aqi_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.size(4.dp))
+        DotPill(
+            dotColor = category.color(),
+            text = stringResource(R.string.air_quality_aqi, aqi, stringResource(category.simpleLabelRes())),
+        )
     }
 }
 
@@ -187,6 +214,9 @@ private fun AirQualityCardPreview() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AirQualityCard(airQuality = sample, placeName = "Sleman")
+            CompositionLocalProvider(LocalShowCalculationDetails provides true) {
+                AirQualityCard(airQuality = sample, placeName = "Sleman")
+            }
             AirQualityCard(airQuality = null, placeName = null)
         }
     }
