@@ -80,8 +80,9 @@ import com.udarasa.app.ui.components.ChatBubble
 import com.udarasa.app.ui.components.TypingIndicator
 import com.udarasa.app.ui.components.color
 import com.udarasa.app.ui.components.containerColor
-import com.udarasa.app.ui.components.labelRes
 import com.udarasa.app.ui.components.onContainerColor
+import com.udarasa.app.ui.simple.simpleLabelRes
+import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -293,13 +294,13 @@ private fun InfoBanner(
     }
 }
 
-/** Baris konteks (Figma "11 Tanya Udarasa"): titik warna level + "Konteks: Risiko … · Zona … · PM2.5 …". */
+/** Baris konteks (Figma "11 Asisten"): titik warna level + "Hasil cek terakhir: {status} · {tiupan napas} · PM2.5 …". */
 @Composable
 private fun ContextPill(assessment: RiskAssessment, modifier: Modifier = Modifier) {
     val level = assessment.riskLevel
     val parts = buildList {
-        add(stringResource(R.string.assistant_context_risk, stringResource(level.labelRes())))
-        assessment.actionZone?.let { add(stringResource(it.labelRes())) }
+        add(stringResource(R.string.assistant_context_risk, stringResource(level.statusLabelRes())))
+        assessment.actionZone?.let { add(stringResource(it.simpleLabelRes())) }
         assessment.pm25?.let { add(stringResource(R.string.assistant_context_pm25, it.roundToInt())) }
     }
     Row(
@@ -352,8 +353,8 @@ private fun SuggestionChips(
     modifier: Modifier = Modifier,
 ) {
     val suggestions = listOf(
-        stringResource(R.string.assistant_suggestion_why_risk, stringResource(level.labelRes()).lowercase(IndonesianLocale)),
-        stringResource(R.string.assistant_suggestion_yellow_zone),
+        stringResource(R.string.assistant_suggestion_why_risk, stringResource(level.statusLabelRes()).lowercase(IndonesianLocale)),
+        stringResource(R.string.assistant_suggestion_medication),
         stringResource(R.string.assistant_suggestion_emergency),
     )
     FlowRow(
@@ -422,16 +423,16 @@ private val previewAssessment: RiskAssessment =
     FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).evaluate(RiskInput(1, 75.0, 45.0))
 
 private val previewMessages = listOf(
-    ChatMessage(1, ChatRole.USER, "Kenapa risiko saya menengah hari ini?", 0L, null),
+    ChatMessage(1, ChatRole.USER, "Kenapa hasil saya hati-hati hari ini?", 0L, null),
     ChatMessage(
         2,
         ChatRole.ASSISTANT,
-        "Risikomu **menengah** karena kontrol gejala sebagian, PEF 75% (zona kuning), dan PM2.5 45 µg/m³. " +
-            "Ikuti langkah zona kuning di rencana aksimu. Ini bukan pengganti dokter.",
+        "Kondisi Anda hari ini perlu **hati-hati**. Gejala belum sepenuhnya terkendali dan polusi sedang. " +
+            "Pakai obat pencegah, bawa obat darurat, dan kurangi kegiatan di luar.",
         0L,
         null,
     ),
-    ChatMessage(3, ChatRole.USER, "Sesak berat, pelega tidak membantu", 0L, null),
+    ChatMessage(3, ChatRole.USER, "Sesak berat, obat semprot tidak membantu", 0L, null),
     ChatMessage(4, ChatRole.ASSISTANT, AssistantPrompts.EMERGENCY_REPLY, 0L, null, isSafetyNotice = true),
     ChatMessage(5, ChatRole.USER, "Tips saat polusi tinggi?", 0L, null),
 )
@@ -475,7 +476,7 @@ private fun AssistantContentOfflineDemoPreview() {
     AssistantPreviewContent(
         AssistantUiState(
             messages = previewMessages.take(2),
-            input = "Apa arti zona kuning?",
+            input = "Apa beda obat pencegah dan obat darurat?",
             isDemoMode = true,
             isOffline = true,
         ),

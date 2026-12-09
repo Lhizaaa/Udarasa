@@ -47,6 +47,7 @@ import com.udarasa.app.R
 import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.GinaQuestion
 import com.udarasa.app.ui.components.QuestionCard
+import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 
 @StringRes
@@ -55,13 +56,6 @@ fun GinaQuestion.shortTextRes(): Int = when (this) {
     GinaQuestion.NIGHT_WAKING -> R.string.gina_night_waking
     GinaQuestion.RELIEVER_NEED -> R.string.gina_reliever_need
     GinaQuestion.ACTIVITY_LIMITATION -> R.string.gina_activity_limitation
-}
-
-@StringRes
-fun AsthmaControlLevel.labelRes(): Int = when (this) {
-    AsthmaControlLevel.TERKONTROL -> R.string.control_controlled
-    AsthmaControlLevel.TERKONTROL_SEBAGIAN -> R.string.control_partly
-    AsthmaControlLevel.TIDAK_TERKONTROL -> R.string.control_uncontrolled
 }
 
 @Composable
@@ -189,7 +183,7 @@ private fun ScorePreview(score: Int, controlLevel: AsthmaControlLevel, modifier:
         )
         Spacer(Modifier.size(8.dp))
         Text(
-            text = stringResource(R.string.symptom_score_preview, score, stringResource(controlLevel.labelRes())),
+            text = stringResource(R.string.symptom_score_preview, score, stringResource(controlLevel.simpleLabelRes())),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -31,6 +31,7 @@ import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.model.RiskLevel
+import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toShortDayDateLabel
 import com.udarasa.app.util.toTimeLabel
@@ -81,7 +82,7 @@ fun HistoryItemCard(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = stringResource(R.string.risk_label, stringResource(level.labelRes())),
+                    text = stringResource(level.statusLabelRes()),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(

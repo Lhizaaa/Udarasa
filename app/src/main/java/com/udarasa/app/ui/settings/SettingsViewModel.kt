@@ -44,7 +44,7 @@ private data class SettingsControls(
 
 /**
  * Profil & pengaturan: nama dan PEF terbaik (validasi sama dengan onboarding), jam pengingat,
- * notifikasi, tema, dan bagian Asisten AI (cabut persetujuan data, hapus riwayat chat).
+ * notifikasi, tema, Detail perhitungan, dan bagian Asisten AI (cabut izin, hapus riwayat chat).
  * Semua disimpan di DataStore sehingga tema langsung berlaku lewat MainActivity.
  */
 class SettingsViewModel(
@@ -141,6 +141,10 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         persist { userPreferencesRepository.setThemeMode(mode) }
+    }
+
+    fun setShowCalculationDetails(enabled: Boolean) {
+        persist { userPreferencesRepository.setShowCalculationDetails(enabled) }
     }
 
     fun revokeAiConsent() {

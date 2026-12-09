@@ -1,6 +1,5 @@
 package com.udarasa.app.ui.components
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -42,17 +41,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
 import com.udarasa.app.domain.model.RiskLevel
+import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDecimalLabel
 import kotlin.math.cos
 import kotlin.math.sin
-
-@StringRes
-fun RiskLevel.labelRes(): Int = when (this) {
-    RiskLevel.RENDAH -> R.string.risk_level_low
-    RiskLevel.MENENGAH -> R.string.risk_level_medium
-    RiskLevel.TINGGI -> R.string.risk_level_high
-}
 
 /** Warna utama level risiko (zona hijau/kuning/merah). */
 @Composable
@@ -112,11 +105,11 @@ fun RiskGauge(
         1f
     }
 
-    val levelText = stringResource(R.string.risk_label, stringResource(level.labelRes())).uppercase()
+    val levelText = stringResource(level.statusLabelRes()).uppercase()
     val description = if (score != null) {
-        stringResource(R.string.gauge_content_description, score.toDecimalLabel(), stringResource(level.labelRes()))
+        stringResource(R.string.gauge_content_description, score.toDecimalLabel(), stringResource(level.statusLabelRes()))
     } else {
-        stringResource(R.string.gauge_content_description_no_score, stringResource(level.labelRes()))
+        stringResource(R.string.gauge_content_description_no_score, stringResource(level.statusLabelRes()))
     }
 
     val trackColor = MaterialTheme.colorScheme.surfaceContainer

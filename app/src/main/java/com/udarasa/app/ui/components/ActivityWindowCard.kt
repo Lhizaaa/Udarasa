@@ -272,9 +272,9 @@ private fun statusText(advice: ActivityAdvice, zoneId: ZoneId): String {
     return when {
         advice.status == ActivityAdviceStatus.POSTPONE_HEALTH -> stringResource(R.string.activity_status_postpone)
         time == null -> stringResource(R.string.activity_status_no_data)
-        advice.status == ActivityAdviceStatus.RECOMMENDED -> stringResource(R.string.activity_status_recommended, time)
-        advice.status == ActivityAdviceStatus.CAUTION -> stringResource(R.string.activity_status_caution, time)
-        advice.status == ActivityAdviceStatus.STAY_INDOOR -> stringResource(R.string.activity_status_stay_indoor, time)
+        advice.status == ActivityAdviceStatus.RECOMMENDED -> stringResource(R.string.activity_status_recommended)
+        advice.status == ActivityAdviceStatus.CAUTION -> stringResource(R.string.activity_status_caution)
+        advice.status == ActivityAdviceStatus.STAY_INDOOR -> stringResource(R.string.activity_status_stay_indoor)
         else -> stringResource(R.string.activity_status_no_data)
     }
 }

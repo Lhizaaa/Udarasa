@@ -14,7 +14,7 @@ import com.udarasa.app.R
 import com.udarasa.app.ui.theme.UdarasaTheme
 
 /**
- * Dialog persetujuan data asisten AI, dipakai bersama layar Tanya dan Hasil Risiko. Menjelaskan data apa yang dikirim
+ * Dialog persetujuan data asisten AI, dipakai bersama layar Asisten dan Hasil Cek. Menjelaskan data apa yang dikirim
  * (tanpa nama/lokasi) sebelum `aiConsentGiven` disimpan; "Tidak sekarang" berarti tidak ada data yang dikirim.
  */
 @Composable

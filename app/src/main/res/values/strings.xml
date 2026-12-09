@@ -15,58 +15,73 @@
 
     <!-- Navigasi -->
     <string name="nav_dashboard">Beranda</string>
-    <string name="nav_air_quality">Udara</string>
-    <string name="nav_assistant">Tanya</string>
+    <string name="nav_air_quality">Polusi</string>
+    <string name="nav_assistant">Asisten</string>
     <string name="nav_history">Riwayat</string>
     <string name="nav_settings">Profil</string>
 
-    <!-- Level risiko, zona, AQI -->
-    <string name="risk_level_low">Rendah</string>
-    <string name="risk_level_medium">Menengah</string>
-    <string name="risk_level_high">Tinggi</string>
-    <string name="risk_label">Risiko %1$s</string>
+    <!-- Status, gejala, tiupan napas, polusi (SimpleLabels) -->
+    <string name="risk_level_low">Aman</string>
+    <string name="risk_level_medium">Hati-hati</string>
+    <string name="risk_level_high">Waspada</string>
+    <string name="status_sentence_low">Asma Anda terkendali hari ini.</string>
+    <string name="status_sentence_medium">Asma Anda perlu diperhatikan hari ini.</string>
+    <string name="status_sentence_high">Asma Anda butuh perhatian lebih hari ini.</string>
     <string name="gauge_min">0</string>
     <string name="gauge_max">100</string>
-    <string name="gauge_content_description">Skor risiko %1$s dari 100, risiko %2$s</string>
-    <string name="gauge_content_description_no_score">Risiko %1$s berdasarkan kontrol gejala</string>
-    <string name="gauge_record_pef_for_full_score">Catat PEF untuk skor lengkap</string>
-    <string name="zone_green">Zona Hijau</string>
-    <string name="zone_yellow">Zona Kuning</string>
-    <string name="zone_red">Zona Merah</string>
+    <string name="gauge_content_description">Skor %1$s dari 100, status %2$s</string>
+    <string name="gauge_content_description_no_score">Status %1$s, dari jawaban gejala</string>
+    <string name="gauge_record_pef_for_full_score">Ukur tiupan napas agar hasil lebih lengkap</string>
+    <string name="zone_green">Baik</string>
+    <string name="zone_yellow">Menurun</string>
+    <string name="zone_red">Sangat menurun</string>
+    <string name="pef_not_measured">Belum diukur</string>
     <string name="aqi_good">Baik</string>
     <string name="aqi_moderate">Sedang</string>
-    <string name="aqi_unhealthy_sensitive">Tidak sehat (sensitif)</string>
+    <string name="aqi_unhealthy_sensitive">Kurang sehat</string>
     <string name="aqi_unhealthy">Tidak sehat</string>
     <string name="aqi_very_unhealthy">Sangat tidak sehat</string>
     <string name="aqi_hazardous">Berbahaya</string>
 
+    <!-- Langkah sederhana (SimpleAdviceMapper) -->
+    <string name="step_low_1">Tetap pakai obat pencegah sesuai anjuran dokter.</string>
+    <string name="step_low_2">Bawa obat darurat saat bepergian.</string>
+    <string name="step_medium_1">Pakai obat pencegah setiap hari.</string>
+    <string name="step_medium_2">Selalu bawa obat darurat.</string>
+    <string name="step_medium_3">Ukur tiupan napas lebih sering.</string>
+    <string name="step_high_1">Ikuti rencana aksi dari dokter Anda.</string>
+    <string name="step_high_2">Siapkan obat darurat.</string>
+    <string name="step_high_3">Hubungi dokter bila tidak membaik.</string>
+    <string name="step_pollution">Kurangi kegiatan di luar dan pakai masker.</string>
+    <string name="emergency_banner">Sesak berat? Pakai obat darurat dan segera ke IGD atau hubungi 119.</string>
+
     <!-- AirQualityCard -->
-    <string name="air_quality_title">Kualitas Udara</string>
+    <string name="air_quality_title">Polusi hari ini</string>
     <string name="air_quality_unit_pm25">µg/m³ PM2.5 saat ini</string>
     <string name="air_quality_aqi_label">AQI PM2.5 (rata-rata 24 jam)</string>
     <string name="air_quality_aqi">%1$d · %2$s</string>
-    <string name="air_quality_footer">Prakiraan · CAMS via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo&lt;/a&gt; · %1$s</string>
-    <string name="air_quality_empty">Belum ada data kualitas udara. Izinkan lokasi lalu muat ulang.</string>
-    <string name="air_quality_place_fallback">Lokasimu</string>
-    <string name="air_quality_error">Gagal memperbarui data udara. Menampilkan data terakhir.</string>
+    <string name="air_quality_footer">Perkiraan · &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo&lt;/a&gt; · diperbarui %1$s</string>
+    <string name="air_quality_empty">Belum ada data polusi. Izinkan lokasi, lalu muat ulang.</string>
+    <string name="air_quality_place_fallback">Lokasi Anda</string>
+    <string name="air_quality_error">Gagal memperbarui data polusi. Menampilkan data terakhir.</string>
     <string name="air_quality_no_location">Lokasi belum tersedia. Pastikan Lokasi di perangkat aktif, lalu coba lagi.</string>
-    <string name="air_quality_no_location_permission">Izin lokasi belum diberikan. Izinkan akses lokasi untuk data udara.</string>
+    <string name="air_quality_no_location_permission">Izin lokasi belum diberikan. Izinkan akses lokasi untuk data polusi.</string>
     <string name="unit_pm25">µg/m³</string>
 
     <!-- Onboarding -->
     <string name="onboarding_intro1_title">Napas lega, setiap hari</string>
-    <string name="onboarding_intro1_body">Udarasa memantau kontrol asmamu dan kualitas udara di sekitarmu, lalu memberi tahu kapan perlu lebih waspada.</string>
-    <string name="onboarding_intro2_title">Kenali risikomu lebih awal</string>
-    <string name="onboarding_intro2_body">Jawab 4 pertanyaan kontrol GINA dan catat PEF. Udarasa menggabungkannya dengan PM2.5 untuk menilai risiko kambuh.</string>
+    <string name="onboarding_intro1_body">Udarasa memantau gejala asma Anda dan polusi di sekitar Anda. Anda diberi tahu saat perlu waspada.</string>
+    <string name="onboarding_intro2_title">Kenali risiko kambuh lebih awal</string>
+    <string name="onboarding_intro2_body">Jawab 4 pertanyaan singkat dan ukur tiupan napas. Udarasa menggabungkannya dengan kondisi polusi untuk melihat risiko kambuh.</string>
     <string name="onboarding_step">Langkah 3 dari 3</string>
     <string name="onboarding_profile_title">Kenalan dulu, yuk</string>
-    <string name="onboarding_profile_body">Data ini dipakai untuk menghitung zona aksi dari nilai PEF-mu.</string>
+    <string name="onboarding_profile_body">Angka ini dipakai untuk menilai tiupan napas Anda.</string>
     <string name="onboarding_name_label">Nama panggilan</string>
-    <string name="onboarding_pef_label">PEF terbaik (L/menit)</string>
-    <string name="onboarding_pef_hint">Lihat catatan dokter atau ukur saat kondisimu sedang paling baik.</string>
+    <string name="onboarding_pef_label">Tiupan napas terbaik (L/menit)</string>
+    <string name="onboarding_pef_hint">Angka tiupan tertinggi saat asma Anda terasa baik. Biasanya dari dokter.</string>
     <string name="onboarding_permissions_title">Izin yang dibutuhkan</string>
     <string name="onboarding_permission_location_title">Lokasi perkiraan</string>
-    <string name="onboarding_permission_location_body">Untuk data kualitas udara di kotamu. Tidak melacak lokasi tepat.</string>
+    <string name="onboarding_permission_location_body">Untuk data polusi di kota Anda. Tidak melacak lokasi tepat.</string>
     <string name="onboarding_permission_notification_title">Notifikasi</string>
     <string name="onboarding_permission_notification_body">Pengingat obat &amp; peringatan polusi.</string>
     <string name="onboarding_permission_granted">Izin diberikan</string>
@@ -74,45 +89,45 @@
     <string name="onboarding_save">Simpan &amp; Mulai</string>
     <string name="onboarding_page_indicator">Halaman %1$d dari %2$d</string>
     <string name="error_name_required">Nama panggilan wajib diisi.</string>
-    <string name="error_pef_invalid">Masukkan PEF antara 50 dan 900 L/menit.</string>
+    <string name="error_pef_invalid">Masukkan angka tiupan antara 50 dan 900 L/menit.</string>
     <string name="error_save_failed">Gagal menyimpan. Coba lagi.</string>
 
     <!-- Dashboard -->
     <string name="dashboard_greeting">Halo, %1$s</string>
     <string name="dashboard_greeting_anonymous">Halo!</string>
     <string name="dashboard_notifications">Pengaturan notifikasi</string>
-    <string name="dashboard_see_reason">Lihat alasan &amp; rekomendasi</string>
+    <string name="dashboard_see_reason">Lihat hasil cek</string>
     <string name="dashboard_ask_why">Tanya kenapa?</string>
-    <string name="dashboard_ask_why_prompt">Kenapa risiko saya %1$s hari ini?</string>
-    <string name="dashboard_no_assessment_title">Belum ada penilaian</string>
-    <string name="dashboard_no_assessment_body">Mulai dengan cek kontrol asma untuk melihat risikomu hari ini.</string>
+    <string name="dashboard_ask_why_prompt">Kenapa hasil saya %1$s hari ini?</string>
+    <string name="dashboard_no_assessment_title">Bagaimana napas Anda hari ini?</string>
+    <string name="dashboard_no_assessment_body">Jawab 4 pertanyaan singkat untuk melihat kondisi Anda.</string>
     <string name="dashboard_action_symptom">Cek Gejala</string>
-    <string name="dashboard_action_pef">Catat PEF</string>
+    <string name="dashboard_action_pef">Ukur Napas</string>
     <string name="dashboard_action_medication">Catat Obat</string>
-    <string name="dashboard_reliever_warning">Obat pelega dipakai %1$d× minggu ini. Pertimbangkan konsultasi ke dokter.</string>
-    <string name="dashboard_activity_label">Aktivitas luar terbaik</string>
+    <string name="dashboard_reliever_warning">Obat darurat dipakai %1$d× minggu ini. Sebaiknya periksa ke dokter.</string>
+    <string name="dashboard_activity_label">Waktu aman keluar</string>
     <string name="dashboard_activity_postpone">Tunda olahraga hari ini</string>
 
     <!-- Cek gejala -->
-    <string name="symptom_title">Cek Kontrol Asma</string>
-    <string name="symptom_intro">Jawab berdasarkan kondisimu dalam 4 minggu terakhir.</string>
+    <string name="symptom_title">Cek Gejala</string>
+    <string name="symptom_intro">Ingat-ingat 4 minggu terakhir.</string>
     <string name="symptom_question_supporting">Dalam 4 minggu terakhir</string>
-    <string name="gina_daytime_symptoms">Gejala asma di siang hari lebih dari 2× per minggu?</string>
-    <string name="gina_night_waking">Pernah terbangun malam hari karena asma?</string>
-    <string name="gina_reliever_need">Butuh obat pelega lebih dari 2× per minggu?</string>
-    <string name="gina_activity_limitation">Ada aktivitas yang terbatas karena asma?</string>
+    <string name="gina_daytime_symptoms">Sesak, batuk, atau mengi di siang hari lebih dari 2× seminggu?</string>
+    <string name="gina_night_waking">Pernah terbangun malam karena asma?</string>
+    <string name="gina_reliever_need">Perlu obat darurat lebih dari 2× seminggu?</string>
+    <string name="gina_activity_limitation">Ada kegiatan yang terganggu karena asma?</string>
     <string name="symptom_score_preview">Skor sementara %1$d dari 4 · %2$s</string>
-    <string name="symptom_submit">Hitung Risiko</string>
-    <string name="control_controlled">Terkontrol</string>
-    <string name="control_partly">Terkontrol sebagian</string>
-    <string name="control_uncontrolled">Tidak terkontrol</string>
+    <string name="symptom_submit">Lihat hasil</string>
+    <string name="control_controlled">Terkendali</string>
+    <string name="control_partly">Belum sepenuhnya terkendali</string>
+    <string name="control_uncontrolled">Belum terkendali</string>
 
-    <!-- Hasil risiko -->
-    <string name="result_title">Hasil Penilaian</string>
+    <!-- Hasil cek -->
+    <string name="result_title">Hasil Cek</string>
     <string name="result_control_value">%1$d/4</string>
-    <string name="result_control_label">Kontrol GINA</string>
+    <string name="result_control_label">Skor gejala</string>
     <string name="result_pef_value">%1$s%%</string>
-    <string name="result_pef_label">PEF terbaik</string>
+    <string name="result_pef_label">dari tiupan terbaik</string>
     <string name="result_pm25_label">PM2.5 µg/m³</string>
     <string name="result_ai_title">Penjelasan sederhana</string>
     <string name="result_ai_badge">AI</string>
@@ -122,75 +137,75 @@
     <string name="result_ai_ask_more">Tanya lebih lanjut</string>
     <string name="result_ai_needs_internet">Butuh internet</string>
     <string name="result_ai_error">Penjelasan belum bisa dibuat. Periksa koneksi lalu coba lagi.</string>
-    <string name="result_rules_title_fuzzy">Detail teknis (aturan fuzzy)</string>
-    <string name="result_rules_title_gina">Detail teknis (GINA)</string>
+    <string name="result_rules_title_fuzzy">Kenapa hasilnya begini?</string>
+    <string name="result_rules_title_gina">Kenapa hasilnya begini?</string>
     <string name="result_rules_expanded">Terbuka, ketuk untuk menyembunyikan</string>
     <string name="result_rules_collapsed">Tertutup, ketuk untuk menampilkan</string>
     <string name="result_rule_alpha">α %1$s</string>
     <string name="result_rule_text">%1$s %2$s → %3$s</string>
-    <string name="result_recommendation_title">Rekomendasi</string>
-    <string name="result_disclaimer">Edukatif, bukan pengganti pemeriksaan dokter.</string>
-    <string name="result_not_found">Penilaian tidak ditemukan.</string>
+    <string name="result_recommendation_title">Yang perlu Anda lakukan</string>
+    <string name="result_disclaimer">Edukasi, bukan pengganti dokter.</string>
+    <string name="result_not_found">Hasil cek tidak ditemukan.</string>
 
-    <!-- Catat PEF -->
-    <string name="peak_flow_title">Catat Arus Puncak</string>
-    <string name="peak_flow_input_label">Nilai PEF saat ini</string>
+    <!-- Ukur tiupan napas -->
+    <string name="peak_flow_title">Ukur Tiupan Napas</string>
+    <string name="peak_flow_input_label">Angka tiupan napas</string>
     <string name="peak_flow_unit">L/menit</string>
     <string name="peak_flow_input_placeholder">0</string>
     <string name="peak_flow_percent_of_best">%1$s%% dari terbaik (%2$d)</string>
-    <string name="peak_flow_percent_placeholder">Masukkan nilai untuk melihat zona</string>
-    <string name="peak_flow_zone_scale_title">Posisi di zona rencana aksi</string>
-    <string name="peak_flow_zone_scale_red">Merah &lt; 50%</string>
-    <string name="peak_flow_zone_scale_yellow">Kuning 50–79%</string>
-    <string name="peak_flow_zone_scale_green">Hijau ≥ 80%</string>
+    <string name="peak_flow_percent_placeholder">Masukkan angka untuk melihat hasilnya</string>
+    <string name="peak_flow_zone_scale_title">Posisi tiupan napas Anda</string>
+    <string name="peak_flow_zone_scale_red">Sangat menurun &lt; 50%</string>
+    <string name="peak_flow_zone_scale_yellow">Menurun 50–79%</string>
+    <string name="peak_flow_zone_scale_green">Baik ≥ 80%</string>
     <string name="peak_flow_history_title">7 hari terakhir</string>
-    <string name="peak_flow_history_empty">Belum ada catatan PEF minggu ini.</string>
+    <string name="peak_flow_history_empty">Belum ada catatan tiupan napas minggu ini.</string>
     <string name="peak_flow_bar_description">%1$s: %2$s%% dari terbaik</string>
     <string name="peak_flow_bar_description_empty">%1$s: tidak ada catatan</string>
-    <string name="peak_flow_saved">PEF tersimpan.</string>
-    <string name="peak_flow_saved_action">Cek risiko</string>
-    <string name="peak_flow_no_best_title">PEF terbaik belum diatur</string>
-    <string name="peak_flow_no_best_body">Atur PEF terbaik di Profil agar zona aksi dapat dihitung.</string>
+    <string name="peak_flow_saved">Tiupan napas tersimpan.</string>
+    <string name="peak_flow_saved_action">Cek kondisi</string>
+    <string name="peak_flow_no_best_title">Angka tiupan terbaik belum diisi</string>
+    <string name="peak_flow_no_best_body">Isi angka tiupan terbaik di Profil agar hasilnya bisa dinilai.</string>
     <string name="peak_flow_open_profile">Buka Profil</string>
 
-    <!-- Kualitas udara -->
-    <string name="air_quality_refresh">Perbarui data udara</string>
+    <!-- Polusi -->
+    <string name="air_quality_refresh">Perbarui data polusi</string>
     <string name="air_quality_updated">%1$s · diperbarui %2$s</string>
     <string name="air_quality_who_guideline">Pedoman WHO 2021: PM2.5 rata-rata 24 jam ≤ 15 µg/m³</string>
-    <string name="air_quality_forecast_title">Prakiraan 5 hari (maks. PM2.5)</string>
-    <string name="air_quality_forecast_empty">Prakiraan belum tersedia.</string>
+    <string name="air_quality_forecast_title">Perkiraan 5 hari</string>
+    <string name="air_quality_forecast_empty">Perkiraan belum tersedia.</string>
     <string name="air_quality_attribution">Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo.com&lt;/a&gt;, lisensi &lt;a href=\"https://creativecommons.org/licenses/by/4.0/\"&gt;CC BY 4.0&lt;/a&gt;.&lt;br&gt;Data diolah oleh Udarasa (maksimum harian &amp;amp; kategori AQI).</string>
-    <string name="air_quality_model_note">Model CAMS global ±45 km, diperbarui tiap 12 jam. Nilai adalah prakiraan model, bukan sensor lokal.</string>
+    <string name="air_quality_model_note">Model CAMS global ±45 km, diperbarui tiap 12 jam. Nilai adalah perkiraan model, bukan sensor lokal.</string>
     <string name="air_quality_permission_title">Izinkan lokasi perkiraan</string>
-    <string name="air_quality_permission_body">Udarasa butuh lokasi perkiraan untuk menampilkan kualitas udara di kotamu.</string>
+    <string name="air_quality_permission_body">Udarasa butuh lokasi perkiraan untuk menampilkan polusi di kota Anda.</string>
     <string name="air_quality_permission_action">Izinkan</string>
-    <string name="air_quality_permission_denied_body">Izin lokasi ditolak. Aktifkan lewat Pengaturan → Izin → Lokasi agar data udara di kotamu dapat dimuat.</string>
+    <string name="air_quality_permission_denied_body">Izin lokasi ditolak. Aktifkan lewat Pengaturan → Izin → Lokasi agar data polusi di kota Anda dapat dimuat.</string>
     <string name="air_quality_permission_settings">Buka Pengaturan</string>
-    <string name="air_quality_error_title">Data udara belum tersedia</string>
+    <string name="air_quality_error_title">Data polusi belum tersedia</string>
     <string name="forecast_average">rata² %1$s</string>
     <string name="forecast_chip_description">%1$s, maksimum %2$s, rata-rata %3$s µg/m³, %4$s</string>
 
-    <!-- Saran waktu aktivitas (ActivityWindowCard) -->
-    <string name="activity_title">Waktu terbaik aktivitas luar</string>
+    <!-- Waktu aman keluar rumah (ActivityWindowCard) -->
+    <string name="activity_title">Waktu aman keluar rumah</string>
     <string name="activity_subtitle_today">Prakiraan hari ini · jendela %1$d jam</string>
     <string name="activity_subtitle_tomorrow">Prakiraan besok · jendela %1$d jam</string>
     <string name="activity_range_tomorrow">Besok %1$s</string>
     <string name="activity_range_tomorrow_inline">besok %1$s</string>
-    <string name="activity_status_recommended">Udara paling bersih %1$s. Cocok untuk aktivitas luar — tetap bawa pelega.</string>
-    <string name="activity_status_caution">Waktu terbaik %1$s. Pilih aktivitas ringan, bawa pelega, berhenti bila gejala muncul.</string>
-    <string name="activity_status_stay_indoor">Udara kurang baik sepanjang hari. Utamakan aktivitas di dalam ruangan; bila harus keluar, pilih %1$s dan pakai masker.</string>
-    <string name="activity_status_postpone">Kondisi asma Anda sedang perlu perhatian. Tunda olahraga hari ini dan ikuti rencana aksi Anda.</string>
-    <string name="activity_status_no_data">Prakiraan belum tersedia. Perbarui data saat online.</string>
-    <string name="activity_pill_recommended">DISARANKAN</string>
-    <string name="activity_pill_caution">HATI-HATI</string>
-    <string name="activity_pill_stay_indoor">DI DALAM RUANGAN</string>
-    <string name="activity_pill_postpone">TUNDA OLAHRAGA</string>
+    <string name="activity_status_recommended">Udara paling bersih di jam ini. Tetap bawa obat darurat.</string>
+    <string name="activity_status_caution">Pilih kegiatan ringan dan bawa obat darurat.</string>
+    <string name="activity_status_stay_indoor">Udara kurang baik seharian. Bila harus keluar, pilih jam ini dan pakai masker.</string>
+    <string name="activity_status_postpone">Kondisi asma Anda perlu perhatian. Tunda olahraga hari ini.</string>
+    <string name="activity_status_no_data">Perkiraan belum tersedia. Perbarui saat ada internet.</string>
+    <string name="activity_pill_recommended">Aman</string>
+    <string name="activity_pill_caution">Hati-hati</string>
+    <string name="activity_pill_stay_indoor">Di dalam saja</string>
+    <string name="activity_pill_postpone">Tunda olahraga</string>
     <string name="activity_duration">%1$d jam</string>
     <string name="activity_avoid">Hindari %1$s · PM2.5 maks %2$d µg/m³</string>
-    <string name="activity_footer">Dihitung dari prakiraan PM2.5 (CAMS) · bukan AI · bukan pengganti saran dokter</string>
-    <string name="activity_legend_good">≤15 Baik</string>
-    <string name="activity_legend_moderate">≤37,5 Sedang</string>
-    <string name="activity_legend_poor">&gt;37,5 Buruk</string>
+    <string name="activity_footer">Perkiraan, bukan pengukuran langsung.</string>
+    <string name="activity_legend_good">Baik</string>
+    <string name="activity_legend_moderate">Sedang</string>
+    <string name="activity_legend_poor">Buruk</string>
     <string name="activity_strip_description">PM2.5 per jam pukul %1$s sampai %2$s. Waktu terbaik %3$s, PM2.5 maks %4$d µg/m³.</string>
     <string name="activity_strip_description_no_window">PM2.5 per jam pukul %1$s sampai %2$s. Belum ada jendela tanpa data kosong.</string>
 
@@ -203,21 +218,21 @@
     <string name="history_item_detail">%1$s · %2$s · %3$s</string>
     <string name="history_method_fuzzy">Fuzzy</string>
     <string name="history_method_gina">GINA</string>
-    <string name="history_empty">Belum ada penilaian. Mulai dari Cek Gejala di Beranda.</string>
-    <string name="history_empty_filtered">Tidak ada penilaian dengan risiko ini.</string>
-    <string name="history_delete_title">Hapus penilaian?</string>
-    <string name="history_delete_body">Penilaian %1$s akan dihapus permanen.</string>
-    <string name="history_deleted">Penilaian dihapus.</string>
+    <string name="history_empty">Belum ada hasil cek. Mulai dari Cek Gejala di Beranda.</string>
+    <string name="history_empty_filtered">Tidak ada hasil cek dengan status ini.</string>
+    <string name="history_delete_title">Hapus hasil cek?</string>
+    <string name="history_delete_body">Hasil cek %1$s akan dihapus permanen.</string>
+    <string name="history_deleted">Hasil cek dihapus.</string>
 
     <!-- Obat -->
     <string name="medication_title">Catat Obat</string>
-    <string name="medication_controller">Pengontrol</string>
-    <string name="medication_reliever">Pelega</string>
+    <string name="medication_controller">Obat pencegah</string>
+    <string name="medication_reliever">Obat darurat</string>
     <string name="medication_puffs">Jumlah semprot</string>
     <string name="medication_puffs_decrease">Kurangi semprot</string>
     <string name="medication_puffs_increase">Tambah semprot</string>
     <string name="medication_note_label">Catatan (opsional)</string>
-    <string name="medication_reliever_warning">Pelega %1$d× dalam 7 hari terakhir — di atas batas %2$d×/minggu (tanda asma belum terkontrol).</string>
+    <string name="medication_reliever_warning">Obat darurat dipakai %1$d× dalam 7 hari. Ini tanda asma belum terkendali.</string>
     <string name="medication_today">Hari ini</string>
     <string name="medication_empty">Belum ada catatan obat 7 hari terakhir.</string>
     <string name="medication_log_title">%1$s · %2$d semprot</string>
@@ -226,22 +241,22 @@
 
     <!-- Profil -->
     <string name="settings_title">Profil</string>
-    <string name="settings_pef_best">PEF terbaik %1$d L/menit</string>
-    <string name="settings_pef_best_unset">PEF terbaik belum diatur</string>
+    <string name="settings_pef_best">Angka tiupan terbaik %1$d L/menit</string>
+    <string name="settings_pef_best_unset">Angka tiupan terbaik belum diisi</string>
     <string name="settings_edit">Ubah</string>
     <string name="settings_edit_profile_title">Ubah profil</string>
-    <string name="settings_reminder_title">Pengingat obat pengontrol</string>
+    <string name="settings_reminder_title">Pengingat obat pencegah</string>
     <string name="settings_reminder_value">Setiap hari · %1$s</string>
     <string name="settings_reminder_dialog_title">Jam pengingat</string>
     <string name="settings_notifications_title">Notifikasi</string>
-    <string name="settings_notifications_body">Pengingat obat &amp; peringatan polusi (PM2.5 ≥ 37,5 µg/m³)</string>
+    <string name="settings_notifications_body">Pengingat obat &amp; kabar bila polusi tinggi</string>
     <string name="settings_theme_title">Tema</string>
     <string name="settings_theme_system">Ikuti sistem</string>
     <string name="settings_theme_light">Terang</string>
     <string name="settings_theme_dark">Gelap</string>
-    <string name="settings_about_title">Tentang &amp; disclaimer</string>
-    <string name="settings_about_body">Edukatif, bukan pengganti dokter</string>
-    <string name="settings_about_dialog_body">Udarasa membantu memantau kontrol asma (kuesioner GINA 2025), arus puncak ekspirasi, dan kualitas udara (PM2.5, pedoman WHO 2021), lalu menilai risiko kambuh dengan logika fuzzy Mamdani.\n\nHasil dan rekomendasi bersifat edukatif dan bukan pengganti pemeriksaan atau rencana aksi dari dokter. Bila sesak memburuk atau PEF di bawah 50%, gunakan pelega sesuai rencana aksi dan segera ke IGD.</string>
+    <string name="settings_about_title">Tentang Udarasa</string>
+    <string name="settings_about_body">Versi dan sumber data</string>
+    <string name="settings_about_dialog_body">Udarasa membantu memantau gejala asma, tiupan napas, dan polusi di sekitar Anda. Hasil cek bersifat edukasi, bukan pengganti dokter. Bila sesak berat, pakai obat darurat dan segera ke IGD atau hubungi 119.</string>
     <string name="settings_data_source_title">Sumber data</string>
     <string name="settings_data_source_body">Model fuzzy disusun dari GINA 2025 &amp; WHO AQG 2021.</string>
     <string name="settings_version">Udarasa v%1$s</string>
@@ -252,54 +267,54 @@
     <string name="settings_debug_test_started">Worker uji dijalankan. Notifikasi muncul dalam beberapa detik.</string>
 
     <string name="settings_ai_title">Asisten AI</string>
-    <string name="settings_ai_consent_title">Persetujuan data</string>
-    <string name="settings_ai_consent_given">Diberikan. Pertanyaan &amp; ringkasan penilaian dikirim ke Google Gemini tanpa nama atau lokasi.</string>
-    <string name="settings_ai_consent_not_given">Belum diberikan. Diminta saat pertama membuka tab Tanya.</string>
+    <string name="settings_ai_consent_title">Izin Asisten AI</string>
+    <string name="settings_ai_consent_given">Diberikan · tanpa nama</string>
+    <string name="settings_ai_consent_not_given">Belum diberikan. Diminta saat pertama membuka tab Asisten.</string>
     <string name="settings_ai_revoke">Cabut</string>
-    <string name="settings_ai_clear_history_body">Hapus semua pesan Tanya Udarasa dari perangkat ini</string>
+    <string name="settings_ai_clear_history_body">Hapus semua pesan Asisten Udarasa dari perangkat ini</string>
     <string name="settings_ai_demo_mode">Mode demo (tanpa kunci API): jawaban contoh, tidak ada data yang dikirim ke AI.</string>
-    <string name="settings_ai_consent_revoked">Persetujuan asisten AI dicabut.</string>
+    <string name="settings_ai_consent_revoked">Izin Asisten AI dicabut.</string>
     <string name="settings_ai_history_cleared">Riwayat chat dihapus.</string>
 
-    <!-- Asisten AI (Tanya Udarasa) -->
-    <string name="assistant_title">Tanya Udarasa</string>
-    <string name="assistant_subtitle">Asisten edukasi AI</string>
-    <string name="assistant_disclaimer">Jawaban dibuat AI dan bisa keliru. Untuk keputusan pengobatan, ikuti rencana aksi dari doktermu.</string>
+    <!-- Asisten Udarasa -->
+    <string name="assistant_title">Asisten Udarasa</string>
+    <string name="assistant_subtitle">Dibantu AI · bisa keliru</string>
+    <string name="assistant_disclaimer">Bukan pengganti dokter. Darurat? Hubungi 119.</string>
     <string name="assistant_demo_banner">Mode demo: jawaban contoh tanpa AI karena kunci API belum diatur.</string>
-    <string name="assistant_offline_banner">Kamu sedang offline. Bila sesak berat, segera hubungi 119 atau ke IGD.</string>
-    <string name="assistant_context">Konteks: %1$s</string>
-    <string name="assistant_context_risk">Risiko %1$s</string>
+    <string name="assistant_offline_banner">Anda sedang offline. Bila sesak berat, segera hubungi 119 atau ke IGD.</string>
+    <string name="assistant_context">Hasil cek terakhir: %1$s</string>
+    <string name="assistant_context_risk">%1$s</string>
     <string name="assistant_context_pm25">PM2.5 %1$d</string>
-    <string name="assistant_empty_title">Halo! Ada yang ingin kamu tanyakan?</string>
-    <string name="assistant_empty_body">Tanyakan arti hasil penilaian, zona PEF, atau kualitas udara. Jawaban bersifat edukatif.</string>
-    <string name="assistant_suggestion_why_risk">Kenapa risiko saya %1$s?</string>
-    <string name="assistant_suggestion_yellow_zone">Apa arti zona kuning?</string>
+    <string name="assistant_empty_title">Halo! Ada yang ingin Anda tanyakan?</string>
+    <string name="assistant_empty_body">Tanyakan arti hasil cek, tiupan napas, atau polusi. Jawaban bersifat edukasi.</string>
+    <string name="assistant_suggestion_why_risk">Kenapa hasil saya %1$s?</string>
+    <string name="assistant_suggestion_medication">Apa beda obat pencegah dan obat darurat?</string>
     <string name="assistant_suggestion_emergency">Kapan harus ke IGD?</string>
-    <string name="assistant_input_placeholder">Tulis pertanyaanmu…</string>
+    <string name="assistant_input_placeholder">Tulis pertanyaan Anda…</string>
     <string name="assistant_send">Kirim</string>
     <string name="assistant_typing">Asisten sedang mengetik</string>
     <string name="assistant_safety_label">Peringatan keselamatan</string>
-    <string name="assistant_bubble_user">Kamu: %1$s</string>
+    <string name="assistant_bubble_user">Anda: %1$s</string>
     <string name="assistant_bubble_assistant">Asisten: %1$s</string>
     <string name="assistant_clear_history">Hapus riwayat chat</string>
     <string name="assistant_clear_dialog_title">Hapus riwayat chat?</string>
     <string name="assistant_clear_dialog_body">Semua pesan percakapan dihapus dari perangkat ini.</string>
-    <string name="assistant_consent_title">Izinkan asisten AI?</string>
-    <string name="assistant_consent_body">Untuk menjawab, Udarasa mengirim pertanyaanmu dan ringkasan hasil penilaian (level risiko, skor kontrol, persentase PEF, PM2.5) ke layanan Google Gemini. Nama dan lokasimu tidak dikirim.\n\nPersetujuan bisa dicabut kapan saja di Profil → Asisten AI.\n\nDarurat? Jangan menunggu jawaban: segera hubungi 119 atau ke IGD.</string>
+    <string name="assistant_consent_title">Beri izin Asisten AI?</string>
+    <string name="assistant_consent_body">Untuk menjawab, Udarasa mengirim pertanyaan Anda dan ringkasan hasil cek (status, skor gejala, angka tiupan napas, polusi) ke Google Gemini. Nama dan lokasi Anda tidak dikirim.\n\nIzin bisa dicabut kapan saja di Profil → Izin Asisten AI.\n\nDarurat? Jangan menunggu jawaban: segera hubungi 119 atau ke IGD.</string>
     <string name="assistant_consent_agree">Setuju</string>
     <string name="assistant_consent_decline">Tidak sekarang</string>
     <string name="assistant_error_send">Gagal mendapat jawaban. Periksa koneksi lalu coba lagi.</string>
 
     <!-- Notifikasi -->
     <string name="notification_channel_air_quality">Peringatan polusi</string>
-    <string name="notification_channel_air_quality_description">Peringatan bila PM2.5 prakiraan 24 jam ke depan ≥ 37,5 µg/m³.</string>
+    <string name="notification_channel_air_quality_description">Kabar bila polusi diperkirakan tinggi dalam 24 jam.</string>
     <string name="notification_channel_medication">Pengingat obat</string>
-    <string name="notification_channel_medication_description">Pengingat harian obat pengontrol asma.</string>
-    <string name="notification_air_quality_title">Udara diprakirakan tidak sehat</string>
-    <string name="notification_air_quality_body">PM2.5 hingga %1$s µg/m³ dalam 24 jam ke depan. Kurangi aktivitas luar ruang, pakai masker, dan bawa pelega.</string>
-    <string name="notification_air_quality_best_window">Waktu terbaik: %1$s.</string>
-    <string name="notification_air_quality_ok_title">Prakiraan udara 24 jam</string>
-    <string name="notification_air_quality_ok_body">PM2.5 maksimum %1$s µg/m³, masih di bawah ambang 37,5 µg/m³. Tetap pantau gejalamu.</string>
-    <string name="notification_medication_title">Waktunya obat pengontrol</string>
-    <string name="notification_medication_body">Gunakan obat pengontrol sesuai rencana aksi, lalu catat di Udarasa.</string>
+    <string name="notification_channel_medication_description">Pengingat harian obat pencegah asma.</string>
+    <string name="notification_air_quality_title">Polusi diperkirakan tinggi</string>
+    <string name="notification_air_quality_body">Kurangi kegiatan di luar, pakai masker, bawa obat darurat.</string>
+    <string name="notification_air_quality_best_window">Waktu paling aman: %1$s.</string>
+    <string name="notification_air_quality_ok_title">Perkiraan polusi hari ini</string>
+    <string name="notification_air_quality_ok_body">Polusi masih aman. Tetap perhatikan gejala Anda.</string>
+    <string name="notification_medication_title">Waktunya obat pencegah</string>
+    <string name="notification_medication_body">Pakai obat pencegah sesuai anjuran dokter, lalu catat di Udarasa.</string>
 </resources>

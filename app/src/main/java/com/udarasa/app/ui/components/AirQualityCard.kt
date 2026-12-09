@@ -38,20 +38,11 @@ import androidx.compose.ui.unit.sp
 import com.udarasa.app.R
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDecimalLabel
 import com.udarasa.app.util.toTimeZoneLabel
 import kotlin.math.roundToInt
-
-@StringRes
-fun AqiCategory.labelRes(): Int = when (this) {
-    AqiCategory.BAIK -> R.string.aqi_good
-    AqiCategory.SEDANG -> R.string.aqi_moderate
-    AqiCategory.TIDAK_SEHAT_SENSITIF -> R.string.aqi_unhealthy_sensitive
-    AqiCategory.TIDAK_SEHAT -> R.string.aqi_unhealthy
-    AqiCategory.SANGAT_TIDAK_SEHAT -> R.string.aqi_very_unhealthy
-    AqiCategory.BERBAHAYA -> R.string.aqi_hazardous
-}
 
 @Composable
 fun AqiCategory.color(): Color = when (this) {
@@ -159,7 +150,7 @@ fun AirQualityCard(
                         Box(Modifier.size(8.dp).background(category.color(), CircleShape))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.air_quality_aqi, aqi, stringResource(category.labelRes())),
+                            text = stringResource(R.string.air_quality_aqi, aqi, stringResource(category.simpleLabelRes())),
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }

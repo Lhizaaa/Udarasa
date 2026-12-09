@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -106,5 +107,21 @@ class SettingsViewModelTest {
         assertFalse(preferences.notificationsEnabled)
         assertEquals(ThemeMode.DARK, preferences.themeMode)
         assertEquals(ThemeMode.DARK, viewModel.uiState.value.preferences.themeMode)
+    }
+
+    @Test
+    fun showCalculationDetails_defaultOff_toggleUpdatesUiState() = runTest(mainDispatcherRule.testDispatcher) {
+        collectState()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.preferences.showCalculationDetails)
+
+        viewModel.setShowCalculationDetails(true)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.preferences.showCalculationDetails)
+        assertTrue(repository.userPreferences.first().showCalculationDetails)
+
+        viewModel.setShowCalculationDetails(false)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.preferences.showCalculationDetails)
     }
 }

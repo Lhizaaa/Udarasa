@@ -49,8 +49,8 @@ import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.ui.components.HistoryItemCard
 import com.udarasa.app.ui.components.containerColor
-import com.udarasa.app.ui.components.labelRes
 import com.udarasa.app.ui.components.onContainerColor
+import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toLocalDate
 import com.udarasa.app.util.toShortDayDateLabel
@@ -178,7 +178,7 @@ private fun FilterRow(selected: RiskLevel?, onFilterChange: (RiskLevel?) -> Unit
                 modifier = Modifier.animateItem(),
             ) {
                 Text(
-                    text = stringResource(level?.labelRes() ?: R.string.history_filter_all),
+                    text = stringResource(level?.statusLabelRes() ?: R.string.history_filter_all),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )

@@ -338,7 +338,7 @@ private fun RelieverWarning(count: Int, modifier: Modifier = Modifier) {
             Icon(Icons.Rounded.WarningAmber, contentDescription = null)
             Spacer(Modifier.width(12.dp))
             Text(
-                text = stringResource(R.string.medication_reliever_warning, count, MedicationType.RELIEVER_WEEKLY_LIMIT),
+                text = stringResource(R.string.medication_reliever_warning, count),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

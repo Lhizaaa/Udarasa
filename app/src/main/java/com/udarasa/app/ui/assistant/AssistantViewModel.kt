@@ -48,7 +48,7 @@ private data class AssistantControls(
 )
 
 /**
- * ViewModel "Tanya Udarasa": meneruskan pertanyaan ke [AssistantRepository] (yang menangani darurat & persetujuan)
+ * ViewModel "Asisten Udarasa": meneruskan pertanyaan ke [AssistantRepository] (yang menangani darurat & persetujuan)
  * dan mengirim prompt dari argumen rute tepat sekali — prompt dihapus dari [SavedStateHandle] sebelum dikirim,
  * sehingga rekomposisi, rotasi, maupun pemulihan proses tidak mengirim ulang.
  */

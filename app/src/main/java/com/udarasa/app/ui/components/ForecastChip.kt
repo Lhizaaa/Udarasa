@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
 import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 
 /**
@@ -41,7 +42,7 @@ fun ForecastChip(
     val unavailable = stringResource(R.string.value_unavailable)
     val maxLabel = maxPm25?.toPm25Label() ?: unavailable
     val averageLabel = averagePm25?.toPm25Label() ?: unavailable
-    val categoryLabel = category?.let { stringResource(it.labelRes()) } ?: unavailable
+    val categoryLabel = category?.let { stringResource(it.simpleLabelRes()) } ?: unavailable
     val description = stringResource(
         R.string.forecast_chip_description, accessibilityDayLabel, maxLabel, averageLabel, categoryLabel,
     )

@@ -40,7 +40,10 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.DARK -> true
                 }
                 UdarasaTheme(darkTheme = darkTheme) {
-                    UdarasaApp(startDestination = startDestination)
+                    UdarasaApp(
+                        startDestination = startDestination,
+                        showCalculationDetails = loaded.showCalculationDetails,
+                    )
                 }
             }
         }

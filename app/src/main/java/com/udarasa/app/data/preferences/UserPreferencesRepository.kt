@@ -42,6 +42,7 @@ class UserPreferencesRepository(
         val LAST_LATITUDE = doublePreferencesKey("last_latitude")
         val LAST_LONGITUDE = doublePreferencesKey("last_longitude")
         val AI_CONSENT_GIVEN = booleanPreferencesKey("ai_consent_given")
+        val SHOW_CALCULATION_DETAILS = booleanPreferencesKey("show_calculation_details")
     }
 
     private val defaults = UserPreferences()
@@ -62,6 +63,7 @@ class UserPreferencesRepository(
                 lastLatitude = prefs[Keys.LAST_LATITUDE],
                 lastLongitude = prefs[Keys.LAST_LONGITUDE],
                 aiConsentGiven = prefs[Keys.AI_CONSENT_GIVEN] ?: defaults.aiConsentGiven,
+                showCalculationDetails = prefs[Keys.SHOW_CALCULATION_DETAILS] ?: defaults.showCalculationDetails,
             )
         }
 
@@ -86,6 +88,8 @@ class UserPreferencesRepository(
     }
 
     suspend fun setAiConsentGiven(given: Boolean) = update { it[Keys.AI_CONSENT_GIVEN] = given }
+
+    suspend fun setShowCalculationDetails(enabled: Boolean) = update { it[Keys.SHOW_CALCULATION_DETAILS] = enabled }
 
     private suspend fun update(transform: (MutablePreferences) -> Unit) {
         withContext(ioDispatcher) {

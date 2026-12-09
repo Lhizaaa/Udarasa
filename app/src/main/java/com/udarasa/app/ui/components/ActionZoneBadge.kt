@@ -1,6 +1,5 @@
 package com.udarasa.app.ui.components
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,14 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
-
-@StringRes
-fun ActionZone.labelRes(): Int = when (this) {
-    ActionZone.HIJAU -> R.string.zone_green
-    ActionZone.KUNING -> R.string.zone_yellow
-    ActionZone.MERAH -> R.string.zone_red
-}
 
 @Composable
 private fun ActionZone.colors(): Triple<Color, Color, Color> = when (this) {
@@ -68,7 +61,7 @@ fun ActionZoneBadge(zone: ActionZone, modifier: Modifier = Modifier) {
     ) {
         Box(modifier = Modifier.size(8.dp).background(dotColor, CircleShape))
         Spacer(modifier = Modifier.width(6.dp))
-        Text(text = stringResource(zone.labelRes()), style = MaterialTheme.typography.labelMedium, color = contentColor)
+        Text(text = stringResource(zone.simpleLabelRes()), style = MaterialTheme.typography.labelMedium, color = contentColor)
     }
 }
 

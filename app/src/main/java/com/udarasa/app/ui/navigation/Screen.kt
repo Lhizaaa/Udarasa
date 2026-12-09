@@ -20,7 +20,7 @@ sealed class Screen(val route: String) {
     }
 
     /**
-     * Layar "Tanya Udarasa". Kedua argumen opsional: `prompt` dikirim otomatis sekali saat layar dibuka,
+     * Layar "Asisten Udarasa". Kedua argumen opsional: `prompt` dikirim otomatis sekali saat layar dibuka,
      * `assessmentId` menautkan percakapan ke satu penilaian ([NO_ASSESSMENT_ID] = penilaian terbaru).
      */
     data object Assistant : Screen("assistant?prompt={prompt}&assessmentId={assessmentId}") {

@@ -70,7 +70,7 @@ import com.udarasa.app.ui.components.QuickActionCard
 import com.udarasa.app.ui.components.activityWindowLabel
 import com.udarasa.app.ui.components.previewActivityAdvice
 import com.udarasa.app.ui.components.RiskGauge
-import com.udarasa.app.ui.components.labelRes
+import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.DAY_MILLIS
 import com.udarasa.app.util.toDayDateLabel
@@ -159,7 +159,7 @@ fun DashboardContent(
                         if (assessment != null) {
                             val askWhyPrompt = stringResource(
                                 R.string.dashboard_ask_why_prompt,
-                                stringResource(assessment.riskLevel.labelRes()).lowercase(IndonesianLocale),
+                                stringResource(assessment.riskLevel.statusLabelRes()).lowercase(IndonesianLocale),
                             )
                             RiskSummaryCard(
                                 assessment = assessment,

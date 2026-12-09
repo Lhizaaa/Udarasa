@@ -237,12 +237,12 @@ private fun ChatBubblePreview() {
     UdarasaTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChatBubble(ChatMessage(1, ChatRole.USER, "Kenapa risiko saya menengah?", 0L, null))
+                ChatBubble(ChatMessage(1, ChatRole.USER, "Kenapa hasil saya hati-hati?", 0L, null))
                 ChatBubble(
                     ChatMessage(
                         2,
                         ChatRole.ASSISTANT,
-                        "Risiko **menengah** karena:\n* kontrol gejala sebagian\n* PEF di zona kuning\nIni bukan pengganti dokter.",
+                        "Hasil Anda **hati-hati** karena:\n* gejala belum sepenuhnya terkendali\n* tiupan napas menurun",
                         0L,
                         null,
                     ),
@@ -251,7 +251,7 @@ private fun ChatBubblePreview() {
                     ChatMessage(
                         3,
                         ChatRole.ASSISTANT,
-                        "Gunakan pelega sesuai rencana aksi. Bila tidak membaik, segera hubungi 119 atau ke IGD terdekat.",
+                        "Pakai obat darurat sesuai rencana aksi. Bila tidak membaik, segera hubungi 119 atau ke IGD terdekat.",
                         0L,
                         null,
                         isSafetyNotice = true,

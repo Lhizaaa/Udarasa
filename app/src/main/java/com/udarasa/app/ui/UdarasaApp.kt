@@ -14,8 +14,10 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -28,14 +30,21 @@ import com.udarasa.app.ui.navigation.UdarasaNavHost
 import com.udarasa.app.ui.navigation.navigateToTopLevel
 
 /**
+ * Sakelar "Detail perhitungan" (Profil): `true` menampilkan skor, angka, metode, dan aturan fuzzy; `false` (bawaan,
+ * juga di Preview) hanya bahasa sederhana. Satu sumber untuk semua layar agar tidak dibaca ulang per ViewModel.
+ */
+val LocalShowCalculationDetails = staticCompositionLocalOf { false }
+
+/**
  * Kerangka aplikasi: navigasi adaptif (bar/rail) yang hanya tampil di lima tujuan utama, dan disembunyikan
- * selama keyboard terbuka agar kolom input (mis. layar Tanya) menempel tepat di atas keyboard.
+ * selama keyboard terbuka agar kolom input (mis. layar Asisten) menempel tepat di atas keyboard.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UdarasaApp(
     startDestination: String,
     modifier: Modifier = Modifier,
+    showCalculationDetails: Boolean = false,
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -95,6 +104,8 @@ fun UdarasaApp(
             }
         },
     ) {
-        UdarasaNavHost(navController = navController, startDestination = startDestination)
+        CompositionLocalProvider(LocalShowCalculationDetails provides showCalculationDetails) {
+            UdarasaNavHost(navController = navController, startDestination = startDestination)
+        }
     }
 }
