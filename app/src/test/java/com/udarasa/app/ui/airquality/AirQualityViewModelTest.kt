@@ -6,7 +6,9 @@ import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.model.ActivityAdvice
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
+import com.udarasa.app.ui.simple.shortLabelRes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -82,6 +84,40 @@ class AirQualityViewModelTest {
 
         assertEquals(listOf(45.0, 38.0, 28.0, 52.0, 33.0), days.map { it.maxPm25 })
         days.forEach { day -> assertTrue(requireNotNull(day.averagePm25) < requireNotNull(day.maxPm25)) }
+    }
+
+    /** Chip "Perkiraan 5 hari" (S07): kata dari pita PM2.5 maks harian, tanpa angka. */
+    @Test
+    fun toDailyForecasts_fakeSample_chipWordsFromDailyMaximumBand() = runBlocking {
+        val days = FakeAirQualityRepository(now).observeForecast().first().toDailyForecasts(today, zone)
+
+        val bands = days.map { day -> day.maxPm25?.let(Pm25Band::fromPm25) }
+
+        assertEquals(listOf(Pm25Band.BURUK, Pm25Band.BURUK, Pm25Band.SEDANG, Pm25Band.BURUK, Pm25Band.SEDANG), bands)
+        assertEquals(
+            "Buruk, Buruk, Sedang, Buruk, Sedang",
+            listOf(
+                R.string.activity_legend_poor,
+                R.string.activity_legend_poor,
+                R.string.activity_legend_moderate,
+                R.string.activity_legend_poor,
+                R.string.activity_legend_moderate,
+            ),
+            bands.map { requireNotNull(it) { "maks harian ada" }.shortLabelRes() },
+        )
+    }
+
+    @Test
+    fun forecastChipWord_followsThresholds15_37_5_75() {
+        fun word(maxPm25: Double): Int {
+            val days = listOf(hourly(today, 12, maxPm25, null)).toDailyForecasts(today, zone)
+            return Pm25Band.fromPm25(requireNotNull(days.single().maxPm25)).shortLabelRes()
+        }
+        assertEquals(R.string.activity_legend_good, word(15.0))
+        assertEquals(R.string.activity_legend_moderate, word(15.1))
+        assertEquals(R.string.activity_legend_moderate, word(37.5))
+        assertEquals(R.string.activity_legend_poor, word(37.6))
+        assertEquals("di atas 75 tetap \"Buruk\"", R.string.activity_legend_poor, word(75.1))
     }
 
     @Test

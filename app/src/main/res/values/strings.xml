@@ -173,9 +173,10 @@
     <string name="peak_flow_open_profile">Buka Profil</string>
 
     <!-- Polusi -->
+    <string name="air_quality_screen_title">Polusi</string>
     <string name="air_quality_refresh">Perbarui data polusi</string>
     <string name="air_quality_updated">%1$s · diperbarui %2$s</string>
-    <string name="air_quality_who_guideline">Pedoman WHO 2021: PM2.5 rata-rata 24 jam ≤ 15 µg/m³</string>
+    <string name="air_quality_data_source">Sumber data</string>
     <string name="air_quality_forecast_title">Perkiraan 5 hari</string>
     <string name="air_quality_forecast_empty">Perkiraan belum tersedia.</string>
     <string name="air_quality_attribution">Data kualitas udara: Copernicus Atmosphere Monitoring Service (CAMS) via &lt;a href=\"https://open-meteo.com/\"&gt;Open-Meteo.com&lt;/a&gt;, lisensi &lt;a href=\"https://creativecommons.org/licenses/by/4.0/\"&gt;CC BY 4.0&lt;/a&gt;.&lt;br&gt;Data diolah oleh Udarasa (maksimum harian &amp;amp; kategori AQI).</string>
@@ -188,11 +189,10 @@
     <string name="air_quality_error_title">Data polusi belum tersedia</string>
     <string name="forecast_average">rata² %1$s</string>
     <string name="forecast_chip_description">%1$s, maksimum %2$s, rata-rata %3$s µg/m³, %4$s</string>
+    <string name="forecast_chip_description_simple">%1$s, polusi %2$s</string>
 
     <!-- Waktu aman keluar rumah (ActivityWindowCard) -->
     <string name="activity_title">Waktu aman keluar rumah</string>
-    <string name="activity_subtitle_today">Prakiraan hari ini · jendela %1$d jam</string>
-    <string name="activity_subtitle_tomorrow">Prakiraan besok · jendela %1$d jam</string>
     <string name="activity_range_tomorrow">Besok %1$s</string>
     <string name="activity_range_tomorrow_inline">besok %1$s</string>
     <string name="activity_status_recommended">Udara paling bersih di jam ini. Tetap bawa obat darurat.</string>
@@ -205,11 +205,17 @@
     <string name="activity_pill_stay_indoor">Di dalam saja</string>
     <string name="activity_pill_postpone">Tunda olahraga</string>
     <string name="activity_duration">%1$d jam</string>
+    <string name="activity_avoid_simple">Hindari %1$s</string>
     <string name="activity_avoid">Hindari %1$s · PM2.5 maks %2$d µg/m³</string>
     <string name="activity_footer">Perkiraan, bukan pengukuran langsung.</string>
     <string name="activity_legend_good">Baik</string>
     <string name="activity_legend_moderate">Sedang</string>
     <string name="activity_legend_poor">Buruk</string>
+    <string name="activity_legend_good_detail">≤15 Baik</string>
+    <string name="activity_legend_moderate_detail">≤37,5 Sedang</string>
+    <string name="activity_legend_poor_detail">&gt;37,5 Buruk</string>
+    <string name="activity_strip_description_simple">Polusi per jam pukul %1$s sampai %2$s. Waktu aman %3$s.</string>
+    <string name="activity_strip_description_no_window_simple">Polusi per jam pukul %1$s sampai %2$s.</string>
     <string name="activity_strip_description">PM2.5 per jam pukul %1$s sampai %2$s. Waktu terbaik %3$s, PM2.5 maks %4$d µg/m³.</string>
     <string name="activity_strip_description_no_window">PM2.5 per jam pukul %1$s sampai %2$s. Belum ada jendela tanpa data kosong.</string>
 

@@ -1,9 +1,14 @@
 package com.udarasa.app.ui.components
 
+import com.udarasa.app.R
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
+import com.udarasa.app.domain.model.ActivityAdvice
+import com.udarasa.app.domain.model.ActivityAdviceStatus
 import com.udarasa.app.domain.model.ActivityWindow
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.model.RiskLevel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
@@ -49,6 +54,73 @@ class ActivityWindowFormatterTest {
         assertEquals(1, ActivityWindowFormatter.dayOffset(tomorrowMorning, now = at(23, 30), zoneId = WIB))
         assertEquals(0, ActivityWindowFormatter.dayOffset(tomorrowMorning, now = at(23, 30), zoneId = ZoneId.of("UTC")))
     }
+
+    @Test
+    fun statusTextRes_eachStatusHasOneSentence() {
+        assertEquals(R.string.activity_status_recommended, statusRes(ActivityAdviceStatus.RECOMMENDED))
+        assertEquals(R.string.activity_status_caution, statusRes(ActivityAdviceStatus.CAUTION))
+        assertEquals(R.string.activity_status_stay_indoor, statusRes(ActivityAdviceStatus.STAY_INDOOR))
+        assertEquals(R.string.activity_status_postpone, statusRes(ActivityAdviceStatus.POSTPONE_HEALTH))
+        assertEquals(R.string.activity_status_no_data, statusRes(ActivityAdviceStatus.NO_DATA, withWindow = false))
+    }
+
+    @Test
+    fun statusTextRes_postponeWinsEvenWithWindow_noWindowMeansNoData() {
+        assertEquals(R.string.activity_status_postpone, statusRes(ActivityAdviceStatus.POSTPONE_HEALTH, withWindow = true))
+        assertEquals(R.string.activity_status_postpone, statusRes(ActivityAdviceStatus.POSTPONE_HEALTH, withWindow = false))
+        assertEquals(R.string.activity_status_no_data, statusRes(ActivityAdviceStatus.RECOMMENDED, withWindow = false))
+    }
+
+    @Test
+    fun pillLabelRes_wordsPerStatus_noPillWithoutData() {
+        assertEquals(R.string.activity_pill_recommended, ActivityWindowFormatter.pillLabelRes(ActivityAdviceStatus.RECOMMENDED))
+        assertEquals(R.string.activity_pill_caution, ActivityWindowFormatter.pillLabelRes(ActivityAdviceStatus.CAUTION))
+        assertEquals(R.string.activity_pill_stay_indoor, ActivityWindowFormatter.pillLabelRes(ActivityAdviceStatus.STAY_INDOOR))
+        assertEquals(R.string.activity_pill_postpone, ActivityWindowFormatter.pillLabelRes(ActivityAdviceStatus.POSTPONE_HEALTH))
+        assertNull(ActivityWindowFormatter.pillLabelRes(ActivityAdviceStatus.NO_DATA))
+    }
+
+    @Test
+    fun simpleTexts_withoutNumbers_detailTextsWithNumbers() {
+        assertEquals(R.string.activity_avoid_simple, ActivityWindowFormatter.avoidTextRes(showDetails = false))
+        assertEquals(R.string.activity_avoid, ActivityWindowFormatter.avoidTextRes(showDetails = true))
+        assertEquals(
+            listOf(R.string.activity_legend_good, R.string.activity_legend_moderate, R.string.activity_legend_poor),
+            ActivityWindowFormatter.legendRes(showDetails = false),
+        )
+        assertEquals(
+            listOf(
+                R.string.activity_legend_good_detail,
+                R.string.activity_legend_moderate_detail,
+                R.string.activity_legend_poor_detail,
+            ),
+            ActivityWindowFormatter.legendRes(showDetails = true),
+        )
+    }
+
+    @Test
+    fun stripDescriptionRes_wordsWhenSimple_numbersWhenDetail() {
+        assertEquals(R.string.activity_strip_description_simple, ActivityWindowFormatter.stripDescriptionRes(false, hasWindow = true))
+        assertEquals(
+            R.string.activity_strip_description_no_window_simple,
+            ActivityWindowFormatter.stripDescriptionRes(false, hasWindow = false),
+        )
+        assertEquals(R.string.activity_strip_description, ActivityWindowFormatter.stripDescriptionRes(true, hasWindow = true))
+        assertEquals(R.string.activity_strip_description_no_window, ActivityWindowFormatter.stripDescriptionRes(true, hasWindow = false))
+    }
+
+    private fun statusRes(status: ActivityAdviceStatus, withWindow: Boolean = true): Int =
+        ActivityWindowFormatter.statusTextRes(
+            ActivityAdvice(
+                status = status,
+                bestWindow = if (withWindow) window(13, 15) else null,
+                avoidWindow = null,
+                durationHours = 2,
+                hours = emptyList(),
+                basedOnRiskLevel = if (status == ActivityAdviceStatus.POSTPONE_HEALTH) RiskLevel.TINGGI else null,
+                generatedAt = at(7),
+            ),
+        )
 
     private companion object {
         val WIB: ZoneId = ZoneId.of("Asia/Jakarta")

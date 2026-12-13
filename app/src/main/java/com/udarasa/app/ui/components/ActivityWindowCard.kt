@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -52,6 +53,7 @@ import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.HourlyPm25
 import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.domain.model.RiskInput
+import com.udarasa.app.ui.LocalShowCalculationDetails
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.HOUR_MILLIS
 import com.udarasa.app.util.toLocalDate
@@ -59,6 +61,7 @@ import com.udarasa.app.util.toTimeLabel
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val ActivityDurations = listOf(1, 2, 3)
@@ -70,9 +73,10 @@ private val StripGap = 3.dp
 private val StripInset = 3.dp
 
 /**
- * Kartu "Waktu terbaik aktivitas luar" (Figma "07 Udara"): rentang terbaik + pill status, teks saran, pilihan durasi
- * 1/2/3 jam, strip PM2.5 per jam, jendela yang dihindari, dan footer "bukan AI". Isinya dihitung kode
- * ([ActivityWindowCalculator]); kartu ini hanya menampilkan.
+ * Kartu "Waktu aman keluar rumah" (Figma "S07 Polusi (sederhana)"): rentang terbaik + pill status, satu kalimat saran,
+ * pilihan durasi 1/2/3 jam, strip polusi per jam, jendela yang dihindari, dan footer "Perkiraan, bukan pengukuran
+ * langsung." Tanpa angka; legenda ambang dan PM2.5 maks hanya saat Detail perhitungan ([LocalShowCalculationDetails]).
+ * Isinya dihitung kode ([ActivityWindowCalculator]); kartu ini hanya menampilkan.
  */
 @Composable
 fun ActivityWindowCard(
@@ -82,7 +86,7 @@ fun ActivityWindowCard(
     zoneId: ZoneId = ZoneId.systemDefault(),
 ) {
     val best = advice.bestWindow
-    val isTomorrow = best != null && ActivityWindowFormatter.dayOffset(best, advice.generatedAt, zoneId) == 1
+    val showDetails = LocalShowCalculationDetails.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -93,7 +97,7 @@ fun ActivityWindowCard(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Header(durationHours = advice.durationHours, isTomorrow = isTomorrow)
+            Header()
             if (best != null && advice.status != ActivityAdviceStatus.NO_DATA) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -107,13 +111,16 @@ fun ActivityWindowCard(
                     StatusPill(status = advice.status)
                 }
             }
-            Text(text = statusText(advice, zoneId), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = stringResource(ActivityWindowFormatter.statusTextRes(advice)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             DurationChips(selected = advice.durationHours, onDurationChange = onDurationChange)
             if (advice.hours.isNotEmpty()) {
                 Pm25HourlyStrip(hours = advice.hours, highlight = best, zoneId = zoneId)
-                StripLegend()
+                StripLegend(showDetails = showDetails)
             }
-            advice.avoidWindow?.let { avoid -> AvoidRow(avoid, advice.generatedAt, zoneId) }
+            advice.avoidWindow?.let { avoid -> AvoidRow(avoid, advice.generatedAt, zoneId, showDetails) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
             Text(
                 text = stringResource(R.string.activity_footer),
@@ -124,9 +131,19 @@ fun ActivityWindowCard(
     }
 }
 
+/** Warna pita PM2.5 (strip per jam, legenda, chip Perkiraan 5 hari): satu peta untuk semua. */
+@Composable
+internal fun Pm25Band.color(): Color = when (this) {
+    Pm25Band.BAIK -> UdarasaTheme.colors.aqiBaik
+    Pm25Band.SEDANG -> UdarasaTheme.colors.aqiSedang
+    Pm25Band.BURUK -> UdarasaTheme.colors.aqiTidakSehatSensitif
+    Pm25Band.SANGAT_BURUK -> UdarasaTheme.colors.aqiTidakSehat
+}
+
 /**
- * Strip PM2.5 per jam (jam berjalan s.d. 19.00 pada hari jendela terbaik): tinggi batang sebanding PM2.5 (skala 75),
- * warna [Pm25Band], jendela terbaik dibingkai `primary`, label tiap 3 jam. Pembaca layar mendapat ringkasan teks.
+ * Strip polusi per jam (jam berjalan s.d. 19.00 pada hari jendela terbaik): tinggi batang sebanding PM2.5 (skala 75),
+ * warna [Pm25Band], jendela terbaik dibingkai `primary`, label jam tiap 3 jam. Pembaca layar mendapat ringkasan teks
+ * (versi kata; angka µg/m³ hanya saat Detail perhitungan).
  */
 @Composable
 fun Pm25HourlyStrip(
@@ -139,25 +156,23 @@ fun Pm25HourlyStrip(
     val shown = hours.filter { it.time.toLocalDate(zoneId) == day }
     if (shown.isEmpty()) return
 
+    val showDetails = LocalShowCalculationDetails.current
     val from = shown.first().time.toTimeLabel(zoneId)
     val until = (shown.last().time + HOUR_MILLIS).toTimeLabel(zoneId)
-    val description = highlight?.let {
-        stringResource(
-            R.string.activity_strip_description,
+    val descriptionRes = ActivityWindowFormatter.stripDescriptionRes(showDetails, hasWindow = highlight != null)
+    val description = when {
+        highlight == null -> stringResource(descriptionRes, from, until)
+        showDetails -> stringResource(
+            descriptionRes,
             from,
             until,
-            ActivityWindowFormatter.timeRange(it, zoneId),
-            it.maxPm25.roundToInt(),
+            ActivityWindowFormatter.timeRange(highlight, zoneId),
+            highlight.maxPm25.roundToInt(),
         )
-    } ?: stringResource(R.string.activity_strip_description_no_window, from, until)
+        else -> stringResource(descriptionRes, from, until, ActivityWindowFormatter.timeRange(highlight, zoneId))
+    }
 
-    val colors = UdarasaTheme.colors
-    val bandColors = mapOf(
-        Pm25Band.BAIK to colors.aqiBaik,
-        Pm25Band.SEDANG to colors.aqiSedang,
-        Pm25Band.BURUK to colors.aqiTidakSehatSensitif,
-        Pm25Band.SANGAT_BURUK to colors.aqiTidakSehat,
-    )
+    val bandColors = Pm25Band.entries.associateWith { it.color() }
     val emptyColor = MaterialTheme.colorScheme.surfaceContainer
     val frameColor = MaterialTheme.colorScheme.primary
 
@@ -238,7 +253,7 @@ internal fun activityWindowLabel(window: ActivityWindow, now: Long, zoneId: Zone
 }
 
 @Composable
-private fun Header(durationHours: Int, isTomorrow: Boolean) {
+private fun Header() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
@@ -252,51 +267,25 @@ private fun Header(durationHours: Int, isTomorrow: Boolean) {
             )
         }
         Spacer(Modifier.width(12.dp))
-        Column {
-            Text(stringResource(R.string.activity_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(
-                    if (isTomorrow) R.string.activity_subtitle_tomorrow else R.string.activity_subtitle_today,
-                    durationHours,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(stringResource(R.string.activity_title), style = MaterialTheme.typography.titleMedium)
     }
 }
 
-@Composable
-private fun statusText(advice: ActivityAdvice, zoneId: ZoneId): String {
-    val time = advice.bestWindow?.let { activityWindowLabel(it, advice.generatedAt, zoneId, inline = true) }
-    return when {
-        advice.status == ActivityAdviceStatus.POSTPONE_HEALTH -> stringResource(R.string.activity_status_postpone)
-        time == null -> stringResource(R.string.activity_status_no_data)
-        advice.status == ActivityAdviceStatus.RECOMMENDED -> stringResource(R.string.activity_status_recommended)
-        advice.status == ActivityAdviceStatus.CAUTION -> stringResource(R.string.activity_status_caution)
-        advice.status == ActivityAdviceStatus.STAY_INDOOR -> stringResource(R.string.activity_status_stay_indoor)
-        else -> stringResource(R.string.activity_status_no_data)
-    }
-}
-
-/** Pill status (labelSmall kapital); warna zona selalu disertai teks. Tidak tampil untuk NO_DATA. */
+/**
+ * Pill status, ditulis kapital seperti Figma ("HATI-HATI"); resource tetap kata biasa. Warna zona selalu disertai
+ * teks. Tidak tampil untuk NO_DATA.
+ */
 @Composable
 private fun StatusPill(status: ActivityAdviceStatus) {
+    val labelRes = ActivityWindowFormatter.pillLabelRes(status) ?: return
     val colors = UdarasaTheme.colors
-    val (labelRes, container, content, dot) = when (status) {
-        ActivityAdviceStatus.RECOMMENDED -> PillStyle(
-            R.string.activity_pill_recommended, colors.zoneGreenContainer, colors.onZoneGreenContainer, colors.zoneGreen,
-        )
-        ActivityAdviceStatus.CAUTION -> PillStyle(
-            R.string.activity_pill_caution, colors.zoneYellowContainer, colors.onZoneYellowContainer, colors.zoneYellow,
-        )
-        ActivityAdviceStatus.STAY_INDOOR -> PillStyle(
-            R.string.activity_pill_stay_indoor, colors.zoneRedContainer, colors.onZoneRedContainer, colors.zoneRed,
-        )
-        ActivityAdviceStatus.POSTPONE_HEALTH -> PillStyle(
-            R.string.activity_pill_postpone, colors.zoneRedContainer, colors.onZoneRedContainer, colors.zoneRed,
-        )
-        ActivityAdviceStatus.NO_DATA -> return
+    val (container, content, dot) = when (status) {
+        ActivityAdviceStatus.RECOMMENDED -> PillStyle(colors.zoneGreenContainer, colors.onZoneGreenContainer, colors.zoneGreen)
+        ActivityAdviceStatus.CAUTION -> PillStyle(colors.zoneYellowContainer, colors.onZoneYellowContainer, colors.zoneYellow)
+        ActivityAdviceStatus.STAY_INDOOR,
+        ActivityAdviceStatus.POSTPONE_HEALTH,
+        ActivityAdviceStatus.NO_DATA,
+        -> PillStyle(colors.zoneRedContainer, colors.onZoneRedContainer, colors.zoneRed)
     }
     Row(
         modifier = Modifier.background(container, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -304,11 +293,17 @@ private fun StatusPill(status: ActivityAdviceStatus) {
     ) {
         Box(Modifier.size(8.dp).background(dot, CircleShape))
         Spacer(Modifier.width(6.dp))
-        Text(text = stringResource(labelRes), style = MaterialTheme.typography.labelSmall, color = content)
+        Text(
+            text = stringResource(labelRes).uppercase(IndonesianLocale),
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+        )
     }
 }
 
-private data class PillStyle(val labelRes: Int, val container: Color, val content: Color, val dot: Color)
+private val IndonesianLocale: Locale = Locale.forLanguageTag("id")
+
+private data class PillStyle(val container: Color, val content: Color, val dot: Color)
 
 @Composable
 private fun DurationChips(selected: Int, onDurationChange: (Int) -> Unit) {
@@ -329,18 +324,17 @@ private fun DurationChips(selected: Int, onDurationChange: (Int) -> Unit) {
     }
 }
 
+/** Legenda Baik · Sedang · Buruk (warna = BAIK, SEDANG, BURUK); Detail perhitungan: dengan ambang angka. */
 @Composable
-private fun StripLegend() {
-    val colors = UdarasaTheme.colors
+private fun StripLegend(showDetails: Boolean) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf(
-            colors.aqiBaik to R.string.activity_legend_good,
-            colors.aqiSedang to R.string.activity_legend_moderate,
-            colors.aqiTidakSehatSensitif to R.string.activity_legend_poor,
-        ).forEach { (color, labelRes) ->
+        listOf(Pm25Band.BAIK, Pm25Band.SEDANG, Pm25Band.BURUK)
+            .map { it.color() }
+            .zip(ActivityWindowFormatter.legendRes(showDetails))
+            .forEach { (color, labelRes) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).background(color, CircleShape))
                 Spacer(Modifier.width(4.dp))
@@ -354,8 +348,11 @@ private fun StripLegend() {
     }
 }
 
+/** "Hindari besok 06.00–08.00"; Detail perhitungan menambah "· PM2.5 maks n µg/m³". */
 @Composable
-private fun AvoidRow(avoid: ActivityWindow, now: Long, zoneId: ZoneId) {
+private fun AvoidRow(avoid: ActivityWindow, now: Long, zoneId: ZoneId, showDetails: Boolean) {
+    val time = activityWindowLabel(avoid, now, zoneId, inline = true)
+    val textRes = ActivityWindowFormatter.avoidTextRes(showDetails)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             Icons.Rounded.WarningAmber,
@@ -365,11 +362,11 @@ private fun AvoidRow(avoid: ActivityWindow, now: Long, zoneId: ZoneId) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = stringResource(
-                R.string.activity_avoid,
-                activityWindowLabel(avoid, now, zoneId, inline = true),
-                avoid.maxPm25.roundToInt(),
-            ),
+            text = if (showDetails) {
+                stringResource(textRes, time, avoid.maxPm25.roundToInt())
+            } else {
+                stringResource(textRes, time)
+            },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -421,6 +418,9 @@ private fun ActivityWindowCardPreview() {
                 ActivityWindowCard(previewActivityAdvice(pm25ByHour = (6..19).map { 40.0 + it }), onDurationChange = {})
                 ActivityWindowCard(previewActivityAdvice(controlScore = 4), onDurationChange = {})
                 ActivityWindowCard(previewActivityAdvice(pm25ByHour = emptyList()), onDurationChange = {})
+                CompositionLocalProvider(LocalShowCalculationDetails provides true) {
+                    ActivityWindowCard(previewActivityAdvice(), onDurationChange = {})
+                }
             }
         }
     }

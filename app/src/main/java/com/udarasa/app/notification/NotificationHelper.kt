@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -16,6 +17,7 @@ import com.udarasa.app.R
 import com.udarasa.app.domain.evaluator.PM25_ALERT_THRESHOLD
 import com.udarasa.app.domain.model.ActivityWindow
 import com.udarasa.app.ui.components.ActivityWindowFormatter
+import java.time.ZoneId
 
 /**
  * Membuat channel dan menampilkan notifikasi peringatan polusi & pengingat obat.
@@ -58,26 +60,16 @@ class NotificationHelper(private val context: Context) {
      * hanya pada peringatan polusi tinggi.
      */
     fun showAirQualityAlert(maxPm25: Double, bestWindow: ActivityWindow? = null, now: Long = System.currentTimeMillis()) {
-        val unhealthy = maxPm25 >= PM25_ALERT_THRESHOLD
-        val body = context.getString(
-            if (unhealthy) R.string.notification_air_quality_body else R.string.notification_air_quality_ok_body,
-        )
-        val bestWindowText = bestWindow?.takeIf { unhealthy }?.let { window ->
-            val range = ActivityWindowFormatter.timeRange(window)
-            val time = if (ActivityWindowFormatter.dayOffset(window, now) == 1) {
-                context.getString(R.string.activity_range_tomorrow, range)
-            } else {
-                range
-            }
+        val content = airQualityAlertText(maxPm25, bestWindow, now)
+        val bestWindowText = content.bestWindowRange?.let { range ->
+            val time = if (content.bestWindowTomorrow) context.getString(R.string.activity_range_tomorrow, range) else range
             context.getString(R.string.notification_air_quality_best_window, time)
         }
         notify(
             id = NOTIFICATION_ID_AIR_QUALITY,
             channelId = CHANNEL_AIR_QUALITY,
-            title = context.getString(
-                if (unhealthy) R.string.notification_air_quality_title else R.string.notification_air_quality_ok_title,
-            ),
-            text = listOfNotNull(body, bestWindowText).joinToString(" "),
+            title = context.getString(content.titleRes),
+            text = listOfNotNull(context.getString(content.bodyRes), bestWindowText).joinToString(" "),
         )
     }
 
@@ -129,5 +121,33 @@ class NotificationHelper(private val context: Context) {
         const val NOTIFICATION_ID_AIR_QUALITY = 1001
         const val NOTIFICATION_ID_MEDICATION = 1002
         private const val REQUEST_CODE_OPEN_DASHBOARD = 0
+
+        /**
+         * Isi notifikasi polusi tanpa Context (bisa dites): PM2.5 maks ≥ ambang → "Polusi diperkirakan tinggi" +
+         * rentang "Waktu paling aman" bila ada; di bawah ambang → "Perkiraan polusi hari ini", tanpa rentang.
+         */
+        internal fun airQualityAlertText(
+            maxPm25: Double,
+            bestWindow: ActivityWindow?,
+            now: Long,
+            zoneId: ZoneId = ZoneId.systemDefault(),
+        ): AirQualityAlertText {
+            val unhealthy = maxPm25 >= PM25_ALERT_THRESHOLD
+            val window = bestWindow?.takeIf { unhealthy }
+            return AirQualityAlertText(
+                titleRes = if (unhealthy) R.string.notification_air_quality_title else R.string.notification_air_quality_ok_title,
+                bodyRes = if (unhealthy) R.string.notification_air_quality_body else R.string.notification_air_quality_ok_body,
+                bestWindowRange = window?.let { ActivityWindowFormatter.timeRange(it, zoneId) },
+                bestWindowTomorrow = window != null && ActivityWindowFormatter.dayOffset(window, now, zoneId) == 1,
+            )
+        }
     }
 }
+
+/** Pilihan teks notifikasi polusi: id judul & isi, plus rentang waktu paling aman (`null` = baris tidak ditambahkan). */
+internal data class AirQualityAlertText(
+    @StringRes val titleRes: Int,
+    @StringRes val bodyRes: Int,
+    val bestWindowRange: String?,
+    val bestWindowTomorrow: Boolean,
+)

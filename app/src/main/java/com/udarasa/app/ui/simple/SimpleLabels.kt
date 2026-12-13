@@ -56,6 +56,17 @@ fun Pm25Band.simpleLabelRes(): Int = when (this) {
     Pm25Band.SANGAT_BURUK -> R.string.aqi_unhealthy
 }
 
+/**
+ * Kata pendek pita PM2.5 untuk tempat sempit (chip Perkiraan 5 hari, legenda strip): Baik / Sedang / Buruk.
+ * BURUK dan SANGAT_BURUK sama-sama "Buruk"; warnanya tetap dibedakan.
+ */
+@StringRes
+fun Pm25Band.shortLabelRes(): Int = when (this) {
+    Pm25Band.BAIK -> R.string.activity_legend_good
+    Pm25Band.SEDANG -> R.string.activity_legend_moderate
+    Pm25Band.BURUK, Pm25Band.SANGAT_BURUK -> R.string.activity_legend_poor
+}
+
 /** Polusi dari kategori US AQI: Baik … Berbahaya. */
 @StringRes
 fun AqiCategory.simpleLabelRes(): Int = when (this) {

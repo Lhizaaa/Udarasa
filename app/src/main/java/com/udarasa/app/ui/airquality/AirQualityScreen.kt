@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,7 +52,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,11 +77,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.ui.LocalShowCalculationDetails
 import com.udarasa.app.ui.components.ActivityWindowCard
 import com.udarasa.app.ui.components.AirQualityCard
+import com.udarasa.app.ui.components.DataSourceDialog
 import com.udarasa.app.ui.components.ForecastChip
 import com.udarasa.app.ui.components.HeroSkyBackground
-import com.udarasa.app.ui.components.linkedStringResource
 import com.udarasa.app.ui.components.previewActivityAdvice
 import com.udarasa.app.ui.onboarding.isGranted
 import com.udarasa.app.ui.theme.UdarasaTheme
@@ -179,6 +183,7 @@ fun AirQualityContent(
         is AirQualityUiState.Error -> uiState.isRefreshing
         AirQualityUiState.Loading -> true
     }
+    var showDataSource by rememberSaveable { mutableStateOf(false) }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -208,20 +213,22 @@ fun AirQualityContent(
                             onActivityDurationChange = onActivityDurationChange,
                         )
                     }
-                    Text(
-                        text = linkedStringResource(R.string.air_quality_attribution),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(R.string.air_quality_model_note),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    DataSourceLink(onClick = { showDataSource = true })
                 }
             }
             SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+    if (showDataSource) DataSourceDialog(onDismiss = { showDataSource = false })
+}
+
+/** Tautan kecil "Sumber data" di bawah layar → [DataSourceDialog] (atribusi CAMS/Open-Meteo/CC BY 4.0). */
+@Composable
+private fun DataSourceLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
+        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.air_quality_data_source), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -236,7 +243,7 @@ private fun Header(isRefreshing: Boolean, onRefresh: () -> Unit, modifier: Modif
     )
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = stringResource(R.string.air_quality_title),
+            text = stringResource(R.string.air_quality_screen_title),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.weight(1f),
         )
@@ -281,7 +288,6 @@ private fun SuccessBody(state: AirQualityUiState.Success, onActivityDurationChan
             )
         }
         AirQualityCard(airQuality = state.current, placeName = state.placeName, modifier = Modifier.fillMaxWidth())
-        WhoGuidelineCard()
         state.activityAdvice?.let { advice ->
             ActivityWindowCard(advice = advice, onDurationChange = onActivityDurationChange)
         }
@@ -306,33 +312,12 @@ private fun SuccessBody(state: AirQualityUiState.Success, onActivityDurationChan
                             dayLabel = day.date.toShortDayLabel(),
                             maxPm25 = day.maxPm25,
                             averagePm25 = day.averagePm25,
-                            category = day.maxUsAqiPm25?.let(AqiCategory::fromUsAqi),
                             accessibilityDayLabel = day.date.toDayLabel(),
                             modifier = Modifier.widthIn(min = chipWidth).animateItem(),
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun WhoGuidelineCard(modifier: Modifier = Modifier) {
-    InfoCard(text = stringResource(R.string.air_quality_who_guideline), modifier = modifier)
-}
-
-@Composable
-private fun InfoCard(text: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
-            Text(text = text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -408,6 +393,16 @@ private fun previewSuccess(): AirQualityUiState = runBlocking {
 private fun AirQualityContentPreview() {
     UdarasaTheme {
         AirQualityContent(uiState = previewSuccess(), locationGranted = true, onRefresh = {}, onRequestLocation = {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun AirQualityContentDetailsPreview() {
+    UdarasaTheme {
+        CompositionLocalProvider(LocalShowCalculationDetails provides true) {
+            AirQualityContent(uiState = previewSuccess(), locationGranted = true, onRefresh = {}, onRequestLocation = {})
+        }
     }
 }
 

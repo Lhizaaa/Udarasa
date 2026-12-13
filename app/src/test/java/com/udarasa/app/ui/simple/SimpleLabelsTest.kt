@@ -83,4 +83,12 @@ class SimpleLabelsTest {
             AqiCategory.BERBAHAYA,
         ).forEach { assertEquals("$it", R.string.step_pollution, it.simpleAdviceRes()) }
     }
+
+    @Test
+    fun pm25Band_shortLabel_isGoodModeratePoor_forChipAndLegend() {
+        assertEquals(R.string.activity_legend_good, Pm25Band.BAIK.shortLabelRes())
+        assertEquals(R.string.activity_legend_moderate, Pm25Band.SEDANG.shortLabelRes())
+        assertEquals(R.string.activity_legend_poor, Pm25Band.BURUK.shortLabelRes())
+        assertEquals("sangat buruk tetap \"Buruk\"", R.string.activity_legend_poor, Pm25Band.SANGAT_BURUK.shortLabelRes())
+    }
 }

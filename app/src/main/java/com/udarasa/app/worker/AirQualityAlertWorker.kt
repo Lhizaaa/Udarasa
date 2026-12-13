@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Worker periodik (±12 jam, mengikuti siklus pembaruan CAMS global): memperbarui data udara di koordinat
  * terakhir yang tersimpan (tanpa lokasi latar belakang), lalu memberi notifikasi bila PM2.5 maksimum
- * prakiraan 24 jam ke depan ≥ 37,5 µg/m³ (WHO AQG 2021 IT-3), ditambah waktu aktivitas terbaik bila aman
+ * prakiraan 24 jam ke depan ≥ 37,5 µg/m³ (WHO AQG 2021 IT-3), ditambah "Waktu paling aman: …" bila aman
  * ([bestWindowForAlert]). Dengan [KEY_FORCE] (tombol uji debug) preferensi dan ambang diabaikan agar notifikasi
  * selalu dapat didemokan.
  */
@@ -64,7 +64,7 @@ class AirQualityAlertWorker(
                 .maxOrNull()
 
         /**
-         * Jendela untuk baris "Waktu terbaik" di notifikasi: hanya bila PM2.5 maksnya ≤ 37,5 µg/m³ dan status bukan
+         * Jendela untuk baris "Waktu paling aman" di notifikasi: hanya bila PM2.5 maksnya ≤ 37,5 µg/m³ dan status bukan
          * POSTPONE_HEALTH (aplikasi tidak menyarankan waktu olahraga saat kondisi asma sedang perlu perhatian).
          */
         internal fun bestWindowForAlert(advice: ActivityAdvice): ActivityWindow? =
