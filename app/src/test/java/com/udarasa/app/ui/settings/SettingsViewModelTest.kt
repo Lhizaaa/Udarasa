@@ -124,4 +124,30 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.preferences.showCalculationDetails)
     }
+
+    @Test
+    fun showCalculationDetails_persistsAcrossViewModels() = runTest(mainDispatcherRule.testDispatcher) {
+        collectState()
+        viewModel.setShowCalculationDetails(true)
+        advanceUntilIdle()
+
+        val recreated = SettingsViewModel(repository)
+        backgroundScope.launch(mainDispatcherRule.testDispatcher) { recreated.uiState.collect {} }
+        advanceUntilIdle()
+        assertTrue(recreated.uiState.value.preferences.showCalculationDetails)
+    }
+
+    @Test
+    fun revokeAiConsent_turnsConsentOffWithMessage() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.setAiConsentGiven(true)
+        collectState()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.preferences.aiConsentGiven)
+
+        viewModel.revokeAiConsent()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.preferences.aiConsentGiven)
+        assertEquals(R.string.settings_ai_consent_revoked, viewModel.uiState.value.messageRes)
+        assertFalse("detail perhitungan tidak ikut berubah", viewModel.uiState.value.preferences.showCalculationDetails)
+    }
 }

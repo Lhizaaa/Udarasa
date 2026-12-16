@@ -1,11 +1,10 @@
 package com.udarasa.app.ui.assistant
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,12 +19,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
@@ -47,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +76,7 @@ import com.udarasa.app.domain.model.ChatRole
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.model.RiskLevel
+import com.udarasa.app.ui.LocalShowCalculationDetails
 import com.udarasa.app.ui.components.AiConsentDialog
 import com.udarasa.app.ui.components.AssistantAvatar
 import com.udarasa.app.ui.components.ChatBubble
@@ -183,13 +186,12 @@ fun AssistantContent(
                         }
                     }
                 }
-                if (uiState.messages.isEmpty()) {
-                    SuggestionChips(
-                        level = uiState.contextAssessment?.riskLevel ?: RiskLevel.MENENGAH,
-                        enabled = uiState.canSend,
-                        onSuggestionClick = onSuggestionClick,
-                    )
-                }
+                SuggestionChips(
+                    level = uiState.contextAssessment?.riskLevel,
+                    messages = uiState.messages,
+                    enabled = uiState.canSend,
+                    onSuggestionClick = onSuggestionClick,
+                )
                 uiState.errorMessage?.let { error ->
                     Text(
                         text = stringResource(error),
@@ -239,7 +241,7 @@ private fun AssistantTopBar(canClear: Boolean, onClearClick: () -> Unit) {
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AssistantAvatar(size = 40.dp)
+                AssistantAvatar(size = 40.dp, icon = Icons.Outlined.ChatBubbleOutline)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
@@ -294,14 +296,20 @@ private fun InfoBanner(
     }
 }
 
-/** Baris konteks (Figma "11 Asisten"): titik warna level + "Hasil cek terakhir: {status} · {tiupan napas} · PM2.5 …". */
+/**
+ * Baris konteks (Figma S11): titik warna level + "Hasil cek terakhir: {status}". Tiupan napas dan angka PM2.5
+ * hanya saat Detail perhitungan menyala.
+ */
 @Composable
 private fun ContextPill(assessment: RiskAssessment, modifier: Modifier = Modifier) {
     val level = assessment.riskLevel
+    val showDetails = LocalShowCalculationDetails.current
     val parts = buildList {
         add(stringResource(R.string.assistant_context_risk, stringResource(level.statusLabelRes())))
-        assessment.actionZone?.let { add(stringResource(it.simpleLabelRes())) }
-        assessment.pm25?.let { add(stringResource(R.string.assistant_context_pm25, it.roundToInt())) }
+        if (showDetails) {
+            assessment.actionZone?.let { add(stringResource(it.simpleLabelRes())) }
+            assessment.pm25?.let { add(stringResource(R.string.assistant_context_pm25, it.roundToInt())) }
+        }
     }
     Row(
         modifier = modifier
@@ -343,22 +351,34 @@ private fun EmptyConversation(modifier: Modifier = Modifier) {
     }
 }
 
-/** Tiga chip saran dokumen; chip pertama mengikuti level penilaian terakhir (default menengah). */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Chip saran (docs/SIMPLE_UX.md): "Kenapa hasil saya {status}?" (hanya bila ada hasil cek), beda obat, dan kapan ke IGD.
+ * Seperti Figma S11, chip tetap tampil di atas kolom input setelah percakapan dimulai; chip yang sudah ditanyakan disembunyikan.
+ */
 @Composable
 private fun SuggestionChips(
-    level: RiskLevel,
+    level: RiskLevel?,
+    messages: List<ChatMessage>,
     enabled: Boolean,
     onSuggestionClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val suggestions = listOf(
-        stringResource(R.string.assistant_suggestion_why_risk, stringResource(level.statusLabelRes()).lowercase(IndonesianLocale)),
-        stringResource(R.string.assistant_suggestion_medication),
-        stringResource(R.string.assistant_suggestion_emergency),
+    val suggestions = remainingSuggestions(
+        suggestions = listOfNotNull(
+            level?.let {
+                stringResource(R.string.assistant_suggestion_why_risk, stringResource(it.statusLabelRes()).lowercase(IndonesianLocale))
+            },
+            stringResource(R.string.assistant_suggestion_medication),
+            stringResource(R.string.assistant_suggestion_emergency),
+        ),
+        messages = messages,
     )
-    FlowRow(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    if (suggestions.isEmpty()) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         suggestions.forEach { suggestion ->
@@ -419,11 +439,17 @@ private fun MessageInput(
     }
 }
 
+/** Saran yang belum pernah dikirim pengguna (dibandingkan tanpa beda huruf besar/kecil dan spasi tepi). */
+internal fun remainingSuggestions(suggestions: List<String>, messages: List<ChatMessage>): List<String> {
+    val asked = messages.filter { it.role == ChatRole.USER }.map { it.text.trim().lowercase(IndonesianLocale) }.toSet()
+    return suggestions.filterNot { it.trim().lowercase(IndonesianLocale) in asked }
+}
+
 private val previewAssessment: RiskAssessment =
     FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).evaluate(RiskInput(1, 75.0, 45.0))
 
 private val previewMessages = listOf(
-    ChatMessage(1, ChatRole.USER, "Kenapa hasil saya hati-hati hari ini?", 0L, null),
+    ChatMessage(1, ChatRole.USER, "Jelaskan hasil cek saya dengan bahasa sederhana", 0L, null),
     ChatMessage(
         2,
         ChatRole.ASSISTANT,
@@ -434,7 +460,7 @@ private val previewMessages = listOf(
     ),
     ChatMessage(3, ChatRole.USER, "Sesak berat, obat semprot tidak membantu", 0L, null),
     ChatMessage(4, ChatRole.ASSISTANT, AssistantPrompts.EMERGENCY_REPLY, 0L, null, isSafetyNotice = true),
-    ChatMessage(5, ChatRole.USER, "Tips saat polusi tinggi?", 0L, null),
+    ChatMessage(5, ChatRole.USER, "Apa beda obat pencegah dan obat darurat?", 0L, null),
 )
 
 @Composable
@@ -468,6 +494,14 @@ private fun AssistantContentFilledPreview() {
             contextAssessment = previewAssessment,
         ),
     )
+}
+
+@Preview(name = "Detail perhitungan menyala")
+@Composable
+private fun AssistantContentDetailsPreview() {
+    CompositionLocalProvider(LocalShowCalculationDetails provides true) {
+        AssistantPreviewContent(AssistantUiState(messages = previewMessages.take(2), contextAssessment = previewAssessment))
+    }
 }
 
 @Preview(name = "Offline + mode demo")

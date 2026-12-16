@@ -4,15 +4,26 @@ import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
 import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
 import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
+import com.udarasa.app.domain.model.ActionZone
 import com.udarasa.app.domain.model.ActivityAdvice
+import com.udarasa.app.domain.model.ActivityAdviceStatus
 import com.udarasa.app.domain.model.AirQuality
+import com.udarasa.app.domain.model.AqiCategory
+import com.udarasa.app.domain.model.AsthmaControlLevel
+import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.domain.model.RiskInput
+import com.udarasa.app.domain.model.RiskLevel
+import com.udarasa.app.testutil.StringsXml
+import com.udarasa.app.ui.simple.simpleLabelRes
+import com.udarasa.app.ui.simple.statusLabelRes
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 
 class AssistantContextBuilderTest {
 
@@ -141,5 +152,57 @@ class AssistantContextBuilderTest {
         listOf("latitude", "longitude", "lintang", "bujur", "koordinat", "nama").forEach {
             assertFalse("konteks memuat '$it'", context.contains(it, ignoreCase = true))
         }
+    }
+
+    private fun String.labelLine(): String =
+        lines().firstOrNull { it.startsWith("- Label untuk pengguna:") } ?: error("baris label tidak ada:\n$this")
+
+    @Test
+    fun simpleLabelLine_isFirstAfterHeader_withWordsAndSafeTime() {
+        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
+
+        assertEquals(
+            "- Label untuk pengguna: status Hati-hati; gejala belum sepenuhnya terkendali; tiupan napas menurun; " +
+                "polusi kurang sehat; waktu paling aman 07.00–09.00.",
+            context.lines()[1],
+        )
+        val withoutTime = context.labelLine().replace("07.00–09.00", "")
+        assertFalse("baris label memuat angka: $withoutTime", withoutTime.any(Char::isDigit))
+        assertTrue("baris angka lama tetap ada", "skor 58,7/100" in context)
+    }
+
+    @Test
+    fun simpleLabelLine_ginaWithoutPef_andWithoutAssessment() {
+        val gina = GinaSymptomControlEvaluator().evaluate(RiskInput(3, null, null))
+        assertEquals(
+            "- Label untuk pengguna: status Waspada; gejala belum terkendali; tiupan napas belum diukur; polusi sedang.",
+            builder.build(gina, airQuality.copy(usAqiPm25 = 80), relieverUses7d = 0).labelLine(),
+        )
+        assertEquals(
+            "- Label untuk pengguna: status belum ada hasil cek; polusi belum ada data.",
+            builder.build(null, null, relieverUses7d = 0).labelLine(),
+        )
+    }
+
+    @Test
+    fun simpleLabelLine_postponeHealth_saysPostponeExercise() {
+        val postpone = adviceV1().copy(status = ActivityAdviceStatus.POSTPONE_HEALTH, basedOnRiskLevel = RiskLevel.TINGGI)
+        val line = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3, activityAdvice = postpone).labelLine()
+
+        assertTrue(line, line.endsWith("; tunda olahraga hari ini."))
+        assertFalse(line, "waktu paling aman" in line)
+    }
+
+    /** Teks label di builder harus sama dengan label `ui/simple/SimpleLabels` di strings.xml (huruf kecil kecuali status). */
+    @Test
+    fun simpleLabels_matchStringsXml() {
+        fun lower(id: Int) = StringsXml.text(id).lowercase(Locale.forLanguageTag("id-ID"))
+        RiskLevel.entries.forEach {
+            assertEquals(StringsXml.text(it.statusLabelRes()), AssistantContextBuilder.simpleStatus(it))
+        }
+        AsthmaControlLevel.entries.forEach { assertEquals(lower(it.simpleLabelRes()), AssistantContextBuilder.simpleControl(it)) }
+        (ActionZone.entries + listOf(null)).forEach { assertEquals(lower(it.simpleLabelRes()), AssistantContextBuilder.simpleZone(it)) }
+        Pm25Band.entries.forEach { assertEquals(lower(it.simpleLabelRes()), AssistantContextBuilder.simplePm25(it)) }
+        AqiCategory.entries.forEach { assertEquals(lower(it.simpleLabelRes()), AssistantContextBuilder.simpleAqi(it)) }
     }
 }

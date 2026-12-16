@@ -76,7 +76,6 @@ object AppViewModelProvider {
             SettingsViewModel(
                 userPreferencesRepository = container.userPreferencesRepository,
                 workScheduler = container.workScheduler,
-                assistantRepository = container.assistantRepository,
                 aiChatClient = container.aiChatClient,
             )
         }

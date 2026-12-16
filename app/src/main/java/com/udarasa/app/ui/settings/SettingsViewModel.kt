@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.udarasa.app.R
 import com.udarasa.app.data.ai.AiChatClient
 import com.udarasa.app.data.preferences.UserPreferencesRepository
-import com.udarasa.app.data.repository.AssistantRepository
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.domain.model.UserPreferences
 import com.udarasa.app.ui.onboarding.OnboardingViewModel
@@ -43,14 +42,14 @@ private data class SettingsControls(
 )
 
 /**
- * Profil & pengaturan: nama dan PEF terbaik (validasi sama dengan onboarding), jam pengingat,
- * notifikasi, tema, Detail perhitungan, dan bagian Asisten AI (cabut izin, hapus riwayat chat).
- * Semua disimpan di DataStore sehingga tema langsung berlaku lewat MainActivity.
+ * Profil & pengaturan: nama dan angka tiupan terbaik (validasi sama dengan onboarding), jam pengingat,
+ * notifikasi, tema, Izin Asisten AI (hanya bisa dicabut di sini; diberikan di layar Asisten), dan Detail perhitungan.
+ * Hapus riwayat chat ada di layar Asisten (docs/SIMPLE_UX.md). Semua disimpan di DataStore sehingga tema
+ * langsung berlaku lewat MainActivity.
  */
 class SettingsViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val workScheduler: WorkScheduler? = null,
-    private val assistantRepository: AssistantRepository? = null,
     aiChatClient: AiChatClient? = null,
 ) : ViewModel() {
 
@@ -151,10 +150,6 @@ class SettingsViewModel(
         persist(successMessage = R.string.settings_ai_consent_revoked) {
             userPreferencesRepository.setAiConsentGiven(false)
         }
-    }
-
-    fun clearChatHistory() {
-        persist(successMessage = R.string.settings_ai_history_cleared) { assistantRepository?.clearHistory() }
     }
 
     /** Hanya dipanggil dari tombol debug: menjalankan kedua worker sekali untuk demo notifikasi. */

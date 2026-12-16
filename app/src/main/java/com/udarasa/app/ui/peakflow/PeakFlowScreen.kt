@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
@@ -72,8 +73,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -84,18 +87,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.model.ActionZone
+import com.udarasa.app.ui.LocalShowCalculationDetails
 import com.udarasa.app.ui.components.ActionZoneBadge
+import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDayInitial
 import com.udarasa.app.util.toDayLabel
 import com.udarasa.app.util.toLocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 private const val SCALE_MAX_PERCENT = 120f
 private const val MAX_PEF_DIGITS = 3
+private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
 @Composable
 fun PeakFlowScreen(
@@ -222,6 +229,7 @@ fun PeakFlowContent(
                 onDone = { valueText.toIntOrNull()?.let(onSave) },
                 modifier = Modifier.widthIn(max = 640.dp),
             )
+            HowToMeasureRow(modifier = Modifier.widthIn(max = 640.dp))
             ZoneScaleCard(percent = percent, modifier = Modifier.widthIn(max = 640.dp))
             HistoryChartCard(days = uiState.lastSevenDays, modifier = Modifier.widthIn(max = 640.dp))
         }
@@ -337,7 +345,11 @@ private fun InputCard(
         ) {
             Text(
                 text = if (percent != null && personalBest != null) {
-                    stringResource(R.string.peak_flow_percent_of_best, percent.roundToInt().toString(), personalBest)
+                    stringResource(
+                        R.string.peak_flow_percent_of_best,
+                        stringResource(zone.simpleLabelRes()).lowercase(IndonesianLocale),
+                        percent.roundToInt().toString(),
+                    )
                 } else {
                     stringResource(R.string.peak_flow_percent_placeholder)
                 },
@@ -351,8 +363,50 @@ private fun InputCard(
     }
 }
 
+/**
+ * Baris "?" yang bisa diketuk (Figma S06): membuka satu kalimat cara mengukur tiupan napas.
+ * Tahap 13E menggantinya dengan lembar "Apa itu tiupan napas?".
+ */
+@Composable
+private fun HowToMeasureRow(modifier: Modifier = Modifier) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val state = stringResource(if (expanded) R.string.peak_flow_help_expanded else R.string.peak_flow_help_collapsed)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = state }
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.HelpOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.peak_flow_help_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Text(
+                text = stringResource(R.string.peak_flow_help_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 32.dp, end = 4.dp, bottom = 4.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun ZoneScaleCard(percent: Double?, modifier: Modifier = Modifier) {
+    val showDetails = LocalShowCalculationDetails.current
     val knob by animateFloatAsState(
         targetValue = ((percent ?: 0.0).toFloat() / SCALE_MAX_PERCENT).coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 400),
@@ -384,9 +438,15 @@ private fun ZoneScaleCard(percent: Double?, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ScaleLabel(stringResource(R.string.peak_flow_zone_scale_red))
-            ScaleLabel(stringResource(R.string.peak_flow_zone_scale_yellow))
-            ScaleLabel(stringResource(R.string.peak_flow_zone_scale_green))
+            if (showDetails) {
+                ScaleLabel(stringResource(R.string.peak_flow_zone_scale_red))
+                ScaleLabel(stringResource(R.string.peak_flow_zone_scale_yellow))
+                ScaleLabel(stringResource(R.string.peak_flow_zone_scale_green))
+            } else {
+                ScaleLabel(stringResource(ActionZone.MERAH.simpleLabelRes()))
+                ScaleLabel(stringResource(ActionZone.KUNING.simpleLabelRes()))
+                ScaleLabel(stringResource(ActionZone.HIJAU.simpleLabelRes()))
+            }
         }
     }
 }

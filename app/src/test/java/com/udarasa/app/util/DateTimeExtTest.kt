@@ -31,4 +31,11 @@ class DateTimeExtTest {
 
     @Test
     fun utc_isGmt() = assertEquals("13.00 GMT", labelAt(ZoneOffset.UTC))
+
+    @Test
+    fun monthYearLabel_isShortIndonesianMonth() {
+        val jakarta = ZoneId.of("Asia/Jakarta")
+        val millis = LocalDateTime.of(2026, 12, 5, 9, 0).atZone(jakarta).toInstant().toEpochMilli()
+        assertEquals("Des 2026", millis.toMonthYearLabel(jakarta))
+    }
 }

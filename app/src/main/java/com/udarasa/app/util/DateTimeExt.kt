@@ -13,6 +13,7 @@ private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH.mm", ID_LO
 private val SHORT_DAY_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", ID_LOCALE)
 private val SHORT_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", ID_LOCALE)
 private val FULL_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE", ID_LOCALE)
+private val MONTH_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", ID_LOCALE)
 
 /** "Sabtu, 5 Desember" — tanggal dalam bahasa Indonesia untuk epoch milidetik. */
 fun Long.toDayDateLabel(zone: ZoneId = ZoneId.systemDefault()): String =
@@ -44,6 +45,10 @@ private fun Int.toZoneAbbreviation(): String = when (this) {
         if (minutes == 0) "GMT$sign$hours" else "GMT$sign$hours.${minutes.toString().padStart(2, '0')}"
     }
 }
+
+/** "Des 2026" — bulan singkat dan tahun (subjudul "Pengguna sejak" di Profil). */
+fun Long.toMonthYearLabel(zone: ZoneId = ZoneId.systemDefault()): String =
+    MONTH_YEAR.format(Instant.ofEpochMilli(this).atZone(zone)).replace(".", "")
 
 /** "Sab, 5 Des" — tanggal ringkas untuk daftar riwayat. */
 fun Long.toShortDayDateLabel(zone: ZoneId = ZoneId.systemDefault()): String =

@@ -110,16 +110,16 @@ class AssistantViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onInputChange("Apa arti zona kuning?")
+        viewModel.onInputChange("Apa beda obat pencegah dan obat darurat?")
         viewModel.send()
         advanceUntilIdle()
 
         assertEquals("input dikosongkan setelah kirim", "", viewModel.uiState.value.input)
         val messages = viewModel.messages()
         assertEquals(listOf(ChatRole.USER, ChatRole.ASSISTANT), messages.map { it.role })
-        assertEquals("Apa arti zona kuning?", messages[0].text)
+        assertEquals("Apa beda obat pencegah dan obat darurat?", messages[0].text)
         assertFalse(messages[1].isSafetyNotice)
-        assertTrue(messages[1].text, "Zona kuning" in messages[1].text)
+        assertTrue(messages[1].text, "Obat pencegah" in messages[1].text)
         assertEquals(1, aiChatClient.calls)
         assertFalse(viewModel.uiState.value.isSending)
         assertNull(viewModel.uiState.value.errorMessage)
@@ -238,5 +238,59 @@ class AssistantViewModelTest {
         viewModel.clearHistory()
         advanceUntilIdle()
         assertTrue(viewModel.messages().isEmpty())
+    }
+
+    private fun resultPromptHandle(assessmentId: Long) = SavedStateHandle(
+        mapOf(
+            Screen.Assistant.ARG_PROMPT to RESULT_PROMPT,
+            Screen.Assistant.ARG_ASSESSMENT_ID to assessmentId,
+        ),
+    )
+
+    @Test
+    fun resultPrompt_withConsent_sentImmediatelyWithAssessmentAndSimpleInstruction() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            giveConsent()
+            val viewModel = createViewModel(savedStateHandle = resultPromptHandle(assessmentId = 42L))
+            advanceUntilIdle()
+
+            val question = viewModel.messages().single { it.role == ChatRole.USER }
+            assertEquals(RESULT_PROMPT, question.text)
+            assertEquals(42L, question.assessmentId)
+            assertEquals("input tidak diisi; prompt langsung terkirim", "", viewModel.uiState.value.input)
+            assertEquals(1, aiChatClient.calls)
+            val instruction = requireNotNull(aiChatClient.lastSystemInstruction) { "AI tidak dipanggil" }
+            assertTrue(instruction.startsWith(AssistantPrompts.SYSTEM_INSTRUCTION))
+            assertTrue(instruction, "- Label untuk pengguna:" in instruction)
+        }
+
+    @Test
+    fun resultPrompt_withoutConsent_waitsForConsentDialog() = runTest(mainDispatcherRule.testDispatcher) {
+        val viewModel = createViewModel(savedStateHandle = resultPromptHandle(assessmentId = 42L))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.needsConsent)
+        assertTrue(viewModel.messages().isEmpty())
+        assertEquals(0, aiChatClient.calls)
+
+        viewModel.giveConsent()
+        advanceUntilIdle()
+        assertEquals(listOf(RESULT_PROMPT), viewModel.messages().filter { it.role == ChatRole.USER }.map { it.text })
+        assertEquals(1, aiChatClient.calls)
+    }
+
+    @Test
+    fun remainingSuggestions_hidesAlreadyAskedQuestions() {
+        val suggestions = listOf("Kenapa hasil saya hati-hati?", "Apa beda obat pencegah dan obat darurat?", "Kapan harus ke IGD?")
+        val messages = listOf(
+            ChatMessage(1, ChatRole.USER, " kapan harus ke igd? ", 0L, null),
+            ChatMessage(2, ChatRole.ASSISTANT, "Apa beda obat pencegah dan obat darurat?", 0L, null),
+        )
+
+        assertEquals(suggestions.take(2), remainingSuggestions(suggestions, messages))
+        assertEquals(suggestions, remainingSuggestions(suggestions, emptyList()))
+    }
+
+    private companion object {
+        const val RESULT_PROMPT = "Jelaskan hasil cek saya dengan bahasa sederhana"
     }
 }

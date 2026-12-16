@@ -1,7 +1,9 @@
 package com.udarasa.app.ui.settings
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
@@ -32,10 +34,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Science
@@ -83,9 +86,10 @@ import com.udarasa.app.R
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.domain.model.UserPreferences
 import com.udarasa.app.ui.onboarding.isNotificationPermissionGranted
+import com.udarasa.app.ui.components.DataSourceText
 import com.udarasa.app.ui.components.UdarasaTextField
-import com.udarasa.app.ui.components.linkedStringResource
 import com.udarasa.app.ui.theme.UdarasaTheme
+import com.udarasa.app.util.toMonthYearLabel
 import java.util.Locale
 
 @StringRes
@@ -143,6 +147,7 @@ fun SettingsScreen(
         }
     }
     val needsPermission = !notificationGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val userSinceMillis = remember(context) { context.firstInstallTimeOrNull() }
     val snackbarHostState = remember { SnackbarHostState() }
     val message = uiState.messageRes?.let { stringResource(it) }
     LaunchedEffect(message) {
@@ -170,7 +175,8 @@ fun SettingsScreen(
         },
         onThemeModeChange = viewModel::setThemeMode,
         onRevokeAiConsent = viewModel::revokeAiConsent,
-        onClearChatHistory = viewModel::clearChatHistory,
+        onShowCalculationDetailsChange = viewModel::setShowCalculationDetails,
+        userSinceMillis = userSinceMillis,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         notificationPermanentlyDenied = permanentlyDenied && needsPermission,
@@ -183,6 +189,22 @@ fun SettingsScreen(
             }
         },
     )
+}
+
+/**
+ * Tanggal aplikasi pertama dipasang, untuk "Pengguna sejak …". Data Udarasa tidak ikut cadangan cloud, jadi
+ * pasang ulang berarti mulai dari awal dan tanggal ini tetap cocok dengan data di perangkat.
+ */
+private fun Context.firstInstallTimeOrNull(): Long? = try {
+    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, 0)
+    }
+    info.firstInstallTime.takeIf { it > 0 }
+} catch (e: PackageManager.NameNotFoundException) {
+    null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -200,7 +222,8 @@ fun SettingsContent(
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     onRevokeAiConsent: () -> Unit = {},
-    onClearChatHistory: () -> Unit = {},
+    onShowCalculationDetailsChange: (Boolean) -> Unit = {},
+    userSinceMillis: Long? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     versionName: String = BuildConfig.VERSION_NAME,
     notificationPermanentlyDenied: Boolean = false,
@@ -211,7 +234,6 @@ fun SettingsContent(
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }
-    var showClearChatDialog by rememberSaveable { mutableStateOf(false) }
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
@@ -231,7 +253,12 @@ fun SettingsContent(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = itemModifier,
                 )
-                ProfileCard(preferences = preferences, onEdit = onEditProfile, modifier = itemModifier)
+                ProfileCard(
+                    preferences = preferences,
+                    userSinceMillis = userSinceMillis,
+                    onEdit = onEditProfile,
+                    modifier = itemModifier,
+                )
                 SettingsCard(modifier = itemModifier) {
                     SettingsRow(
                         icon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
@@ -243,12 +270,22 @@ fun SettingsContent(
                         onClick = { showTimePicker = true },
                     )
                     RowDivider()
-                    NotificationRow(
-                        checked = preferences.notificationsEnabled && notificationPermissionGranted,
-                        onCheckedChange = onNotificationsChange,
+                    SettingsRow(
+                        icon = { Icon(Icons.Outlined.MonitorHeart, contentDescription = null) },
+                        title = stringResource(R.string.settings_pef_best_title),
+                        subtitle = preferences.personalBestPef?.let { stringResource(R.string.settings_pef_best_value, it) }
+                            ?: stringResource(R.string.settings_pef_best_unset),
+                        onClick = onEditProfile,
+                    )
+                    RowDivider()
+                    SwitchRow(
+                        icon = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
+                        title = stringResource(R.string.settings_notifications_title),
                         subtitle = stringResource(
                             if (notificationPermanentlyDenied) R.string.settings_notifications_denied else R.string.settings_notifications_body,
                         ),
+                        checked = preferences.notificationsEnabled && notificationPermissionGranted,
+                        onCheckedChange = onNotificationsChange,
                     )
                     RowDivider()
                     SettingsRow(
@@ -265,14 +302,15 @@ fun SettingsContent(
                         onClick = { showAboutDialog = true },
                     )
                 }
-                AssistantSettingsCard(
+                PrivacyCard(
                     consentGiven = preferences.aiConsentGiven,
-                    isDemoMode = uiState.isAiDemoMode,
                     onRevokeConsent = onRevokeAiConsent,
-                    onClearHistory = { showClearChatDialog = true },
+                    showCalculationDetails = preferences.showCalculationDetails,
+                    onShowCalculationDetailsChange = onShowCalculationDetailsChange,
+                    isDemoMode = uiState.isAiDemoMode,
+                    versionName = versionName,
                     modifier = itemModifier,
                 )
-                DataSourceCard(versionName = versionName, modifier = itemModifier)
                 if (showDebugTools) {
                     DebugToolsCard(onTestNotifications = onTestNotifications, modifier = itemModifier)
                 }
@@ -311,40 +349,18 @@ fun SettingsContent(
             onDismiss = { showThemeDialog = false },
         )
     }
-    if (showClearChatDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearChatDialog = false },
-            icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
-            title = { Text(stringResource(R.string.assistant_clear_dialog_title)) },
-            text = { Text(stringResource(R.string.assistant_clear_dialog_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onClearChatHistory()
-                        showClearChatDialog = false
-                    },
-                ) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearChatDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
     if (showAboutDialog) {
-        AlertDialog(
-            onDismissRequest = { showAboutDialog = false },
-            icon = { Icon(Icons.Outlined.Info, contentDescription = null) },
-            title = { Text(stringResource(R.string.settings_about_title)) },
-            text = { Text(stringResource(R.string.settings_about_dialog_body)) },
-            confirmButton = {
-                TextButton(onClick = { showAboutDialog = false }) { Text(stringResource(R.string.action_close)) }
-            },
-        )
+        AboutDialog(versionName = versionName, onDismiss = { showAboutDialog = false })
     }
 }
 
 @Composable
-private fun ProfileCard(preferences: UserPreferences, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+private fun ProfileCard(
+    preferences: UserPreferences,
+    userSinceMillis: Long?,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(
         onClick = onEdit,
         modifier = modifier,
@@ -371,12 +387,13 @@ private fun ProfileCard(preferences: UserPreferences, onEdit: () -> Unit, modifi
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = preferences.personalBestPef?.let { stringResource(R.string.settings_pef_best, it) }
-                        ?: stringResource(R.string.settings_pef_best_unset),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                userSinceMillis?.let { since ->
+                    Text(
+                        text = stringResource(R.string.settings_user_since, since.toMonthYearLabel()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Text(
                 text = stringResource(R.string.settings_edit),
@@ -453,126 +470,119 @@ private fun SettingsRow(
     }
 }
 
+/** Baris dengan sakelar; seluruh baris dapat diketuk (target sentuh ≥ 48dp). [enabled] false → sakelar tidak bisa diubah. */
 @Composable
-private fun NotificationRow(
+private fun SwitchRow(
+    icon: @Composable () -> Unit,
+    title: String,
+    subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    subtitle: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowIcon { Icon(Icons.Outlined.Notifications, contentDescription = null) }
+        RowIcon(icon)
         Spacer(Modifier.width(12.dp))
-        RowTexts(
-            title = stringResource(R.string.settings_notifications_title),
-            subtitle = subtitle,
-            modifier = Modifier.weight(1f),
-        )
+        RowTexts(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
-/** Bagian "Asisten AI": status persetujuan data (bisa dicabut), hapus riwayat chat, dan label mode demo. */
+/**
+ * Kartu bawah Profil (Figma S10): Izin Asisten AI (sakelar; mematikan = mencabut izin, memberi izin hanya dari layar
+ * Asisten), sakelar Detail perhitungan, label mode demo, dan versi aplikasi.
+ */
 @Composable
-private fun AssistantSettingsCard(
+private fun PrivacyCard(
     consentGiven: Boolean,
-    isDemoMode: Boolean,
     onRevokeConsent: () -> Unit,
-    onClearHistory: () -> Unit,
+    showCalculationDetails: Boolean,
+    onShowCalculationDetailsChange: (Boolean) -> Unit,
+    isDemoMode: Boolean,
+    versionName: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.settings_ai_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-        )
-        SettingsCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RowIcon { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) }
-                Spacer(Modifier.width(12.dp))
-                RowTexts(
-                    title = stringResource(R.string.settings_ai_consent_title),
-                    subtitle = stringResource(
-                        if (consentGiven) R.string.settings_ai_consent_given else R.string.settings_ai_consent_not_given,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                if (consentGiven) {
-                    Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = onRevokeConsent, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.settings_ai_revoke))
-                    }
-                }
-            }
-            RowDivider()
-            SettingsRow(
-                icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
-                title = stringResource(R.string.assistant_clear_history),
-                subtitle = stringResource(R.string.settings_ai_clear_history_body),
-                onClick = onClearHistory,
-            )
-            if (isDemoMode) {
-                RowDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RowIcon { Icon(Icons.Outlined.Science, contentDescription = null) }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.settings_ai_demo_mode),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DataSourceCard(versionName: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.settings_data_source_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = linkedStringResource(R.string.air_quality_attribution),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+            SwitchRow(
+                icon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                title = stringResource(R.string.settings_ai_consent_title),
+                subtitle = stringResource(
+                    if (consentGiven) R.string.settings_ai_consent_given else R.string.settings_ai_consent_not_given,
+                ),
+                checked = consentGiven,
+                enabled = consentGiven,
+                onCheckedChange = { enabled -> if (!enabled) onRevokeConsent() },
             )
-            Text(
-                text = stringResource(R.string.settings_data_source_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SwitchRow(
+                icon = { Icon(Icons.Outlined.Calculate, contentDescription = null) },
+                title = stringResource(R.string.settings_details_title),
+                subtitle = stringResource(R.string.settings_details_body),
+                checked = showCalculationDetails,
+                onCheckedChange = onShowCalculationDetailsChange,
             )
-            Text(
-                text = stringResource(R.string.settings_version, versionName),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (isDemoMode) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Science, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.settings_ai_demo_mode),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_version, versionName),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
+}
+
+/** Dialog "Tentang Udarasa": 3 kalimat, versi, lalu atribusi sumber data berlisensi (sama dengan dialog di Polusi). */
+@Composable
+private fun AboutDialog(versionName: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+        title = { Text(stringResource(R.string.settings_about_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.settings_about_dialog_body), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = stringResource(R.string.settings_version, versionName),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(stringResource(R.string.air_quality_data_source), style = MaterialTheme.typography.titleSmall)
+                DataSourceText()
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }
 
 /** Hanya tampil di build debug (demo Expo): menjalankan kedua worker sekali tanpa menunggu jadwal. */
@@ -696,7 +706,7 @@ private fun SettingsContentPreview() {
             notificationPermissionGranted = true,
             onEditProfile = {}, onEditNameChange = {}, onEditPefChange = {}, onSaveProfile = {},
             onCancelEditProfile = {}, onReminderTimeChange = { _, _ -> }, onNotificationsChange = {},
-            onThemeModeChange = {}, versionName = "1.0", showDebugTools = true,
+            onThemeModeChange = {}, versionName = "1.0", showDebugTools = true, userSinceMillis = 1_796_418_000_000L,
         )
     }
 }

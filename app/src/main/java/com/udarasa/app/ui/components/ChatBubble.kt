@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -73,15 +74,18 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
     }
 }
 
-/** Avatar bulat asisten (ikon `AutoAwesome` di atas `primaryContainer`); 28dp di gelembung, 40dp di header. */
+/**
+ * Avatar bulat asisten di atas `primaryContainer`: ikon `AutoAwesome` 28dp di gelembung; header memakai
+ * `ChatBubbleOutline` 40dp (Figma S11, sama dengan ikon tab Asisten).
+ */
 @Composable
-fun AssistantAvatar(modifier: Modifier = Modifier, size: Dp = 28.dp) {
+fun AssistantAvatar(modifier: Modifier = Modifier, size: Dp = 28.dp, icon: ImageVector = Icons.Rounded.AutoAwesome) {
     Box(
         modifier = modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Rounded.AutoAwesome,
+            imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(size * 0.55f),

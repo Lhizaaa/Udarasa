@@ -3,16 +3,15 @@ package com.udarasa.app.notification
 import com.udarasa.app.R
 import com.udarasa.app.domain.evaluator.PM25_ALERT_THRESHOLD
 import com.udarasa.app.domain.model.ActivityWindow
+import com.udarasa.app.testutil.StringsXml
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import javax.xml.parsers.DocumentBuilderFactory
 
 /** Isi notifikasi polusi (docs/SIMPLE_UX.md §Notifikasi): pilihan judul/isi, baris "Waktu paling aman", tanpa angka. */
 class NotificationHelperTest {
@@ -54,10 +53,10 @@ class NotificationHelperTest {
         assertTrue(text.bestWindowTomorrow)
     }
 
-    /** strings.xml dibaca langsung (test JVM tanpa Robolectric); direktori kerja test = modul `app`. */
+    /** strings.xml dibaca langsung lewat [StringsXml] (test JVM tanpa Robolectric). */
     @Test
     fun notificationStrings_useSimpleWords_withoutNumbersOrTechnicalTerms() {
-        val strings = readStrings()
+        val strings = StringsXml.strings
         val keys = listOf(
             "notification_channel_air_quality",
             "notification_channel_air_quality_description",
@@ -84,16 +83,6 @@ class NotificationHelperTest {
         assertEquals("Pengingat obat", strings["notification_channel_medication"])
         assertEquals("Polusi diperkirakan tinggi", strings["notification_air_quality_title"])
         assertEquals("Waktu paling aman: %1\$s.", strings["notification_air_quality_best_window"])
-    }
-
-    private fun readStrings(): Map<String, String> {
-        val file = File("src/main/res/values/strings.xml")
-        require(file.exists()) { "strings.xml tidak ditemukan dari ${File(".").absolutePath}" }
-        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
-        return (0 until nodes.length).associate { index ->
-            val node = nodes.item(index)
-            node.attributes.getNamedItem("name").nodeValue to node.textContent
-        }
     }
 
     private companion object {

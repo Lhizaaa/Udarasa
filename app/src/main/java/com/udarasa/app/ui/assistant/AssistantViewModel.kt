@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * State layar Tanya. [contextAssessment] = penilaian yang dibahas (argumen rute) atau penilaian terakhir,
+ * State layar Asisten. [contextAssessment] = penilaian yang dibahas (argumen rute) atau penilaian terakhir,
  * ditampilkan sebagai baris konteks agar pengguna tahu data apa yang dipakai asisten.
  */
 data class AssistantUiState(

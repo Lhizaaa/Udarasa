@@ -105,6 +105,6 @@ class GeminiDtosTest {
         )
         val config = encoded.getValue("generationConfig").jsonObject
         assertEquals(0.3, config.getValue("temperature").jsonPrimitive.double, 0.0)
-        assertEquals(512, config.getValue("maxOutputTokens").jsonPrimitive.int)
+        assertEquals(256, config.getValue("maxOutputTokens").jsonPrimitive.int)
     }
 }

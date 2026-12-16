@@ -7,6 +7,7 @@ import com.udarasa.app.domain.model.ActivityWindow
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.domain.model.AsthmaControlLevel
+import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.util.toLocalDate
@@ -16,10 +17,14 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Menyusun konteks teks untuk AI dari hasil SPK, kualitas udara, dan pemakaian pelega.
+ * Menyusun konteks teks untuk AI dari hasil SPK, kualitas udara, dan pemakaian obat darurat.
  * Data minimal demi privasi: tanpa nama pengguna dan tanpa koordinat (`latitude`/`longitude` tidak pernah dibaca),
  * dan angka disajikan sebagai hasil sistem yang tidak boleh dihitung ulang oleh AI (termasuk jendela aktivitas,
  * yang dihitung aplikasi; AI hanya boleh menjelaskannya). [zoneId] menentukan jam lokal jendela aktivitas.
+ *
+ * Baris pertama "Label untuk pengguna" memuat kata sederhana tanpa angka (kecuali jam) agar AI menulis dengan istilah
+ * yang sama dengan layar (docs/SIMPLE_UX.md). Teksnya sengaja ditulis di sini supaya domain tetap bebas Android;
+ * `AssistantContextBuilderTest` memastikan sama dengan label `ui/simple/SimpleLabels` di strings.xml.
  */
 class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault()) {
 
@@ -30,6 +35,7 @@ class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault(
         activityAdvice: ActivityAdvice? = null,
     ): String = buildString {
         appendLine("Konteks dari aplikasi Udarasa (hasil sistem, jangan dihitung ulang):")
+        appendLine(simpleLabelLine(assessment, airQuality, activityAdvice))
         if (assessment == null) {
             appendLine("- Penilaian risiko: belum ada.")
         } else {
@@ -57,7 +63,39 @@ class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault(
             appendLine("- Kualitas udara terkini (prakiraan model CAMS): $pm25$aqi.")
         }
         activityAdvice?.let { appendLine(it.contextLine()) }
-        append("- Pemakaian obat pelega 7 hari terakhir: $relieverUses7d kali.")
+        append("- Pemakaian obat darurat (pelega) 7 hari terakhir: $relieverUses7d kali.")
+    }
+
+    /** "- Label untuk pengguna: status Hati-hati; gejala …; tiupan napas …; polusi …; waktu paling aman 15.00–17.00." */
+    private fun simpleLabelLine(
+        assessment: RiskAssessment?,
+        airQuality: AirQuality?,
+        activityAdvice: ActivityAdvice?,
+    ): String {
+        val parts = buildList {
+            if (assessment == null) {
+                add("status belum ada hasil cek")
+            } else {
+                add("status ${simpleStatus(assessment.riskLevel)}")
+                add("gejala ${simpleControl(assessment.controlLevel)}")
+                add("tiupan napas ${simpleZone(assessment.actionZone)}")
+            }
+            val pollution = assessment?.pm25?.let { simplePm25(Pm25Band.fromPm25(it)) }
+                ?: airQuality?.usAqiPm25?.let { simpleAqi(AqiCategory.fromUsAqi(it)) }
+                ?: "belum ada data"
+            add("polusi $pollution")
+            activityAdvice?.simpleTimePart()?.let(::add)
+        }
+        return "- Label untuk pengguna: ${parts.joinToString("; ")}."
+    }
+
+    private fun ActivityAdvice.simpleTimePart(): String? {
+        val best = bestWindow
+        return when {
+            status == ActivityAdviceStatus.POSTPONE_HEALTH -> "tunda olahraga hari ini"
+            status == ActivityAdviceStatus.NO_DATA || best == null -> null
+            else -> "waktu paling aman ${best.timeRange(generatedAt)}"
+        }
     }
 
     /** "- Jendela aktivitas (dihitung aplikasi): 07.00–09.00, PM2.5 maks 10 µg/m³, status RECOMMENDED." */
@@ -105,7 +143,43 @@ class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault(
         AqiCategory.BERBAHAYA -> "berbahaya"
     }
 
-    private companion object {
-        val ID_LOCALE: Locale = Locale.forLanguageTag("id-ID")
+    /** Kata sederhana yang sama dengan `ui/simple/SimpleLabels` (status berhuruf kapital, sisanya huruf kecil). */
+    internal companion object {
+        private val ID_LOCALE: Locale = Locale.forLanguageTag("id-ID")
+
+        fun simpleStatus(level: RiskLevel): String = when (level) {
+            RiskLevel.RENDAH -> "Aman"
+            RiskLevel.MENENGAH -> "Hati-hati"
+            RiskLevel.TINGGI -> "Waspada"
+        }
+
+        fun simpleControl(level: AsthmaControlLevel): String = when (level) {
+            AsthmaControlLevel.TERKONTROL -> "terkendali"
+            AsthmaControlLevel.TERKONTROL_SEBAGIAN -> "belum sepenuhnya terkendali"
+            AsthmaControlLevel.TIDAK_TERKONTROL -> "belum terkendali"
+        }
+
+        fun simpleZone(zone: ActionZone?): String = when (zone) {
+            ActionZone.HIJAU -> "baik"
+            ActionZone.KUNING -> "menurun"
+            ActionZone.MERAH -> "sangat menurun"
+            null -> "belum diukur"
+        }
+
+        fun simplePm25(band: Pm25Band): String = when (band) {
+            Pm25Band.BAIK -> "baik"
+            Pm25Band.SEDANG -> "sedang"
+            Pm25Band.BURUK -> "kurang sehat"
+            Pm25Band.SANGAT_BURUK -> "tidak sehat"
+        }
+
+        fun simpleAqi(category: AqiCategory): String = when (category) {
+            AqiCategory.BAIK -> "baik"
+            AqiCategory.SEDANG -> "sedang"
+            AqiCategory.TIDAK_SEHAT_SENSITIF -> "kurang sehat"
+            AqiCategory.TIDAK_SEHAT -> "tidak sehat"
+            AqiCategory.SANGAT_TIDAK_SEHAT -> "sangat tidak sehat"
+            AqiCategory.BERBAHAYA -> "berbahaya"
+        }
     }
 }

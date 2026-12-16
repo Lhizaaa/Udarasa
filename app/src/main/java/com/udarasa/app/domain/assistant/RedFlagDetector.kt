@@ -1,7 +1,7 @@
 package com.udarasa.app.domain.assistant
 
 /**
- * Pendeteksi tanda bahaya asma dari teks bahasa Indonesia (sesak berat, sulit bicara, kebiruan, pelega tidak
+ * Pendeteksi tanda bahaya asma dari teks bahasa Indonesia (sesak berat, sulit bicara, kebiruan, obat darurat/pelega tidak
  * membantu, pingsan). Sengaja konservatif: lebih baik salah memperingatkan daripada melewatkan keadaan darurat,
  * karena pesan darurat dijawab aplikasi tanpa AI.
  */
@@ -28,7 +28,7 @@ class RedFlagDetector {
             Regex("\\b$NOT (bisa|dapat|mampu|sanggup) $BREATHE\\b"),
             Regex("\\b(sulit|susah|tidak bisa|gak bisa|nggak bisa|tak bisa) (ber)?bicara\\b"),
             Regex("\\b(bibir|kuku|wajah|muka)( \\w+)? (ke)?biru(an)?\\b"),
-            Regex("\\b(pelega|inhaler|obat semprot|ventolin|salbutamol)( \\w+)? $NOT (membantu|mempan|ngefek|berefek|bekerja|menolong)\\b"),
+            Regex("\\b(pelega|obat darurat|inhaler|obat semprot|ventolin|salbutamol)( \\w+){0,2} $NOT (membantu|mempan|ngefek|berefek|bekerja|menolong)\\b"),
             Regex("\\b(pingsan|tidak sadar|hilang kesadaran|kesadaran menurun)\\b"),
         )
     }

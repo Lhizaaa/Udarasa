@@ -84,15 +84,15 @@
     <string name="onboarding_intro2_body">Jawab 4 pertanyaan singkat dan ukur tiupan napas. Udarasa menggabungkannya dengan kondisi polusi untuk melihat risiko kambuh.</string>
     <string name="onboarding_step">Langkah 3 dari 3</string>
     <string name="onboarding_profile_title">Kenalan dulu, yuk</string>
-    <string name="onboarding_profile_body">Angka ini dipakai untuk menilai tiupan napas Anda.</string>
+    <string name="onboarding_profile_body">Dipakai untuk menilai tiupan napas Anda.</string>
     <string name="onboarding_name_label">Nama panggilan</string>
     <string name="onboarding_pef_label">Tiupan napas terbaik (L/menit)</string>
     <string name="onboarding_pef_hint">Angka tiupan tertinggi saat asma Anda terasa baik. Biasanya dari dokter.</string>
     <string name="onboarding_permissions_title">Izin yang dibutuhkan</string>
     <string name="onboarding_permission_location_title">Lokasi perkiraan</string>
-    <string name="onboarding_permission_location_body">Untuk data polusi di kota Anda. Tidak melacak lokasi tepat.</string>
+    <string name="onboarding_permission_location_body">Untuk melihat polusi di kota Anda. Tidak melacak lokasi tepat.</string>
     <string name="onboarding_permission_notification_title">Notifikasi</string>
-    <string name="onboarding_permission_notification_body">Pengingat obat &amp; peringatan polusi.</string>
+    <string name="onboarding_permission_notification_body">Pengingat obat dan peringatan polusi.</string>
     <string name="onboarding_permission_granted">Izin diberikan</string>
     <string name="onboarding_permission_request">Ketuk untuk mengizinkan</string>
     <string name="onboarding_save">Simpan &amp; Mulai</string>
@@ -153,12 +153,16 @@
 
     <!-- Ukur tiupan napas -->
     <string name="peak_flow_title">Ukur Tiupan Napas</string>
-    <string name="peak_flow_input_label">Angka tiupan napas</string>
+    <string name="peak_flow_input_label">Hasil tiupan napas</string>
     <string name="peak_flow_unit">L/menit</string>
     <string name="peak_flow_input_placeholder">0</string>
-    <string name="peak_flow_percent_of_best">%1$s%% dari terbaik (%2$d)</string>
+    <string name="peak_flow_percent_of_best">Tiupan napas Anda: %1$s (%2$s%% dari terbaik)</string>
     <string name="peak_flow_percent_placeholder">Masukkan angka untuk melihat hasilnya</string>
-    <string name="peak_flow_zone_scale_title">Posisi tiupan napas Anda</string>
+    <string name="peak_flow_zone_scale_title">Posisi Anda</string>
+    <string name="peak_flow_help_title">Apa itu tiupan napas?</string>
+    <string name="peak_flow_help_body">Tiup sekuat-kuatnya ke alat peak flow, lalu masukkan angkanya.</string>
+    <string name="peak_flow_help_expanded">terbuka</string>
+    <string name="peak_flow_help_collapsed">tertutup</string>
     <string name="peak_flow_zone_scale_red">Sangat menurun &lt; 50%</string>
     <string name="peak_flow_zone_scale_yellow">Menurun 50–79%</string>
     <string name="peak_flow_zone_scale_green">Baik ≥ 80%</string>
@@ -225,7 +229,7 @@
     <string name="history_this_week">Minggu ini</string>
     <string name="history_last_week">Minggu lalu</string>
     <string name="history_earlier">Sebelumnya</string>
-    <string name="history_item_detail">%1$s · %2$s · %3$s</string>
+    <string name="history_item_description">%1$s, %2$s</string>
     <string name="history_method_fuzzy">Fuzzy</string>
     <string name="history_method_gina">GINA</string>
     <string name="history_empty">Belum ada hasil cek. Mulai dari Cek Gejala di Beranda.</string>
@@ -251,15 +255,17 @@
 
     <!-- Profil -->
     <string name="settings_title">Profil</string>
-    <string name="settings_pef_best">Angka tiupan terbaik %1$d L/menit</string>
-    <string name="settings_pef_best_unset">Angka tiupan terbaik belum diisi</string>
+    <string name="settings_user_since">Pengguna sejak %1$s</string>
+    <string name="settings_pef_best_title">Angka tiupan terbaik</string>
+    <string name="settings_pef_best_value">%1$d L/menit</string>
+    <string name="settings_pef_best_unset">Belum diisi</string>
     <string name="settings_edit">Ubah</string>
     <string name="settings_edit_profile_title">Ubah profil</string>
     <string name="settings_reminder_title">Pengingat obat pencegah</string>
     <string name="settings_reminder_value">Setiap hari · %1$s</string>
     <string name="settings_reminder_dialog_title">Jam pengingat</string>
-    <string name="settings_notifications_title">Notifikasi</string>
-    <string name="settings_notifications_body">Pengingat obat &amp; kabar bila polusi tinggi</string>
+    <string name="settings_notifications_title">Peringatan &amp; pengingat</string>
+    <string name="settings_notifications_body">Kabari saya bila polusi tinggi dan saat waktunya obat</string>
     <string name="settings_theme_title">Tema</string>
     <string name="settings_theme_system">Ikuti sistem</string>
     <string name="settings_theme_light">Terang</string>
@@ -267,24 +273,20 @@
     <string name="settings_about_title">Tentang Udarasa</string>
     <string name="settings_about_body">Versi dan sumber data</string>
     <string name="settings_about_dialog_body">Udarasa membantu memantau gejala asma, tiupan napas, dan polusi di sekitar Anda. Hasil cek bersifat edukasi, bukan pengganti dokter. Bila sesak berat, pakai obat darurat dan segera ke IGD atau hubungi 119.</string>
-    <string name="settings_data_source_title">Sumber data</string>
-    <string name="settings_data_source_body">Model fuzzy disusun dari GINA 2025 &amp; WHO AQG 2021.</string>
-    <string name="settings_version">Udarasa v%1$s</string>
+    <string name="settings_version">Udarasa v%1$s · Kelompok Javagers</string>
+    <string name="settings_details_title">Detail perhitungan</string>
+    <string name="settings_details_body">Skor dan aturan penilaian</string>
     <string name="settings_saved">Profil tersimpan.</string>
     <string name="settings_notifications_denied">Izin notifikasi ditolak. Aktifkan lewat pengaturan notifikasi aplikasi.</string>
     <string name="settings_debug_label">Debug</string>
     <string name="settings_debug_test_notifications">Uji notifikasi sekarang</string>
     <string name="settings_debug_test_started">Worker uji dijalankan. Notifikasi muncul dalam beberapa detik.</string>
 
-    <string name="settings_ai_title">Asisten AI</string>
     <string name="settings_ai_consent_title">Izin Asisten AI</string>
     <string name="settings_ai_consent_given">Diberikan · tanpa nama</string>
     <string name="settings_ai_consent_not_given">Belum diberikan. Diminta saat pertama membuka tab Asisten.</string>
-    <string name="settings_ai_revoke">Cabut</string>
-    <string name="settings_ai_clear_history_body">Hapus semua pesan Asisten Udarasa dari perangkat ini</string>
     <string name="settings_ai_demo_mode">Mode demo (tanpa kunci API): jawaban contoh, tidak ada data yang dikirim ke AI.</string>
     <string name="settings_ai_consent_revoked">Izin Asisten AI dicabut.</string>
-    <string name="settings_ai_history_cleared">Riwayat chat dihapus.</string>
 
     <!-- Asisten Udarasa -->
     <string name="assistant_title">Asisten Udarasa</string>

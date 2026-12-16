@@ -27,7 +27,7 @@ data class PartDto(
 @Serializable
 data class GenerationConfigDto(
     val temperature: Double = 0.3,
-    val maxOutputTokens: Int = 512,
+    val maxOutputTokens: Int = 256,
 )
 
 @Serializable

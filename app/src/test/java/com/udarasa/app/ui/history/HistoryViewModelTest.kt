@@ -9,6 +9,7 @@ import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.testutil.MainDispatcherRule
+import com.udarasa.app.ui.components.historyItemDetail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -129,5 +131,41 @@ class HistoryViewModelTest {
         assertEquals(R.string.history_deleted, state.messageRes)
         assertEquals(3, state.allItems().size)
         assertEquals(false, state.allItems().any { it.id == ids.first() })
+    }
+
+    /** Filter Riwayat sederhana: Aman (RENDAH) · Hati-hati (MENENGAH) · Waspada (TINGGI). */
+    @Test
+    fun filter_eachSimpleStatus_keepsOnlyThatLevel() = runTest(mainDispatcherRule.testDispatcher) {
+        seed()
+        collectState()
+
+        mapOf(RiskLevel.RENDAH to 2, RiskLevel.MENENGAH to 1, RiskLevel.TINGGI to 1).forEach { (level, count) ->
+            viewModel.onFilterChange(level)
+            advanceUntilIdle()
+            val items = viewModel.uiState.value.allItems()
+            assertEquals("filter $level", count, items.size)
+            assertTrue(items.all { it.riskLevel == level })
+        }
+    }
+
+    @Test
+    fun filter_withoutMatches_emptySectionsButTotalCountKept() = runTest(mainDispatcherRule.testDispatcher) {
+        val ids = seed()
+        collectState()
+        viewModel.requestDelete(ids[1])
+        viewModel.confirmDelete()
+        advanceUntilIdle()
+
+        viewModel.onFilterChange(RiskLevel.TINGGI)
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertTrue("tidak ada hasil Waspada", state.sections.isEmpty())
+        assertEquals("Riwayat tidak kosong → pesan 'tidak ada hasil cek dengan status ini'", 3, state.totalCount)
+    }
+
+    @Test
+    fun historyItemDetail_dateAndTime_methodOnlyWhenGiven() {
+        assertEquals("Sab, 5 Des · 08.00", historyItemDetail(at(today), zone, methodLabel = null))
+        assertEquals("Sab, 5 Des · 08.00 · Fuzzy", historyItemDetail(at(today), zone, methodLabel = "Fuzzy"))
     }
 }

@@ -27,6 +27,8 @@ class RedFlagDetectorTest {
             "susah bicara karena sesak",
             "pelega tidak membantu",
             "Inhaler saya gak mempan",
+            "obat darurat tidak mempan",
+            "Obat darurat saya sudah tidak membantu",
             "anak saya pingsan",
         ).forEach { assertTrue(it, detector.isEmergency(it)) }
     }
@@ -36,6 +38,7 @@ class RedFlagDetectorTest {
         listOf(
             "Apa arti zona kuning?",
             "Kapan harus ke IGD?",
+            "Apa beda obat pencegah dan obat darurat?",
             "Kenapa risiko saya menengah?",
             "sesak ringan setelah lari",
             "Bagaimana cara memakai inhaler?",
