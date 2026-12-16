@@ -7,6 +7,8 @@ import com.udarasa.app.R
 import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.domain.model.PeakFlowReading
+import com.udarasa.app.domain.model.UserPreferences
+import com.udarasa.app.domain.pef.PefBaseline
 import com.udarasa.app.ui.onboarding.OnboardingViewModel
 import com.udarasa.app.util.toLocalDate
 import kotlinx.coroutines.CancellationException
@@ -21,27 +23,52 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** %PEF tertinggi pada satu hari; `null` bila hari itu tidak ada catatan. */
-data class DailyPeakFlow(val date: LocalDate, val percentOfBest: Double?)
+/**
+ * Tiupan tertinggi pada satu hari. [percentOfBest] dipakai di mode biasa (warna zona),
+ * [bestValueLpm] di mode mencari angka terbaik (batang netral, L/menit). `null` bila hari itu tidak ada catatan.
+ */
+data class DailyPeakFlow(val date: LocalDate, val percentOfBest: Double?, val bestValueLpm: Int? = null)
+
+/** Kemajuan pencarian angka terbaik (Figma S06b). */
+data class BaselineProgress(
+    val day: Int,
+    val bestSoFar: Int?,
+    val morningDone: Boolean,
+    val eveningDone: Boolean,
+    val recordedDays: List<DailyPeakFlow>,
+)
+
+/** Tawaran "Tiupan tertinggi Anda sejauh ini" (Figma S06c). */
+data class NewBestOffer(val valueLpm: Int, val previousLpm: Int)
 
 data class PeakFlowUiState(
     val isLoading: Boolean = true,
     val personalBestPef: Int? = null,
     val lastSevenDays: List<DailyPeakFlow> = emptyList(),
+    val baseline: BaselineProgress? = null,
+    val isMorningNow: Boolean = true,
     val isSaving: Boolean = false,
     val savedEventId: Long? = null,
+    val newBestOffer: NewBestOffer? = null,
+    val bestUpdatedLpm: Int? = null,
     @StringRes val errorRes: Int? = null,
-)
+) {
+    val isSearchingBest: Boolean get() = baseline != null
+}
 
 private data class SaveState(
     val isSaving: Boolean = false,
     val savedEventId: Long? = null,
+    val newBestOffer: NewBestOffer? = null,
+    val bestUpdatedLpm: Int? = null,
     @StringRes val errorRes: Int? = null,
 )
 
 /**
- * Pencatatan arus puncak ekspirasi. %PEF dan zona saat mengetik dihitung di layar (derivedStateOf);
- * ViewModel menyimpan nilai dengan PEF terbaik saat ini dan menyediakan ringkasan 7 hari.
+ * Pencatatan tiupan napas. %PEF dan zona saat mengetik dihitung di layar (derivedStateOf); ViewModel menyimpan
+ * nilai dan menyediakan ringkasan 7 hari. Bila angka terbaik belum ada tetapi pencarian berjalan
+ * (docs/SIMPLE_UX.md §Tiupan napas fleksibel), tiupan tetap disimpan tanpa zona dan pencarian diselesaikan
+ * di sini (saat layar dibuka dan setelah simpan) memakai aturan [PefBaseline] — tanpa worker tambahan.
  */
 class PeakFlowViewModel(
     private val asthmaRepository: AsthmaRepository,
@@ -57,12 +84,17 @@ class PeakFlowViewModel(
         asthmaRepository.observePeakFlows(),
         _saveState,
     ) { preferences, readings, save ->
+        val now = clock()
         PeakFlowUiState(
             isLoading = false,
             personalBestPef = preferences.personalBestPef,
-            lastSevenDays = readings.toLastSevenDays(clock().toLocalDate(zone), zone),
+            lastSevenDays = readings.toLastSevenDays(now.toLocalDate(zone), zone, preferences.personalBestPef),
+            baseline = preferences.baselineProgress(readings, now),
+            isMorningNow = PefBaseline.isMorning(now, zone),
             isSaving = save.isSaving,
             savedEventId = save.savedEventId,
+            newBestOffer = save.newBestOffer,
+            bestUpdatedLpm = save.bestUpdatedLpm,
             errorRes = save.errorRes,
         )
     }.stateIn(
@@ -70,6 +102,18 @@ class PeakFlowViewModel(
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         initialValue = PeakFlowUiState(),
     )
+
+    init {
+        viewModelScope.launch {
+            try {
+                finalizeBaselineIfComplete()?.let { best -> _saveState.update { it.copy(bestUpdatedLpm = best) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _saveState.update { it.copy(errorRes = R.string.error_save_failed) }
+            }
+        }
+    }
 
     fun save(valueLpm: Int) {
         if (_saveState.value.isSaving) return
@@ -80,19 +124,55 @@ class PeakFlowViewModel(
         _saveState.update { it.copy(isSaving = true, errorRes = null) }
         viewModelScope.launch {
             try {
-                val personalBest = userPreferencesRepository.userPreferences.first().personalBestPef
-                if (personalBest == null) {
-                    _saveState.update { SaveState(errorRes = R.string.peak_flow_no_best_body) }
-                    return@launch
+                val preferences = userPreferencesRepository.userPreferences.first()
+                val personalBest = preferences.personalBestPef
+                val baselineStartedAt = preferences.pefBaselineStartedAt
+                when {
+                    personalBest != null -> {
+                        val id = asthmaRepository.savePeakFlow(valueLpm, personalBest)
+                        val offer = NewBestOffer(valueLpm, personalBest).takeIf { PefBaseline.isNewBest(valueLpm, personalBest) }
+                        _saveState.update { it.copy(isSaving = false, savedEventId = id, newBestOffer = offer) }
+                    }
+                    baselineStartedAt != null -> {
+                        val bestSoFar = PefBaseline.bestSoFar(asthmaRepository.observePeakFlows().first(), baselineStartedAt)
+                        val id = asthmaRepository.savePeakFlow(valueLpm, maxOf(bestSoFar ?: valueLpm, valueLpm))
+                        val completedBest = finalizeBaselineIfComplete()
+                        _saveState.update {
+                            it.copy(isSaving = false, savedEventId = id, bestUpdatedLpm = completedBest ?: it.bestUpdatedLpm)
+                        }
+                    }
+                    else -> _saveState.update { it.copy(isSaving = false, errorRes = R.string.peak_flow_no_best_body) }
                 }
-                val id = asthmaRepository.savePeakFlow(valueLpm, personalBest)
-                _saveState.update { SaveState(savedEventId = id) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _saveState.update { SaveState(errorRes = R.string.error_save_failed) }
+                _saveState.update { it.copy(isSaving = false, errorRes = R.string.error_save_failed) }
             }
         }
+    }
+
+    /** "Ya, perbarui": tiupan baru menjadi angka terbaik dan tanggal cek ulang dimulai lagi. */
+    fun acceptNewBest() {
+        val offer = _saveState.value.newBestOffer ?: return
+        _saveState.update { it.copy(newBestOffer = null) }
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setPersonalBestPef(offer.valueLpm, clock())
+                _saveState.update { it.copy(bestUpdatedLpm = offer.valueLpm) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _saveState.update { it.copy(errorRes = R.string.error_save_failed) }
+            }
+        }
+    }
+
+    fun dismissNewBest() {
+        _saveState.update { it.copy(newBestOffer = null) }
+    }
+
+    fun onBestUpdatedShown() {
+        _saveState.update { it.copy(bestUpdatedLpm = null) }
     }
 
     fun onSavedEventConsumed() {
@@ -103,17 +183,65 @@ class PeakFlowViewModel(
         _saveState.update { it.copy(errorRes = null) }
     }
 
+    /** Menyelesaikan pencarian bila aturan [PefBaseline.isComplete] terpenuhi; mengembalikan angka terbaik baru. */
+    private suspend fun finalizeBaselineIfComplete(): Int? {
+        val preferences = userPreferencesRepository.userPreferences.first()
+        if (!preferences.isSearchingBestPef) return null
+        val startedAt = preferences.pefBaselineStartedAt ?: return null
+        val readings = PefBaseline.readingsSince(asthmaRepository.observePeakFlows().first(), startedAt)
+        val now = clock()
+        if (!PefBaseline.isComplete(startedAt, now, readings.size, zone)) return null
+        val best = readings.maxOfOrNull { it.valueLpm } ?: return null
+        userPreferencesRepository.setPersonalBestPef(best, now)
+        return best
+    }
+
+    private fun UserPreferences.baselineProgress(readings: List<PeakFlowReading>, now: Long): BaselineProgress? {
+        if (!isSearchingBestPef) return null
+        val startedAt = pefBaselineStartedAt ?: return null
+        val since = PefBaseline.readingsSince(readings, startedAt)
+        val today = now.toLocalDate(zone)
+        val todayReadings = since.filter { it.measuredAt.toLocalDate(zone) == today }
+        return BaselineProgress(
+            day = PefBaseline.dayIndex(startedAt, now, zone),
+            bestSoFar = since.maxOfOrNull { it.valueLpm },
+            morningDone = todayReadings.any { PefBaseline.isMorning(it.measuredAt, zone) },
+            eveningDone = todayReadings.any { !PefBaseline.isMorning(it.measuredAt, zone) },
+            recordedDays = since.toRecordedDays(zone),
+        )
+    }
+
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
 
-/** Tujuh hari berurutan berakhir di [today]; tiap hari memakai %PEF tertinggi hari itu. */
-internal fun List<PeakFlowReading>.toLastSevenDays(today: LocalDate, zone: ZoneId): List<DailyPeakFlow> {
+/**
+ * Tujuh hari berurutan berakhir di [today]; tiap hari memakai tiupan tertinggi hari itu. Bila [currentBest] ada,
+ * persentase dihitung terhadap angka terbaik saat ini (sama seperti penilaian), jika tidak memakai nilai tersimpan.
+ */
+internal fun List<PeakFlowReading>.toLastSevenDays(
+    today: LocalDate,
+    zone: ZoneId,
+    currentBest: Int? = null,
+): List<DailyPeakFlow> {
     val bestPerDay = groupBy { it.measuredAt.toLocalDate(zone) }
-        .mapValues { (_, readings) -> readings.maxOf { it.percentOfBest } }
     return (6 downTo 0).map { offset ->
         val date = today.minusDays(offset.toLong())
-        DailyPeakFlow(date = date, percentOfBest = bestPerDay[date])
+        val dayReadings = bestPerDay[date]
+        val maxValue = dayReadings?.maxOf { it.valueLpm }
+        val percent = when {
+            dayReadings == null -> null
+            currentBest != null && maxValue != null -> maxValue * 100.0 / currentBest
+            else -> dayReadings.maxOf { it.percentOfBest }
+        }
+        DailyPeakFlow(date = date, percentOfBest = percent, bestValueLpm = maxValue)
     }
 }
+
+/** Hanya hari yang punya catatan (urut lama → baru), maksimal [limit] hari terakhir — grafik "Catatan {n} hari". */
+internal fun List<PeakFlowReading>.toRecordedDays(zone: ZoneId, limit: Int = 7): List<DailyPeakFlow> =
+    groupBy { it.measuredAt.toLocalDate(zone) }
+        .toSortedMap()
+        .map { (date, readings) -> DailyPeakFlow(date = date, percentOfBest = null, bestValueLpm = readings.maxOf { it.valueLpm }) }
+        .takeLast(limit)

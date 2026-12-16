@@ -64,6 +64,13 @@ fun RiskLevel.onContainerColor(): Color = when (this) {
 }
 
 /** Titik tengah rentang level pada kurva output (RENDAH 0–35, MENENGAH 35–65, TINGGI 65–100). */
+/** Label di bawah skor (Figma S05b "RISIKO MENENGAH"); hanya tampil di Detail perhitungan, jadi boleh memakai istilah teknis. */
+private fun RiskLevel.gaugeRiskLabelRes(): Int = when (this) {
+    RiskLevel.RENDAH -> R.string.gauge_risk_low
+    RiskLevel.MENENGAH -> R.string.gauge_risk_medium
+    RiskLevel.TINGGI -> R.string.gauge_risk_high
+}
+
 private fun RiskLevel.midpointScore(): Float = when (this) {
     RiskLevel.RENDAH -> 20f
     RiskLevel.MENENGAH -> 50f
@@ -106,6 +113,7 @@ fun RiskGauge(
     }
 
     val levelText = stringResource(level.statusLabelRes()).uppercase()
+    val riskText = stringResource(level.gaugeRiskLabelRes()).uppercase()
     val description = if (score != null) {
         stringResource(R.string.gauge_content_description, score.toDecimalLabel(), stringResource(level.statusLabelRes()))
     } else {
@@ -205,7 +213,7 @@ fun RiskGauge(
                     modifier = Modifier.align(Alignment.TopCenter).offset(y = 86.dp),
                 )
                 Text(
-                    text = levelText,
+                    text = riskText,
                     style = MaterialTheme.typography.labelSmall,
                     color = level.onContainerColor(),
                     modifier = Modifier.align(Alignment.TopCenter).offset(y = 142.dp),

@@ -24,6 +24,7 @@ domain/fuzzy/   MembershipFunction.kt(abstract) TriangularMF.kt TrapezoidalMF.kt
                 FuzzyRule.kt FuzzyResult.kt(FuzzyResult + FiredRule) MamdaniEngine.kt AsthmaFuzzyKnowledgeBase.kt(object)
 domain/evaluator/ AsthmaRiskEvaluator.kt(interface) GinaSymptomControlEvaluator.kt FuzzyExacerbationRiskEvaluator.kt
 domain/usecase/ AssessRiskUseCase.kt
+domain/pef/     PefBaseline.kt(object, Tahap 13E: aturan pencarian angka tiupan terbaik & cek ulang 6 bulan)
 data/local/     UdarasaDatabase.kt Converters.kt
 data/local/entity/ SymptomCheckEntity.kt PeakFlowEntity.kt MedicationLogEntity.kt AirQualityEntity.kt RiskAssessmentEntity.kt
 data/local/dao/    SymptomCheckDao.kt PeakFlowDao.kt MedicationLogDao.kt AirQualityDao.kt RiskAssessmentDao.kt
@@ -38,7 +39,7 @@ util/           DateTimeExt.kt
 ui/             UdarasaApp.kt AppViewModelProvider.kt
 ui/navigation/  Screen.kt(sealed class) TopLevelDestination.kt(enum) UdarasaNavHost.kt
 ui/theme/       Color.kt(+UdarasaColors, LocalUdarasaColors) Theme.kt(UdarasaTheme) Type.kt(PlusJakartaSans) Shape.kt
-ui/components/  RiskGauge.kt AirQualityCard.kt ActionZoneBadge.kt QuickActionCard.kt ForecastChip.kt QuestionCard.kt HistoryItemCard.kt HeroSkyBackground.kt
+ui/components/  RiskGauge.kt AirQualityCard.kt ActionZoneBadge.kt QuickActionCard.kt ForecastChip.kt QuestionCard.kt HistoryItemCard.kt HeroSkyBackground.kt PefInfoSheet.kt
 ui/onboarding/  OnboardingScreen.kt OnboardingViewModel.kt        (UiState di file ViewModel)
 ui/dashboard/   DashboardScreen.kt DashboardViewModel.kt
 ui/symptom/     SymptomCheckScreen.kt SymptomCheckViewModel.kt
@@ -138,7 +139,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - Animasi: `RiskGauge` (`animateFloatAsState` + napas `rememberInfiniteTransition`), `ActionZoneBadge`/`HeroSkyBackground` (`animateColorAsState`), `AnimatedVisibility` di `RiskResultScreen`, haptik saat submit. `LazyColumn` pakai `key` + `animateItem()`.
 - Izin runtime via `rememberLauncherForActivityResult` (tanpa Accompanist) di `OnboardingScreen` & `AirQualityScreen`.
 ## Test (app/src/test/java/com/udarasa/app/)
-`testutil/MainDispatcherRule.kt`, `domain/fuzzy/MembershipFunctionTest.kt`, `domain/fuzzy/MamdaniEngineTest.kt`, `domain/evaluator/GinaSymptomControlEvaluatorTest.kt`, `domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`, `domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
+`testutil/MainDispatcherRule.kt`, `domain/pef/PefBaselineTest.kt`, `ui/onboarding/OnboardingViewModelTest.kt`, `domain/fuzzy/MembershipFunctionTest.kt`, `domain/fuzzy/MamdaniEngineTest.kt`, `domain/evaluator/GinaSymptomControlEvaluatorTest.kt`, `domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`, `domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
 ## Asisten AI (Tahap 10 — detail & nama WAJIB persis `docs/AI_ASSISTANT.md`)
 - AI hanya edukasi/penjelasan (skor tetap `AssessRiskUseCase`); konteks tanpa nama/koordinat; persetujuan `aiConsentGiven` (DataStore); darurat → `RedFlagDetector` tanpa AI. `AiChatClient` → `GeminiChatClient` (kunci `BuildConfig.GEMINI_API_KEY`/`GEMINI_MODEL` dari `local.properties`) atau `FakeAiChatClient` (kunci kosong = mode demo).
 - Kelas: `domain/model/ChatRole·ChatMessage`, `domain/assistant/AssistantPrompts·AssistantContextBuilder·RedFlagDetector`, `data/ai/AiChatClient·GeminiApi·GeminiChatClient·FakeAiChatClient·dto/GeminiDtos`, `ChatMessageEntity/Dao`, `AssistantRepository/DefaultAssistantRepository`; UI `ui/assistant/` + `ui/components/ChatBubble.kt`, rute `assistant?prompt={prompt}&assessmentId={assessmentId}` (`Screen.Assistant.createRoute`), tab ke-3 "Asisten"; Profil "Izin Asisten AI" (cabut persetujuan), hapus riwayat di layar Asisten.

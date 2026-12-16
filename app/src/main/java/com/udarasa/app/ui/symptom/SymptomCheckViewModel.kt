@@ -9,6 +9,7 @@ import com.udarasa.app.data.repository.AirQualityRepository
 import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.GinaQuestion
+import com.udarasa.app.domain.model.PeakFlowReading
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.model.SymptomCheck
 import com.udarasa.app.domain.usecase.AssessRiskUseCase
@@ -66,12 +67,13 @@ class SymptomCheckViewModel(
                 )
                 val symptomCheckId = asthmaRepository.saveSymptomCheck(check)
                 val peakFlow = asthmaRepository.getLatestPeakFlowSince(now - DAY_MILLIS)
+                val personalBest = userPreferencesRepository.userPreferences.first().personalBestPef
                 refreshAirQualityIfPossible()
                 val airQuality = airQualityRepository.getLatestCached()
                 val assessment = assessRiskUseCase(
                     RiskInput(
                         controlScore = check.controlScore,
-                        pefPercent = peakFlow?.percentOfBest,
+                        pefPercent = peakFlow?.percentOfBest(personalBest),
                         pm25 = airQuality?.pm25,
                     ),
                 ).copy(assessedAt = now)
@@ -89,6 +91,13 @@ class SymptomCheckViewModel(
             }
         }
     }
+
+    /**
+     * %PEF terhadap angka terbaik saat ini. Tanpa angka terbaik (belum tahu / sedang mencari) hasilnya `null`
+     * sehingga [AssessRiskUseCase] memakai jalur cadangan GINA.
+     */
+    private fun PeakFlowReading.percentOfBest(personalBest: Int?): Double? =
+        personalBest?.takeIf { it > 0 }?.let { valueLpm * 100.0 / it }
 
     private suspend fun refreshAirQualityIfPossible() {
         val preferences = userPreferencesRepository.userPreferences.first()

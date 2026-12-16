@@ -1,4 +1,4 @@
-# Persiapan Tanya Jawab: 35 Pertanyaan yang Mungkin Diajukan Dosen
+# Persiapan Tanya Jawab: 41 Pertanyaan yang Mungkin Diajukan Dosen
 
 Jawaban sengaja singkat (bisa diucapkan dalam 30–60 detik) dan selalu menunjuk ke file kode supaya bisa langsung dibuka saat ditanya.
 
@@ -372,3 +372,62 @@ Alasannya sama dengan SPK (no. 27). Ini keputusan yang menyangkut kesehatan, jad
 - **Selalu dari data terbaru di Room.** Saran dihitung ulang setiap kali prakiraan diperbarui. Saat offline, kartu memakai cache dan snackbar "Menampilkan data terakhir" muncul.
 
 **Untuk produksi:** gabungkan dengan sensor atau stasiun lokal (misalnya data ISPU) dan model beresolusi lebih tinggi, lalu validasi saran terhadap pengukuran nyata.
+
+## G. Tampilan sederhana dan tiupan napas (Tahap 13)
+
+### 36. Kenapa istilah teknis disembunyikan dari layar utama?
+Pengguna Udarasa adalah orang awam, bukan tenaga kesehatan. Istilah seperti "skor 58,7", "PEF 76%", "PM2.5 45 µg/m³", "AQI", "GINA", atau "fuzzy" membuat orang ragu harus berbuat apa.
+- **Yang ditampilkan:** satu status (Aman / Hati-hati / Waspada), satu kalimat alasan, dan paling banyak 3 langkah. Hasil Cek pada verifikasi berisi **40 kata** di luar bagian lipat (target ≤ 60).
+- **Pemetaan sederhana, bukan perhitungan baru.** `RiskLevel` RENDAH / MENENGAH / TINGGI diterjemahkan menjadi Aman / Hati-hati / Waspada (`ui/simple/SimpleLabels.kt:19`). Langkah dipilih dari level, zona, dan PM2.5 (`ui/simple/SimpleAdviceMapper.kt:21`).
+- **Alasannya tetap ada.** Bagian lipat "Kenapa hasilnya begini?" menulis tiga faktor dengan kata-kata: gejala, tiupan napas, dan polusi saat dicek (`simpleReasons`, `SimpleAdviceMapper.kt:49`).
+- **Kamus istilah** ada di `docs/SIMPLE_UX.md`, misalnya "obat pengontrol" menjadi "obat pencegah" dan "PEF" menjadi "tiupan napas".
+- **Bukti:** `test/ui/simple/SimpleLabelsTest.kt` (8 test) dan `SimpleAdviceMapperTest.kt` (11 test). `test/notification/NotificationHelperTest.kt` memeriksa bahwa teks notifikasi tidak memuat istilah terlarang (PM2.5, µg, AQI, PEF, GINA, fuzzy). Layar utama dicek manual di emulator dengan uiautomator: 0 istilah terlarang.
+
+### 37. Apa itu sakelar "Detail perhitungan"?
+Sakelar di Profil (kunci DataStore `showCalculationDetails`, bawaan **mati**) untuk dosen, dokter, atau pengguna yang ingin melihat isi mesinnya.
+- **Saat menyala:**
+  - Hasil Cek menampilkan gauge skor, metode (Fuzzy Mamdani / GINA), nilai ketiga input, aturan aktif beserta α, dan rekomendasi lengkap;
+  - Riwayat menampilkan skor dan label "Fuzzy" / "GINA".
+- **Contoh hasil verifikasi di emulator** (kontrol 1/4, tiupan 100% dari terbaik, PM2.5 30,5):
+  - BAIK = (37,5 − 30,5) / 22,5 = 0,31;
+  - SEDANG = (30,5 − 15) / 22,5 = 0,69;
+  - R4 (SEBAGIAN ∧ BAIK → MENENGAH) α 0,31, R5 (SEBAGIAN ∧ SEDANG → MENENGAH) α 0,69;
+  - kedua aturan menuju MENENGAH yang simetris di 50, jadi centroid = **50,0** dan status "Hati-hati".
+- **Saat mati,** semua angka itu hilang lagi (dicek ulang: 0 istilah teknis di layar utama).
+- Sakelar ini hanya mengubah *tampilan*. Nilai yang disimpan di `risk_assessments` sama persis.
+
+### 38. Kenapa AI tidak lagi tampil otomatis di Hasil Cek?
+Kartu penjelasan AI (`AiExplanationCard`) dihapus dari Hasil Cek. AI sekarang hanya ada di tab **Asisten**, dibuka lewat tombol "Tanya Asisten".
+- **Alasan:**
+  - Hasil Cek harus selalu sama dan bisa dibaca offline. Teks AI tidak deterministik dan butuh internet.
+  - Dua penjelasan di satu layar (kalimat aplikasi + paragraf AI) membingungkan dan menambah jumlah kata.
+  - AI butuh persetujuan (`aiConsentGiven`). Memanggilnya hanya saat pengguna meminta sejalan dengan minimisasi data UU PDP.
+- **Batas jawaban:** maksimal 3 kalimat, tanpa angka hasil ukur dan istilah teknis (`domain/assistant/AssistantPrompts.kt`, diuji `AssistantPromptsTest`).
+- **Bukti verifikasi:** tiga jawaban Gemini di emulator semuanya 3 kalimat tanpa angka, misalnya "Status Anda Hati-hati karena gejala asma Anda belum sepenuhnya terkendali. …". Jawaban mode demo (`FakeAiChatClient`) juga 3 kalimat (`FakeAiChatClientTest`).
+
+### 39. Apakah hasil perhitungan berubah setelah tampilan disederhanakan?
+**Tidak.** Tahap 13 hanya mengubah lapisan UI dan teks.
+- `domain/fuzzy/`, `domain/evaluator/`, dan `AssessRiskUseCase` tidak disentuh (`git diff` pada folder itu kosong).
+- Vektor uji fuzzy tetap lulus dengan angka yang sama: (1, 75, 45) → 58,658; (0, 95, 10) → 15,295; (4, 40, 100) → 84,705; (0, 95, 80) → 50,0 (`test/domain/fuzzy/MamdaniEngineTest.kt`).
+- Satu-satunya perubahan di jalur penilaian ada di Tahap 13E: %tiupan dihitung terhadap angka terbaik yang berlaku *sekarang*. Bila angka terbaik belum ada, %tiupan = null, lalu `AssessRiskUseCase` memakai jalur cadangan GINA yang sudah ada sejak awal (no. 9).
+- Hasil `gradlew clean assembleDebug testDebugUnitTest`: **38 kelas test, 286 test, 0 gagal**.
+
+### 40. Apa itu "tiupan napas" dan "angka terbaik"?
+- **Tiupan napas** = arus puncak ekspirasi (PEF), diukur dengan alat peak flow meter dalam L/menit. Saluran napas yang menyempit membuat angkanya turun, sering sebelum pasien merasa sesak, sehingga berguna sebagai tanda awal.
+- **Angka terbaik** = tiupan tertinggi pasien saat asmanya terasa baik. Tiupan hari ini dibandingkan dengan angka ini (≥ 80% hijau, 50–79% kuning, < 50% merah), bukan dengan angka orang lain.
+- **Bila pasien belum tahu angkanya (Tahap 13E):** centang "Belum tahu atau belum punya alat" saat onboarding. Aplikasi lalu mencari angka terbaik selama 2 minggu dari tiupan pagi dan sore (`domain/pef/PefBaseline.kt`):
+  - selesai bila hari ke-14 dan sudah ada ≥ 6 catatan, atau hari ke-28 dengan ≥ 1 catatan;
+  - selama mencari, tidak ada zona. Hasil Cek memakai gejala + polusi (GINA);
+  - tiupan yang lebih tinggi dari angka terbaik (tegas `>`) memunculkan tawaran "Ya, perbarui / Nanti saja";
+  - 6 bulan setelah angka terbaik diperbarui, Beranda menampilkan "Saatnya cek ulang angka tiupan terbaik".
+- **Tanpa tabel baru.** Tiupan selama pencarian disimpan di `peak_flow_readings` yang sudah ada. Tanggal mulai dan tanggal pembaruan disimpan di DataStore (`pefBaselineStartedAt`, `bestPefUpdatedAt`).
+- **Bukti:** `test/domain/pef/PefBaselineTest.kt` (15 test, semua aturan termasuk batas hari 14/28 dan tepat 6 bulan), `OnboardingViewModelTest` (6), `PeakFlowViewModelTest`, `SettingsViewModelTest`.
+
+### 41. Dari mana data polusi, dan seberapa akurat?
+- **Sumber:** model Copernicus Atmosphere Monitoring Service (CAMS) global, diambil lewat Open-Meteo Air Quality API tanpa API key, lisensi CC BY 4.0. Atribusi lengkap ada di dialog "Sumber data" (Polusi) dan "Tentang Udarasa" (Profil).
+- **Akurasi:** ini *prakiraan model*, bukan sensor lokal. Grid ±45 km, keluaran 3 jam, diperbarui ±12 jam. Keterbatasan lengkap ada di no. 23 dan 35.
+- **Cara menampilkannya secara jujur:**
+  - kartu selalu bertuliskan "Perkiraan"; dialog "Sumber data" menulis "Nilai adalah perkiraan model, bukan sensor lokal";
+  - layar utama hanya memakai kata (Baik / Sedang / Kurang sehat / …), karena angka desimal memberi kesan presisi palsu;
+  - batas untuk peringatan tetap 37,5 µg/m³ (WHO IT-3) dan aturan "maksimum jendela" dipakai untuk saran waktu keluar (no. 33).
+- **Catatan jujur dari verifikasi:** label polusi di Beranda memakai kategori US AQI PM2.5 (rata-rata 24 jam), sedangkan "Polusi saat dicek" di Hasil Cek memakai pita PM2.5 jam itu (15 / 37,5 / 75). Karena itu keduanya bisa berbeda, misalnya "Sedang" vs "baik" (lihat no. 23 butir 4).

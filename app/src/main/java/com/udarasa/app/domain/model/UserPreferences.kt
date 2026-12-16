@@ -5,6 +5,8 @@ package com.udarasa.app.domain.model
  * karena aplikasi tidak meminta izin lokasi latar belakang. [aiConsentGiven] = persetujuan sekali
  * sebelum konteks penilaian dikirim ke asisten AI. [showCalculationDetails] = sakelar "Detail perhitungan":
  * bawaan mati agar pengguna awam hanya melihat kata (Aman/Hati-hati/Waspada), bukan skor dan aturan fuzzy.
+ * [personalBestPef] boleh `null` (belum tahu/belum punya alat); selama [pefBaselineStartedAt] terisi aplikasi
+ * sedang mencari angka terbaik (2 minggu, lihat `PefBaseline`). [bestPefUpdatedAt] = dasar pengingat cek ulang 6 bulan.
  */
 data class UserPreferences(
     val userName: String = "",
@@ -18,4 +20,9 @@ data class UserPreferences(
     val lastLongitude: Double? = null,
     val aiConsentGiven: Boolean = false,
     val showCalculationDetails: Boolean = false,
-)
+    val pefBaselineStartedAt: Long? = null,
+    val bestPefUpdatedAt: Long? = null,
+) {
+    /** Sedang mencari angka tiupan terbaik: belum ada angka terbaik dan pencarian sudah dimulai. */
+    val isSearchingBestPef: Boolean get() = personalBestPef == null && pefBaselineStartedAt != null
+}

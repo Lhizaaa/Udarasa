@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -43,5 +44,31 @@ class UserPreferencesRepositoryTest {
         assertEquals("Raka", preferences.userName)
         assertTrue(preferences.aiConsentGiven)
         assertTrue(preferences.showCalculationDetails)
+    }
+
+    @Test
+    fun startPefBaselineSearch_clearsBestAndSetsStart() = runTest(dispatcher) {
+        repository.setPersonalBestPef(500, updatedAt = 10L)
+
+        repository.startPefBaselineSearch(startedAt = 20L)
+
+        val preferences = repository.userPreferences.first()
+        assertNull(preferences.personalBestPef)
+        assertNull(preferences.bestPefUpdatedAt)
+        assertEquals(20L, preferences.pefBaselineStartedAt)
+        assertTrue(preferences.isSearchingBestPef)
+    }
+
+    @Test
+    fun setPersonalBestPef_setsUpdateDateAndEndsSearch() = runTest(dispatcher) {
+        repository.startPefBaselineSearch(startedAt = 20L)
+
+        repository.setPersonalBestPef(450, updatedAt = 30L)
+
+        val preferences = repository.userPreferences.first()
+        assertEquals(450, preferences.personalBestPef)
+        assertEquals(30L, preferences.bestPefUpdatedAt)
+        assertNull(preferences.pefBaselineStartedAt)
+        assertFalse(preferences.isSearchingBestPef)
     }
 }

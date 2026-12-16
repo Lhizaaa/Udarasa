@@ -38,7 +38,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
@@ -47,6 +46,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.graphics.StrokeCap
+import com.udarasa.app.domain.pef.PefBaseline
+import com.udarasa.app.ui.components.PefInfoLink
+import com.udarasa.app.ui.components.PefInfoSheet
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,10 +80,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -117,6 +122,7 @@ fun PeakFlowScreen(
     val savedMessage = stringResource(R.string.peak_flow_saved)
     val savedAction = stringResource(R.string.peak_flow_saved_action)
     val errorMessage = uiState.errorRes?.let { stringResource(it) }
+    val bestUpdatedMessage = uiState.bestUpdatedLpm?.let { stringResource(R.string.peak_flow_best_updated, it) }
 
     LaunchedEffect(uiState.savedEventId) {
         if (uiState.savedEventId == null) return@LaunchedEffect
@@ -130,10 +136,18 @@ fun PeakFlowScreen(
             viewModel.onErrorShown()
         }
     }
+    LaunchedEffect(bestUpdatedMessage) {
+        bestUpdatedMessage?.let {
+            viewModel.onBestUpdatedShown()
+            snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Long)
+        }
+    }
 
     PeakFlowContent(
         uiState = uiState,
         onSave = viewModel::save,
+        onAcceptNewBest = viewModel::acceptNewBest,
+        onDismissNewBest = viewModel::dismissNewBest,
         onBack = onNavigateBack,
         onOpenProfile = onNavigateToSettings,
         snackbarHostState = snackbarHostState,
@@ -149,12 +163,17 @@ fun PeakFlowContent(
     onBack: () -> Unit,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
+    onAcceptNewBest: () -> Unit = {},
+    onDismissNewBest: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     initialValue: String = "",
 ) {
     val haptic = LocalHapticFeedback.current
     var valueText by rememberSaveable { mutableStateOf(initialValue) }
+    var showPefInfo by rememberSaveable { mutableStateOf(false) }
     val personalBest = uiState.personalBestPef
+    val baseline = uiState.baseline
+    val canMeasure = personalBest != null || baseline != null
     val percent by remember(personalBest) {
         derivedStateOf {
             val value = valueText.toIntOrNull()
@@ -191,7 +210,7 @@ fun PeakFlowContent(
                             onSave(value)
                         }
                     },
-                    enabled = !uiState.isSaving && personalBest != null && valueText.isNotEmpty(),
+                    enabled = !uiState.isSaving && canMeasure && valueText.isNotEmpty(),
                     modifier = Modifier
                         .widthIn(max = 640.dp)
                         .navigationBarsPadding()
@@ -217,7 +236,7 @@ fun PeakFlowContent(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (!uiState.isLoading && personalBest == null) {
+            if (!uiState.isLoading && !canMeasure) {
                 NoPersonalBestCard(onOpenProfile = onOpenProfile, modifier = Modifier.widthIn(max = 640.dp))
             }
             InputCard(
@@ -226,13 +245,30 @@ fun PeakFlowContent(
                 percent = percent,
                 zone = zone,
                 personalBest = personalBest,
+                baseline = baseline,
+                isMorningNow = uiState.isMorningNow,
+                enabled = canMeasure,
                 onDone = { valueText.toIntOrNull()?.let(onSave) },
                 modifier = Modifier.widthIn(max = 640.dp),
             )
-            HowToMeasureRow(modifier = Modifier.widthIn(max = 640.dp))
-            ZoneScaleCard(percent = percent, modifier = Modifier.widthIn(max = 640.dp))
-            HistoryChartCard(days = uiState.lastSevenDays, modifier = Modifier.widthIn(max = 640.dp))
+            Box(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                PefInfoLink(onClick = { showPefInfo = true })
+            }
+            if (baseline != null) {
+                BaselineProgressCard(progress = baseline, isMorningNow = uiState.isMorningNow, modifier = Modifier.widthIn(max = 640.dp))
+                RecordedDaysChartCard(days = baseline.recordedDays, modifier = Modifier.widthIn(max = 640.dp))
+            } else {
+                ZoneScaleCard(percent = percent, modifier = Modifier.widthIn(max = 640.dp))
+                HistoryChartCard(days = uiState.lastSevenDays, modifier = Modifier.widthIn(max = 640.dp))
+            }
         }
+    }
+
+    if (showPefInfo) {
+        PefInfoSheet(onDismiss = { showPefInfo = false })
+    }
+    uiState.newBestOffer?.let { offer ->
+        NewBestSheet(offer = offer, onAccept = onAcceptNewBest, onDismiss = onDismissNewBest)
     }
 }
 
@@ -255,14 +291,19 @@ private fun InputCard(
     percent: Double?,
     zone: ActionZone?,
     personalBest: Int?,
+    baseline: BaselineProgress?,
+    isMorningNow: Boolean,
+    enabled: Boolean,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val inputLabel = stringResource(R.string.peak_flow_input_label)
+    val inputLabel = stringResource(
+        if (isMorningNow) R.string.peak_flow_input_label_morning else R.string.peak_flow_input_label_evening,
+    )
     SectionCard(modifier = modifier) {
         Text(
             text = inputLabel,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -275,7 +316,6 @@ private fun InputCard(
         LaunchedEffect(valueText) {
             if (fieldState.text.toString() != valueText) fieldState.setTextAndPlaceCursorAtEnd(valueText)
         }
-        val enabled = personalBest != null
         val valueStyle = MaterialTheme.typography.displayLarge.copy(
             fontSize = 56.sp,
             lineHeight = 64.sp,
@@ -343,6 +383,21 @@ private fun InputCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (baseline != null) {
+                val slotRecorded = if (isMorningNow) baseline.morningDone else baseline.eveningDone
+                Text(
+                    text = stringResource(
+                        when {
+                            !slotRecorded -> R.string.peak_flow_baseline_placeholder
+                            isMorningNow -> R.string.peak_flow_recorded_morning
+                            else -> R.string.peak_flow_recorded_evening
+                        },
+                    ),
+                    style = if (slotRecorded) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                    color = if (slotRecorded) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                return@Row
+            }
             Text(
                 text = if (percent != null && personalBest != null) {
                     stringResource(
@@ -353,8 +408,9 @@ private fun InputCard(
                 } else {
                     stringResource(R.string.peak_flow_percent_placeholder)
                 },
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (percent != null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
                 color = if (percent != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false),
             )
             AnimatedVisibility(visible = zone != null) {
                 zone?.let { ActionZoneBadge(zone = it) }
@@ -363,43 +419,178 @@ private fun InputCard(
     }
 }
 
-/**
- * Baris "?" yang bisa diketuk (Figma S06): membuka satu kalimat cara mengukur tiupan napas.
- * Tahap 13E menggantinya dengan lembar "Apa itu tiupan napas?".
- */
+/** Kartu "Mencari angka terbaik Anda" (Figma S06b): progres hari, catatan pagi/sore, angka terbaik sementara. */
 @Composable
-private fun HowToMeasureRow(modifier: Modifier = Modifier) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val state = stringResource(if (expanded) R.string.peak_flow_help_expanded else R.string.peak_flow_help_collapsed)
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button) { expanded = !expanded }
-                .semantics { stateDescription = state }
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.AutoMirrored.Outlined.HelpOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(8.dp))
+private fun BaselineProgressCard(progress: BaselineProgress, isMorningNow: Boolean, modifier: Modifier = Modifier) {
+    val target = PefBaseline.TARGET_DAYS
+    val morning = stringResource(
+        if (progress.morningDone) R.string.peak_flow_baseline_morning_done else R.string.peak_flow_baseline_morning_missed,
+    )
+    val evening = stringResource(
+        if (progress.eveningDone) R.string.peak_flow_baseline_evening_done else R.string.peak_flow_baseline_evening_later,
+    )
+    val slotsDescription = stringResource(
+        R.string.peak_flow_baseline_slots_description,
+        stringResource(if (progress.morningDone) R.string.peak_flow_baseline_slot_done else R.string.peak_flow_baseline_slot_pending),
+        stringResource(if (progress.eveningDone) R.string.peak_flow_baseline_slot_done else R.string.peak_flow_baseline_slot_pending),
+    )
+    SectionCard(modifier = modifier) {
+        Text(stringResource(R.string.peak_flow_baseline_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.peak_flow_baseline_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(14.dp))
+        LinearProgressIndicator(
+            progress = { progress.day.toFloat() / target },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                text = stringResource(R.string.peak_flow_help_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(R.string.peak_flow_baseline_day, progress.day, target),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.peak_flow_baseline_slots, morning, evening),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = slotsDescription },
             )
         }
-        AnimatedVisibility(visible = expanded) {
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(R.string.peak_flow_help_body),
+                text = stringResource(R.string.peak_flow_baseline_best_label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                text = progress.bestSoFar?.let { stringResource(R.string.peak_flow_baseline_best_value, it) }
+                    ?: stringResource(R.string.peak_flow_baseline_best_none),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/** Grafik "Catatan {n} hari" selama mencari angka terbaik: warna netral, tanpa zona dan tanpa angka sumbu. */
+@Composable
+private fun RecordedDaysChartCard(days: List<DailyPeakFlow>, modifier: Modifier = Modifier) {
+    val maxValue = days.maxOfOrNull { it.bestValueLpm ?: 0 }?.takeIf { it > 0 }
+    SectionCard(modifier = modifier) {
+        Text(stringResource(R.string.peak_flow_records_title, days.size), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(14.dp))
+        if (days.isEmpty() || maxValue == null) {
+            Text(
+                text = stringResource(R.string.peak_flow_records_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 32.dp, end = 4.dp, bottom = 4.dp),
             )
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                days.forEach { day -> NeutralDayBar(day = day, maxValue = maxValue, maxBarHeight = 80.dp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NeutralDayBar(day: DailyPeakFlow, maxValue: Int, maxBarHeight: Dp, modifier: Modifier = Modifier) {
+    val value = day.bestValueLpm ?: 0
+    val description = stringResource(R.string.peak_flow_bar_description_value, day.date.toDayLabel(), value)
+    val fraction by animateFloatAsState(
+        targetValue = (value.toFloat() / maxValue).coerceIn(0.08f, 1f),
+        animationSpec = tween(durationMillis = 600),
+        label = "neutralDayBar",
+    )
+    Column(
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(modifier = Modifier.height(maxBarHeight), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                modifier = Modifier
+                    .width(22.dp)
+                    .height(maxBarHeight * fraction)
+                    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = day.date.toDayInitial(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Lembar "Tiupan tertinggi Anda sejauh ini" (Figma S06c). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewBestSheet(offer: NewBestOffer, onAccept: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        NewBestSheetContent(offer = offer, onAccept = onAccept, onDismiss = onDismiss)
+    }
+}
+
+@Composable
+private fun NewBestSheetContent(offer: NewBestOffer, onAccept: () -> Unit, onDismiss: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(stringResource(R.string.peak_flow_new_best_title), style = MaterialTheme.typography.titleLarge)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(UdarasaTheme.colors.zoneGreenContainer, MaterialTheme.shapes.small)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.peak_flow_new_best_value, offer.valueLpm),
+                style = MaterialTheme.typography.titleLarge,
+                color = UdarasaTheme.colors.onZoneGreenContainer,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.peak_flow_new_best_previous, offer.previousLpm),
+                style = MaterialTheme.typography.bodyMedium,
+                color = UdarasaTheme.colors.onZoneGreenContainer,
+            )
+        }
+        Text(
+            text = stringResource(R.string.peak_flow_new_best_body, offer.valueLpm),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onAccept, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.peak_flow_new_best_accept))
+        }
+        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.peak_flow_new_best_dismiss))
         }
     }
 }
@@ -564,6 +755,46 @@ private fun PeakFlowContentPreview() {
             onOpenProfile = {},
             initialValue = "375",
         )
+    }
+}
+
+private fun searchingPreviewState(): PeakFlowUiState = runBlocking {
+    val now = System.currentTimeMillis()
+    val zone = ZoneId.systemDefault()
+    val readings = FakeAsthmaRepository.withSampleData(now).observePeakFlows().first()
+    PeakFlowUiState(
+        isLoading = false,
+        baseline = BaselineProgress(
+            day = 5,
+            bestSoFar = readings.maxOfOrNull { it.valueLpm },
+            morningDone = true,
+            eveningDone = false,
+            recordedDays = readings.toRecordedDays(zone),
+        ),
+        isMorningNow = true,
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun PeakFlowContentSearchingPreview() {
+    UdarasaTheme {
+        PeakFlowContent(
+            uiState = searchingPreviewState(),
+            onSave = {},
+            onBack = {},
+            onOpenProfile = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewBestSheetPreview() {
+    UdarasaTheme {
+        Surface {
+            NewBestSheetContent(offer = NewBestOffer(valueLpm = 520, previousLpm = 500), onAccept = {}, onDismiss = {})
+        }
     }
 }
 

@@ -50,6 +50,9 @@ private fun Int.toZoneAbbreviation(): String = when (this) {
 fun Long.toMonthYearLabel(zone: ZoneId = ZoneId.systemDefault()): String =
     MONTH_YEAR.format(Instant.ofEpochMilli(this).atZone(zone)).replace(".", "")
 
+/** "Jun 2027" — bulan singkat dan tahun dari tanggal (mis. jadwal cek ulang angka tiupan terbaik). */
+fun LocalDate.toMonthYearLabel(): String = MONTH_YEAR.format(this).replace(".", "")
+
 /** "Sab, 5 Des" — tanggal ringkas untuk daftar riwayat. */
 fun Long.toShortDayDateLabel(zone: ZoneId = ZoneId.systemDefault()): String =
     SHORT_DAY_DATE.format(Instant.ofEpochMilli(this).atZone(zone)).removeSuffix(".")

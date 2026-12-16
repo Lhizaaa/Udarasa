@@ -27,6 +27,10 @@
     <string name="status_sentence_low">Asma Anda terkendali hari ini.</string>
     <string name="status_sentence_medium">Asma Anda perlu diperhatikan hari ini.</string>
     <string name="status_sentence_high">Asma Anda butuh perhatian lebih hari ini.</string>
+    <!-- Label gauge di Detail perhitungan (Figma S05b) -->
+    <string name="gauge_risk_low">Risiko rendah</string>
+    <string name="gauge_risk_medium">Risiko menengah</string>
+    <string name="gauge_risk_high">Risiko tinggi</string>
     <string name="gauge_min">0</string>
     <string name="gauge_max">100</string>
     <string name="gauge_content_description">Skor %1$s dari 100, status %2$s</string>
@@ -36,6 +40,7 @@
     <string name="zone_yellow">Menurun</string>
     <string name="zone_red">Sangat menurun</string>
     <string name="pef_not_measured">Belum diukur</string>
+    <string name="pef_searching_best">Sedang mencari angka terbaik</string>
     <string name="aqi_good">Baik</string>
     <string name="aqi_moderate">Sedang</string>
     <string name="aqi_unhealthy_sensitive">Kurang sehat</string>
@@ -88,6 +93,9 @@
     <string name="onboarding_name_label">Nama panggilan</string>
     <string name="onboarding_pef_label">Tiupan napas terbaik (L/menit)</string>
     <string name="onboarding_pef_hint">Angka tiupan tertinggi saat asma Anda terasa baik. Biasanya dari dokter.</string>
+    <string name="onboarding_pef_unknown">Belum tahu atau belum punya alat</string>
+    <string name="onboarding_pef_unknown_value">—</string>
+    <string name="onboarding_pef_unknown_info">Tidak apa-apa. Hasil cek tetap dihitung dari gejala dan polusi. Udarasa akan membantu mencari angka terbaik Anda selama 2 minggu.</string>
     <string name="onboarding_permissions_title">Izin yang dibutuhkan</string>
     <string name="onboarding_permission_location_title">Lokasi perkiraan</string>
     <string name="onboarding_permission_location_body">Untuk melihat polusi di kota Anda. Tidak melacak lokasi tepat.</string>
@@ -114,6 +122,7 @@
     <string name="dashboard_reliever_warning">Obat darurat dipakai %1$d× minggu ini. Sebaiknya periksa ke dokter.</string>
     <string name="dashboard_activity_label">Waktu aman keluar</string>
     <string name="dashboard_activity_postpone">Tunda olahraga hari ini</string>
+    <string name="dashboard_pef_recheck">Saatnya cek ulang angka tiupan terbaik</string>
 
     <!-- Cek gejala -->
     <string name="symptom_title">Cek Gejala</string>
@@ -135,13 +144,14 @@
     <string name="result_why_title">Kenapa hasilnya begini?</string>
     <string name="result_detail_pill">Detail perhitungan</string>
     <string name="result_method">Metode: %1$s</string>
+    <string name="result_method_fuzzy">Metode: %1$s · %2$d aturan · centroid</string>
     <string name="result_domain_recommendation_title">Rekomendasi lengkap</string>
     <string name="result_ask_assistant">Tanya Asisten</string>
     <string name="result_ask_assistant_prompt">Jelaskan hasil cek saya dengan bahasa sederhana</string>
     <string name="result_control_value">%1$d/4</string>
-    <string name="result_control_label">Skor gejala</string>
+    <string name="result_control_label">Kontrol GINA</string>
     <string name="result_pef_value">%1$s%%</string>
-    <string name="result_pef_label">dari tiupan terbaik</string>
+    <string name="result_pef_label">PEF terbaik</string>
     <string name="result_pm25_label">PM2.5 µg/m³</string>
     <string name="result_rules_expanded">Terbuka, ketuk untuk menyembunyikan</string>
     <string name="result_rules_collapsed">Tertutup, ketuk untuk menampilkan</string>
@@ -153,16 +163,11 @@
 
     <!-- Ukur tiupan napas -->
     <string name="peak_flow_title">Ukur Tiupan Napas</string>
-    <string name="peak_flow_input_label">Hasil tiupan napas</string>
     <string name="peak_flow_unit">L/menit</string>
     <string name="peak_flow_input_placeholder">0</string>
     <string name="peak_flow_percent_of_best">Tiupan napas Anda: %1$s (%2$s%% dari terbaik)</string>
     <string name="peak_flow_percent_placeholder">Masukkan angka untuk melihat hasilnya</string>
     <string name="peak_flow_zone_scale_title">Posisi Anda</string>
-    <string name="peak_flow_help_title">Apa itu tiupan napas?</string>
-    <string name="peak_flow_help_body">Tiup sekuat-kuatnya ke alat peak flow, lalu masukkan angkanya.</string>
-    <string name="peak_flow_help_expanded">terbuka</string>
-    <string name="peak_flow_help_collapsed">tertutup</string>
     <string name="peak_flow_zone_scale_red">Sangat menurun &lt; 50%</string>
     <string name="peak_flow_zone_scale_yellow">Menurun 50–79%</string>
     <string name="peak_flow_zone_scale_green">Baik ≥ 80%</string>
@@ -175,6 +180,42 @@
     <string name="peak_flow_no_best_title">Angka tiupan terbaik belum diisi</string>
     <string name="peak_flow_no_best_body">Isi angka tiupan terbaik di Profil agar hasilnya bisa dinilai.</string>
     <string name="peak_flow_open_profile">Buka Profil</string>
+    <string name="peak_flow_input_label_morning">Hasil tiupan napas pagi ini</string>
+    <string name="peak_flow_input_label_evening">Hasil tiupan napas sore ini</string>
+    <string name="peak_flow_recorded_morning">Tercatat · pagi ini</string>
+    <string name="peak_flow_recorded_evening">Tercatat · sore ini</string>
+    <string name="peak_flow_baseline_placeholder">Masukkan angka, lalu simpan</string>
+    <string name="peak_flow_baseline_title">Mencari angka terbaik Anda</string>
+    <string name="peak_flow_baseline_body">Ukur pagi dan sore selama 2 minggu saat asma terasa baik. Angka tertinggi menjadi angka terbaik.</string>
+    <string name="peak_flow_baseline_day">Hari %1$d dari %2$d</string>
+    <string name="peak_flow_baseline_slots">%1$s · %2$s</string>
+    <string name="peak_flow_baseline_morning_done">Pagi ✓</string>
+    <string name="peak_flow_baseline_morning_missed">Pagi —</string>
+    <string name="peak_flow_baseline_evening_done">Sore ✓</string>
+    <string name="peak_flow_baseline_evening_later">Sore nanti</string>
+    <string name="peak_flow_baseline_slots_description">Pagi %1$s, sore %2$s</string>
+    <string name="peak_flow_baseline_slot_done">sudah dicatat</string>
+    <string name="peak_flow_baseline_slot_pending">belum dicatat</string>
+    <string name="peak_flow_baseline_best_label">Angka terbaik sementara:</string>
+    <string name="peak_flow_baseline_best_value">%1$d L/menit</string>
+    <string name="peak_flow_baseline_best_none">Belum ada catatan</string>
+    <string name="peak_flow_records_title">Catatan %1$d hari</string>
+    <string name="peak_flow_records_empty">Belum ada catatan. Mulai ukur pagi ini atau sore nanti.</string>
+    <string name="peak_flow_bar_description_value">%1$s: %2$d L/menit</string>
+    <string name="peak_flow_best_updated">Angka terbaik Anda: %1$d L/menit</string>
+    <string name="peak_flow_new_best_title">Tiupan tertinggi Anda sejauh ini</string>
+    <string name="peak_flow_new_best_value">%1$d L/menit</string>
+    <string name="peak_flow_new_best_previous">sebelumnya %1$d</string>
+    <string name="peak_flow_new_best_body">Jadikan %1$d sebagai angka terbaik baru? Pilih \"Ya\" hanya bila asma Anda sedang terasa baik.</string>
+    <string name="peak_flow_new_best_accept">Ya, perbarui</string>
+    <string name="peak_flow_new_best_dismiss">Nanti saja</string>
+    <string name="pef_info_title">Apa itu tiupan napas?</string>
+    <string name="pef_info_point1">Tarik napas dalam, lalu tiup sekuat dan secepat mungkin ke alat peak flow.</string>
+    <string name="pef_info_point2">Angkanya (L/menit) menunjukkan seberapa lega saluran napas Anda. Makin sempit, makin kecil.</string>
+    <string name="pef_info_point3">Angka dibandingkan dengan angka terbaik Anda sendiri, bukan orang lain.</string>
+    <string name="pef_info_point4">Angka bisa turun sebelum Anda merasa sesak, jadi berguna sebagai tanda awal.</string>
+    <string name="pef_info_note">Belum punya angka terbaik? Ukur pagi dan sore selama 2 minggu saat asma terasa baik, atau tanyakan ke dokter.</string>
+    <string name="pef_info_ok">Mengerti</string>
 
     <!-- Polusi -->
     <string name="air_quality_screen_title">Polusi</string>
@@ -259,6 +300,12 @@
     <string name="settings_pef_best_title">Angka tiupan terbaik</string>
     <string name="settings_pef_best_value">%1$d L/menit</string>
     <string name="settings_pef_best_unset">Belum diisi</string>
+    <string name="settings_pef_best_value_recheck">%1$d L/menit · cek ulang %2$s</string>
+    <string name="settings_pef_best_searching">Sedang dicari · hari %1$d dari %2$d</string>
+    <string name="settings_pef_dialog_body">Isi angka tiupan tertinggi saat asma Anda terasa baik. Belum tahu? Biarkan Udarasa mencarinya selama 2 minggu.</string>
+    <string name="settings_pef_dialog_restart">Cari ulang (2 minggu)</string>
+    <string name="settings_pef_saved">Angka tiupan terbaik tersimpan.</string>
+    <string name="settings_pef_restart_started">Pencarian dimulai. Ukur pagi dan sore saat asma terasa baik.</string>
     <string name="settings_edit">Ubah</string>
     <string name="settings_edit_profile_title">Ubah profil</string>
     <string name="settings_reminder_title">Pengingat obat pencegah</string>

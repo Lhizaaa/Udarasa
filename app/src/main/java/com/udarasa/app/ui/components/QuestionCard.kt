@@ -91,12 +91,14 @@ fun UdarasaTextField(
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    enabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val shape = MaterialTheme.shapes.small
     val colors = MaterialTheme.colorScheme
     val borderColor = when {
+        !enabled -> colors.outlineVariant
         isError -> colors.error
         focused -> colors.primary
         else -> colors.outline
@@ -107,6 +109,7 @@ fun UdarasaTextField(
             onValueChange = onValueChange,
             label = { Text(label) },
             isError = isError,
+            enabled = enabled,
             singleLine = true,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
@@ -123,6 +126,8 @@ fun UdarasaTextField(
                 disabledIndicatorColor = Color.Transparent,
                 focusedLabelColor = colors.primary,
                 unfocusedLabelColor = if (value.isEmpty()) colors.onSurfaceVariant else colors.primary,
+                disabledLabelColor = colors.onSurfaceVariant.copy(alpha = 0.6f),
+                disabledTextColor = colors.onSurfaceVariant.copy(alpha = 0.6f),
             ),
             modifier = Modifier
                 .fillMaxWidth()

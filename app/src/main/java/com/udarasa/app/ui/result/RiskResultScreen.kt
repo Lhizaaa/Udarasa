@@ -391,7 +391,11 @@ private fun CalculationDetails(uiState: RiskResultUiState, assessment: RiskAsses
         )
         StatTiles(assessment)
         Text(
-            text = stringResource(R.string.result_method, assessment.method),
+            text = if (assessment.riskScore != null) {
+                stringResource(R.string.result_method_fuzzy, assessment.method, AsthmaFuzzyKnowledgeBase.rules.size)
+            } else {
+                stringResource(R.string.result_method, assessment.method)
+            },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

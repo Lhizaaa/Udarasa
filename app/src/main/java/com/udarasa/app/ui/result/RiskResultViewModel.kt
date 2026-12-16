@@ -14,7 +14,9 @@ import com.udarasa.app.ui.simple.simpleReasons
 import com.udarasa.app.ui.simple.simpleSteps
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -34,19 +36,22 @@ data class RiskResultUiState(
 
 /**
  * Menampilkan satu hasil cek tersimpan (id dari argumen rute) dalam bahasa sederhana: status, langkah, dan alasan.
+ * [isSearchingBestPef] (dari preferensi) mengganti alasan tiupan "Belum diukur" menjadi "Sedang mencari angka terbaik".
  * Sejak Tahap 13B layar ini tidak memanggil AI; penjelasan dibuka lewat tombol "Tanya Asisten" (tab Asisten).
  */
 class RiskResultViewModel(
     savedStateHandle: SavedStateHandle,
     asthmaRepository: AsthmaRepository,
+    isSearchingBestPef: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
 
     private val assessmentId: Long = requireNotNull(savedStateHandle.get<Long>(Screen.RiskResult.ARG_ASSESSMENT_ID)) {
         "Argumen ${Screen.RiskResult.ARG_ASSESSMENT_ID} wajib ada untuk layar hasil."
     }
 
-    val uiState: StateFlow<RiskResultUiState> = asthmaRepository.observeAssessment(assessmentId)
-        .map { it.toRiskResultUiState() }
+    val uiState: StateFlow<RiskResultUiState> = combine(asthmaRepository.observeAssessment(assessmentId), isSearchingBestPef) { assessment, searching ->
+        assessment.toRiskResultUiState(searchingBestPef = searching)
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -72,7 +77,7 @@ internal fun parseFiredRule(text: String): FiredRule? {
     return FiredRule(ruleId = id, strength = strength, consequent = consequent, description = description)
 }
 
-internal fun RiskAssessment?.toRiskResultUiState(): RiskResultUiState {
+internal fun RiskAssessment?.toRiskResultUiState(searchingBestPef: Boolean = false): RiskResultUiState {
     if (this == null) return RiskResultUiState(isLoading = false)
     val parsed = firedRules.map { it to parseFiredRule(it) }
     return RiskResultUiState(
@@ -80,7 +85,7 @@ internal fun RiskAssessment?.toRiskResultUiState(): RiskResultUiState {
         assessment = this,
         steps = simpleSteps(riskLevel, actionZone, pm25),
         showEmergencyBanner = showEmergencyBanner(actionZone, riskLevel),
-        reasons = simpleReasons(controlLevel, actionZone, pm25),
+        reasons = simpleReasons(controlLevel, actionZone, pm25, searchingBestPef),
         rules = parsed.mapNotNull { it.second }.sortedByDescending { it.strength },
         otherReasons = parsed.filter { it.second == null }.map { it.first },
         recommendations = recommendations.filterNot { it == RECOMMENDATION_DISCLAIMER },

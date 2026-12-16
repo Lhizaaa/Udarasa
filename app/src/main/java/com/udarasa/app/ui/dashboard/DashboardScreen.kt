@@ -98,6 +98,7 @@ fun DashboardScreen(
         onAirQualityClick = onNavigateToAirQuality,
         onNotificationsClick = onNavigateToSettings,
         onAssessmentClick = onNavigateToResult,
+        onPefRecheckClick = onNavigateToSettings,
         modifier = modifier,
     )
 }
@@ -120,6 +121,7 @@ fun DashboardContent(
     onNotificationsClick: () -> Unit,
     onAssessmentClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onPefRecheckClick: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val message = uiState.airQualityMessage?.let { stringResource(it) }
@@ -193,6 +195,9 @@ fun DashboardContent(
                         }
                         if (uiState.showRelieverWarning) {
                             RelieverWarning(count = uiState.relieverUsesLast7Days, onClick = onMedicationClick)
+                        }
+                        if (uiState.pefRecheckDue) {
+                            PefRecheckCard(onClick = onPefRecheckClick)
                         }
                     }
                 }
@@ -388,6 +393,34 @@ private fun RelieverWarning(count: Int, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
+/** Kartu kecil "Saatnya cek ulang angka tiupan terbaik ›" (docs/SIMPLE_UX.md §Tiupan napas fleksibel). */
+@Composable
+private fun PefRecheckCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.small,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.MonitorHeart, contentDescription = null)
+            Spacer(Modifier.size(12.dp))
+            Text(
+                text = stringResource(R.string.dashboard_pef_recheck),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
 private fun previewState(withAssessment: Boolean, stale: Boolean = false): DashboardUiState = runBlocking {
     val now = System.currentTimeMillis()
     val asthma = FakeAsthmaRepository.withSampleData(now)
@@ -452,5 +485,5 @@ private fun DashboardContentStaleDetailPreview() {
 @PreviewLightDark
 @Composable
 private fun DashboardContentEmptyPreview() {
-    DashboardPreviewContent(previewState(withAssessment = false).copy(relieverUsesLast7Days = 0))
+    DashboardPreviewContent(previewState(withAssessment = false).copy(relieverUsesLast7Days = 0, pefRecheckDue = true))
 }

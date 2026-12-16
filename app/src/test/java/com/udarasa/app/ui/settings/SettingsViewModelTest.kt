@@ -5,6 +5,7 @@ import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.testutil.InMemoryPreferencesDataStore
 import com.udarasa.app.testutil.MainDispatcherRule
+import com.udarasa.app.util.DAY_MILLIS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -18,12 +19,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    private val zone: ZoneId = ZoneId.of("Asia/Jakarta")
+    private val now = 1_796_418_000_000L // Sabtu, 5 Des 2026 04.00 WIB
 
     private lateinit var repository: UserPreferencesRepository
     private lateinit var viewModel: SettingsViewModel
@@ -32,7 +38,7 @@ class SettingsViewModelTest {
     fun setUp() {
         val dataStore = InMemoryPreferencesDataStore()
         repository = UserPreferencesRepository(dataStore, ioDispatcher = mainDispatcherRule.testDispatcher)
-        viewModel = SettingsViewModel(repository)
+        viewModel = SettingsViewModel(repository, clock = { now }, zone = zone)
     }
 
     private fun TestScope.collectState() {
@@ -40,9 +46,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun editProfile_prefillsCurrentValues() = runTest(mainDispatcherRule.testDispatcher) {
+    fun editProfile_prefillsCurrentName() = runTest(mainDispatcherRule.testDispatcher) {
         repository.setUserName("Raka")
-        repository.setPersonalBestPef(500)
         collectState()
 
         viewModel.startEditProfile()
@@ -50,38 +55,32 @@ class SettingsViewModelTest {
 
         val edit = requireNotNull(viewModel.uiState.value.editProfile) { "Dialog ubah profil belum terbuka" }
         assertEquals("Raka", edit.name)
-        assertEquals("500", edit.pefText)
     }
 
     @Test
-    fun saveProfile_invalid_showsErrorsAndKeepsOldValues() = runTest(mainDispatcherRule.testDispatcher) {
+    fun saveProfile_blankName_showsErrorAndKeepsOldValue() = runTest(mainDispatcherRule.testDispatcher) {
         repository.setUserName("Raka")
-        repository.setPersonalBestPef(500)
         collectState()
         viewModel.startEditProfile()
         advanceUntilIdle()
 
         viewModel.onEditNameChange("   ")
-        viewModel.onEditPefChange("40")
         viewModel.saveProfile()
         advanceUntilIdle()
 
         val edit = requireNotNull(viewModel.uiState.value.editProfile) { "Dialog seharusnya tetap terbuka" }
         assertEquals(R.string.error_name_required, edit.nameError)
-        assertEquals(R.string.error_pef_invalid, edit.pefError)
-        val saved = repository.userPreferences.first()
-        assertEquals("Raka", saved.userName)
-        assertEquals(500, saved.personalBestPef)
+        assertEquals("Raka", repository.userPreferences.first().userName)
     }
 
     @Test
-    fun saveProfile_valid_persistsAndClosesDialog() = runTest(mainDispatcherRule.testDispatcher) {
+    fun saveProfile_valid_persistsNameAndLeavesPefUntouched() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.setPersonalBestPef(500, 1L)
         collectState()
         viewModel.startEditProfile()
         advanceUntilIdle()
 
         viewModel.onEditNameChange(" Sari ")
-        viewModel.onEditPefChange("4a20")
         viewModel.saveProfile()
         advanceUntilIdle()
 
@@ -89,7 +88,83 @@ class SettingsViewModelTest {
         assertNull(state.editProfile)
         assertEquals(R.string.settings_saved, state.messageRes)
         assertEquals("Sari", state.preferences.userName)
+        assertEquals(500, state.preferences.personalBestPef)
+    }
+
+    @Test
+    fun pefBest_rowShowsRecheckDateSixMonthsAfterUpdate() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.setPersonalBestPef(500, now)
+        collectState()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(LocalDate.of(2027, 6, 5), state.pefRecheckDate)
+        assertNull(state.pefBaselineDay)
+    }
+
+    @Test
+    fun pefBest_rowShowsBaselineDayWhileSearching() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.startPefBaselineSearch(now - 4 * DAY_MILLIS)
+        collectState()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(5, state.pefBaselineDay)
+        assertNull(state.pefRecheckDate)
+    }
+
+    @Test
+    fun savePefBest_invalid_showsErrorAndKeepsOldValue() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.setPersonalBestPef(500, 1L)
+        collectState()
+        viewModel.startEditPefBest()
+        advanceUntilIdle()
+        assertEquals("500", viewModel.uiState.value.editPefBest?.pefText)
+
+        viewModel.onEditPefBestChange("40")
+        viewModel.savePefBest()
+        advanceUntilIdle()
+
+        assertEquals(R.string.error_pef_invalid, viewModel.uiState.value.editPefBest?.pefError)
+        assertEquals(500, repository.userPreferences.first().personalBestPef)
+    }
+
+    @Test
+    fun savePefBest_manual_persistsWithUpdateDateAndEndsSearch() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.startPefBaselineSearch(now - DAY_MILLIS)
+        collectState()
+        viewModel.startEditPefBest()
+        advanceUntilIdle()
+
+        viewModel.onEditPefBestChange("4a20")
+        viewModel.savePefBest()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.editPefBest)
+        assertEquals(R.string.settings_pef_saved, state.messageRes)
         assertEquals(420, state.preferences.personalBestPef)
+        assertEquals(now, state.preferences.bestPefUpdatedAt)
+        assertNull(state.preferences.pefBaselineStartedAt)
+    }
+
+    @Test
+    fun restartPefBaseline_clearsBestAndStartsSearch() = runTest(mainDispatcherRule.testDispatcher) {
+        repository.setPersonalBestPef(500, 1L)
+        collectState()
+        viewModel.startEditPefBest()
+        advanceUntilIdle()
+
+        viewModel.restartPefBaseline()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.editPefBest)
+        assertEquals(R.string.settings_pef_restart_started, state.messageRes)
+        assertNull(state.preferences.personalBestPef)
+        assertNull(state.preferences.bestPefUpdatedAt)
+        assertEquals(now, state.preferences.pefBaselineStartedAt)
+        assertEquals(1, state.pefBaselineDay)
     }
 
     @Test

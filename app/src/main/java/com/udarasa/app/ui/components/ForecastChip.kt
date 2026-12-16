@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.udarasa.app.R
 import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.ui.LocalShowCalculationDetails
@@ -79,7 +80,7 @@ fun ForecastChip(
             )
             Text(
                 text = bandLabel,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

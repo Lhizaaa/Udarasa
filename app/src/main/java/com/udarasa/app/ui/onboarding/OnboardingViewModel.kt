@@ -16,6 +16,7 @@ import java.io.IOException
 data class OnboardingUiState(
     val name: String = "",
     val pefText: String = "",
+    val pefUnknown: Boolean = false,
     @StringRes val nameError: Int? = null,
     @StringRes val pefError: Int? = null,
     @StringRes val saveError: Int? = null,
@@ -23,9 +24,14 @@ data class OnboardingUiState(
     val isCompleted: Boolean = false,
 )
 
-/** Mengumpulkan nama & PEF terbaik, memvalidasi, lalu menandai onboarding selesai di DataStore. */
+/**
+ * Mengumpulkan nama & angka tiupan terbaik, memvalidasi, lalu menandai onboarding selesai di DataStore.
+ * Angka terbaik opsional: "Belum tahu atau belum punya alat" memulai pencarian angka terbaik 2 minggu
+ * (docs/SIMPLE_UX.md §Tiupan napas fleksibel); sementara itu penilaian memakai gejala dan polusi saja.
+ */
 class OnboardingViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -39,16 +45,21 @@ class OnboardingViewModel(
         _uiState.update { it.copy(pefText = value.filter(Char::isDigit).take(MAX_PEF_DIGITS), pefError = null) }
     }
 
+    fun onPefUnknownChange(checked: Boolean) {
+        _uiState.update { it.copy(pefUnknown = checked, pefError = null) }
+    }
+
     fun complete() {
         val state = _uiState.value
         if (state.isSaving || state.isCompleted) return
         val name = state.name.trim()
         val pef = state.pefText.toIntOrNull()?.takeIf { it in PEF_RANGE }
-        if (name.isEmpty() || pef == null) {
+        val pefMissing = !state.pefUnknown && pef == null
+        if (name.isEmpty() || pefMissing) {
             _uiState.update {
                 it.copy(
                     nameError = if (name.isEmpty()) R.string.error_name_required else null,
-                    pefError = if (pef == null) R.string.error_pef_invalid else null,
+                    pefError = if (pefMissing) R.string.error_pef_invalid else null,
                 )
             }
             return
@@ -56,8 +67,13 @@ class OnboardingViewModel(
         _uiState.update { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
             try {
+                val now = clock()
                 userPreferencesRepository.setUserName(name)
-                userPreferencesRepository.setPersonalBestPef(pef)
+                if (state.pefUnknown || pef == null) {
+                    userPreferencesRepository.startPefBaselineSearch(now)
+                } else {
+                    userPreferencesRepository.setPersonalBestPef(pef, now)
+                }
                 userPreferencesRepository.setOnboardingCompleted(true)
                 _uiState.update { it.copy(isSaving = false, isCompleted = true) }
             } catch (e: CancellationException) {

@@ -15,6 +15,7 @@ import com.udarasa.app.testutil.MainDispatcherRule
 import com.udarasa.app.ui.navigation.Screen
 import com.udarasa.app.ui.simple.SimpleTone
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -45,10 +46,11 @@ class RiskResultViewModelTest {
     private suspend fun save(assessment: RiskAssessment): Long =
         asthmaRepository.saveAssessment(assessment.copy(assessedAt = now), symptomCheckId = 1L, peakFlowId = null, airQualityId = null)
 
-    private fun TestScope.createViewModel(id: Long): RiskResultViewModel {
+    private fun TestScope.createViewModel(id: Long, searchingBestPef: Boolean = false): RiskResultViewModel {
         val viewModel = RiskResultViewModel(
             savedStateHandle = SavedStateHandle(mapOf(Screen.RiskResult.ARG_ASSESSMENT_ID to id)),
             asthmaRepository = asthmaRepository,
+            isSearchingBestPef = flowOf(searchingBestPef),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
@@ -170,5 +172,14 @@ class RiskResultViewModelTest {
         val state = null.toRiskResultUiState()
         assertFalse(state.isLoading)
         assertNull(state.assessment)
+    }
+
+    @Test
+    fun searchingBestPef_ginaResult_pefReasonSaysSearching() = runTest(mainDispatcherRule.testDispatcher) {
+        val id = save(GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 1, pefPercent = null, pm25 = 10.0)))
+        val viewModel = createViewModel(id, searchingBestPef = true)
+        advanceUntilIdle()
+
+        assertEquals(R.string.pef_searching_best, viewModel.uiState.value.reasons[1].valueRes)
     }
 }

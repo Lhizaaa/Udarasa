@@ -16,10 +16,6 @@ val PlusJakartaSans = FontFamily(
     Font(R.font.plus_jakarta_sans_extrabold, FontWeight.ExtraBold),
 )
 
-private val Base = Typography()
-
-private fun TextStyle.jakarta() = copy(fontFamily = PlusJakartaSans)
-
 private fun style(size: Int, lineHeight: Int, weight: FontWeight, letterSpacing: Double = 0.0) =
     TextStyle(
         fontFamily = PlusJakartaSans,
@@ -29,21 +25,28 @@ private fun style(size: Int, lineHeight: Int, weight: FontWeight, letterSpacing:
         letterSpacing = letterSpacing.sp,
     )
 
-/** Skala tipografi DESIGN.md §2; style yang tidak tercantum memakai default M3 dengan Plus Jakarta Sans. */
+/**
+ * Skala tipografi DESIGN.md §2 = text style Figma "Udarasa — UI Mockup" (headline/small, title, body, label).
+ * Setiap style menyebut bobotnya sendiri: default M3 (headline/display Regular, titleSmall Medium) terlalu tipis
+ * dibanding Figma, yang memakai Bold untuk status/kategori dan SemiBold untuk judul & tautan.
+ */
 val Typography = Typography(
     displayLarge = style(44, 52, FontWeight.ExtraBold, letterSpacing = -0.5),
-    displayMedium = Base.displayMedium.jakarta(),
-    displaySmall = Base.displaySmall.jakarta(),
-    headlineLarge = Base.headlineLarge.jakarta(),
-    headlineMedium = Base.headlineMedium.jakarta(),
-    headlineSmall = style(24, 32, FontWeight.Bold),
+    displayMedium = style(40, 48, FontWeight.ExtraBold, letterSpacing = -0.5),
+    displaySmall = style(36, 44, FontWeight.ExtraBold, letterSpacing = -0.5),
+    headlineLarge = style(32, 40, FontWeight.Bold, letterSpacing = -0.2),
+    headlineMedium = style(28, 36, FontWeight.Bold, letterSpacing = -0.2),
+    headlineSmall = style(24, 32, FontWeight.Bold, letterSpacing = -0.2),
     titleLarge = style(20, 28, FontWeight.SemiBold),
     titleMedium = style(16, 24, FontWeight.SemiBold),
-    titleSmall = Base.titleSmall.jakarta(),
+    titleSmall = style(14, 20, FontWeight.SemiBold, letterSpacing = 0.1),
     bodyLarge = style(16, 24, FontWeight.Normal),
     bodyMedium = style(14, 20, FontWeight.Normal),
-    bodySmall = Base.bodySmall.jakarta(),
-    labelLarge = style(14, 20, FontWeight.SemiBold),
-    labelMedium = style(12, 16, FontWeight.Medium),
+    bodySmall = style(12, 16, FontWeight.Normal),
+    labelLarge = style(14, 20, FontWeight.SemiBold, letterSpacing = 0.1),
+    labelMedium = style(12, 16, FontWeight.Medium, letterSpacing = 0.2),
     labelSmall = style(11, 14, FontWeight.SemiBold, letterSpacing = 0.4),
 )
+
+/** Status besar Aman/Hati-hati/Waspada (Figma S03/S05: Bold 30/38). */
+val StatusTextStyle = style(30, 38, FontWeight.Bold, letterSpacing = -0.2)

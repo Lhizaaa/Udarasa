@@ -41,6 +41,7 @@ import com.udarasa.app.R
 import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.simple.statusSentenceRes
+import com.udarasa.app.ui.theme.StatusTextStyle
 import com.udarasa.app.ui.theme.UdarasaTheme
 import java.util.Locale
 
@@ -90,7 +91,7 @@ fun SimpleStatusCard(
                     )
                     Text(
                         text = stringResource(level.statusLabelRes()),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = StatusTextStyle,
                         color = textColor,
                     )
                 }

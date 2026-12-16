@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,6 +32,7 @@ class PeakFlowViewModelTest {
     private val zone: ZoneId = ZoneId.of("Asia/Jakarta")
     private val now = 1_796_418_000_000L // Sabtu, 5 Des 2026 04.00 WIB
     private val today = LocalDate.of(2026, 12, 5)
+    private var currentTime = now
 
     private lateinit var asthmaRepository: FakeAsthmaRepository
     private lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -38,14 +40,27 @@ class PeakFlowViewModelTest {
 
     @Before
     fun setUp() {
-        asthmaRepository = FakeAsthmaRepository { now }
+        asthmaRepository = FakeAsthmaRepository { currentTime }
         val dataStore = InMemoryPreferencesDataStore()
         userPreferencesRepository = UserPreferencesRepository(dataStore, ioDispatcher = mainDispatcherRule.testDispatcher)
-        viewModel = PeakFlowViewModel(asthmaRepository, userPreferencesRepository, clock = { now }, zone = zone)
+        viewModel = createViewModel()
     }
+
+    private fun createViewModel() =
+        PeakFlowViewModel(asthmaRepository, userPreferencesRepository, clock = { currentTime }, zone = zone)
 
     private fun TestScope.collectState() {
         backgroundScope.launch(mainDispatcherRule.testDispatcher) { viewModel.uiState.collect {} }
+    }
+
+    /** Hari ke-[day] pencarian yang dimulai [today] (hari 1), pada jam [hour] WIB. */
+    private fun onDay(day: Int, hour: Int = 7): Long =
+        today.plusDays(day - 1L).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+
+    private fun TestScope.saveAt(time: Long, value: Int) {
+        currentTime = time
+        viewModel.save(value)
+        advanceUntilIdle()
     }
 
     private fun reading(id: Long, date: LocalDate, hour: Int, value: Int) = PeakFlowReading(
@@ -76,7 +91,7 @@ class PeakFlowViewModelTest {
 
     @Test
     fun save_usesPersonalBestFromPreferences() = runTest(mainDispatcherRule.testDispatcher) {
-        userPreferencesRepository.setPersonalBestPef(500)
+        userPreferencesRepository.setPersonalBestPef(500, now)
         collectState()
         advanceUntilIdle()
 
@@ -97,7 +112,7 @@ class PeakFlowViewModelTest {
 
     @Test
     fun save_outOfRange_showsErrorAndSavesNothing() = runTest(mainDispatcherRule.testDispatcher) {
-        userPreferencesRepository.setPersonalBestPef(500)
+        userPreferencesRepository.setPersonalBestPef(500, now)
         collectState()
 
         viewModel.save(20)
@@ -119,5 +134,138 @@ class PeakFlowViewModelTest {
         assertEquals(R.string.peak_flow_no_best_body, state.errorRes)
         assertNotNull(state.lastSevenDays.firstOrNull())
         assertTrue(asthmaRepository.observePeakFlows().first().isEmpty())
+    }
+
+    @Test
+    fun searching_savesWithRunningMaxAndShowsProgressWithoutZone() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.startPefBaselineSearch(onDay(1, hour = 3))
+        collectState()
+
+        saveAt(onDay(1, hour = 4), 380)
+        saveAt(onDay(1, hour = 5), 420)
+        saveAt(onDay(1, hour = 6), 400)
+
+        val saved = asthmaRepository.observePeakFlows().first().sortedBy { it.measuredAt }
+        assertEquals(listOf(380, 420, 420), saved.map { it.personalBestLpm })
+        val state = viewModel.uiState.value
+        assertNull(state.personalBestPef)
+        val baseline = requireNotNull(state.baseline) { "Mode mencari seharusnya aktif" }
+        assertTrue(state.isSearchingBest)
+        assertEquals(1, baseline.day)
+        assertEquals(420, baseline.bestSoFar)
+        assertTrue(baseline.morningDone)
+        assertFalse(baseline.eveningDone)
+        assertEquals(listOf(420), baseline.recordedDays.map { it.bestValueLpm })
+        assertNull("tanpa tawaran angka terbaik selama mencari", state.newBestOffer)
+        assertNull(state.errorRes)
+        assertTrue(userPreferencesRepository.userPreferences.first().isSearchingBestPef)
+    }
+
+    @Test
+    fun searching_completesOnDay14WithSixReadings() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.startPefBaselineSearch(onDay(1, hour = 6))
+        collectState()
+        listOf(400, 410, 450, 430, 420).forEachIndexed { index, value -> saveAt(onDay(index + 1), value) }
+        assertTrue(userPreferencesRepository.userPreferences.first().isSearchingBestPef)
+
+        saveAt(onDay(14), 440)
+
+        val preferences = userPreferencesRepository.userPreferences.first()
+        assertEquals(450, preferences.personalBestPef)
+        assertEquals(onDay(14), preferences.bestPefUpdatedAt)
+        assertNull(preferences.pefBaselineStartedAt)
+        assertEquals(450, viewModel.uiState.value.bestUpdatedLpm)
+        assertNull(viewModel.uiState.value.baseline)
+
+        viewModel.onBestUpdatedShown()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.bestUpdatedLpm)
+    }
+
+    @Test
+    fun searching_day14WithFewReadingsContinues() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.startPefBaselineSearch(onDay(1, hour = 6))
+        collectState()
+        listOf(400, 410, 450).forEachIndexed { index, value -> saveAt(onDay(index + 1), value) }
+
+        saveAt(onDay(14, hour = 17), 430)
+
+        val preferences = userPreferencesRepository.userPreferences.first()
+        assertNull(preferences.personalBestPef)
+        assertTrue(preferences.isSearchingBestPef)
+        val baseline = requireNotNull(viewModel.uiState.value.baseline) { "Pencarian seharusnya berlanjut" }
+        assertEquals(14, baseline.day)
+        assertFalse(baseline.morningDone)
+        assertTrue(baseline.eveningDone)
+        assertNull(viewModel.uiState.value.bestUpdatedLpm)
+    }
+
+    @Test
+    fun openingScreenAfterDay28_finalizesWithExistingReading() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.startPefBaselineSearch(onDay(1, hour = 6))
+        collectState()
+        saveAt(onDay(1), 390)
+        assertTrue(userPreferencesRepository.userPreferences.first().isSearchingBestPef)
+
+        currentTime = onDay(28)
+        viewModel = createViewModel()
+        collectState()
+        advanceUntilIdle()
+
+        val preferences = userPreferencesRepository.userPreferences.first()
+        assertEquals(390, preferences.personalBestPef)
+        assertEquals(onDay(28), preferences.bestPefUpdatedAt)
+        assertEquals(390, viewModel.uiState.value.bestUpdatedLpm)
+    }
+
+    @Test
+    fun save_aboveBest_offersNewBestAndAcceptUpdatesPreferences() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.setPersonalBestPef(500, now - 1_000L)
+        collectState()
+
+        saveAt(now, 520)
+
+        assertEquals(NewBestOffer(valueLpm = 520, previousLpm = 500), viewModel.uiState.value.newBestOffer)
+        viewModel.acceptNewBest()
+        advanceUntilIdle()
+
+        val preferences = userPreferencesRepository.userPreferences.first()
+        assertEquals(520, preferences.personalBestPef)
+        assertEquals(now, preferences.bestPefUpdatedAt)
+        assertNull(viewModel.uiState.value.newBestOffer)
+        assertEquals(520, viewModel.uiState.value.bestUpdatedLpm)
+    }
+
+    @Test
+    fun save_aboveBest_dismissKeepsOldBest() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.setPersonalBestPef(500, now - 1_000L)
+        collectState()
+
+        saveAt(now, 520)
+        viewModel.dismissNewBest()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.newBestOffer)
+        assertEquals(500, userPreferencesRepository.userPreferences.first().personalBestPef)
+        assertEquals(now - 1_000L, userPreferencesRepository.userPreferences.first().bestPefUpdatedAt)
+    }
+
+    @Test
+    fun save_equalToBest_noOffer() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.setPersonalBestPef(500, now)
+        collectState()
+
+        saveAt(now, 500)
+
+        assertNull(viewModel.uiState.value.newBestOffer)
+        assertNotNull(viewModel.uiState.value.savedEventId)
+    }
+
+    @Test
+    fun toLastSevenDays_usesCurrentBestWhenGiven() {
+        val days = listOf(reading(1, today, 6, 400)).toLastSevenDays(today, zone, currentBest = 400)
+
+        assertEquals(100.0, requireNotNull(days.last().percentOfBest), 0.001)
+        assertEquals(400, days.last().bestValueLpm)
     }
 }

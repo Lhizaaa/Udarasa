@@ -1,5 +1,7 @@
 package com.udarasa.app.ui.symptom
 
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.data.repository.AirQualityRepository
 import com.udarasa.app.data.repository.AsthmaRepository
@@ -79,7 +81,7 @@ class SymptomCheckViewModelTest {
         fakeAsthma = FakeAsthmaRepository { repositoryClock }
         asthmaRepository = RecordingAsthmaRepository(fakeAsthma)
         airQualityRepository = FakeAirQualityRepository(now)
-        val dataStore = InMemoryPreferencesDataStore()
+        val dataStore = InMemoryPreferencesDataStore(preferencesOf(intPreferencesKey("personal_best_pef") to 500))
         userPreferencesRepository = UserPreferencesRepository(dataStore, ioDispatcher = mainDispatcherRule.testDispatcher)
         viewModel = createViewModel(airQualityRepository)
     }
@@ -239,5 +241,34 @@ class SymptomCheckViewModelTest {
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
         assertEquals(fuzzyMethod, assessment.method)
         assertEquals(45.0, requireNotNull(assessment.pm25) { "pm25 null" }, 1e-9)
+    }
+
+    @Test
+    fun submit_searchingBestPef_ignoresPefAndFallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+        userPreferencesRepository.startPefBaselineSearch(now - 60_000L)
+        val peakFlowId = asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 375)
+        userPreferencesRepository.setLastLocation(-7.7956, 110.3695)
+        viewModel.onAnswerChange(GinaQuestion.DAYTIME_SYMPTOMS, true)
+
+        val state = submitAndAwait()
+
+        val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
+        assertEquals(ginaMethod, assessment.method)
+        assertNull(assessment.pefPercent)
+        assertNull(assessment.riskScore)
+        assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
+        assertEquals("relasi tiupan tetap disimpan", peakFlowId, asthmaRepository.lastPeakFlowId)
+    }
+
+    @Test
+    fun submit_pefPercentUsesCurrentPersonalBest() = runTest(mainDispatcherRule.testDispatcher) {
+        asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 400)
+        userPreferencesRepository.setLastLocation(-7.7956, 110.3695)
+
+        val state = submitAndAwait()
+
+        val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
+        assertEquals(fuzzyMethod, assessment.method)
+        assertEquals(75.0, requireNotNull(assessment.pefPercent) { "pefPercent null" }, 1e-9)
     }
 }

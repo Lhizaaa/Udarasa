@@ -44,9 +44,15 @@ data class SimpleReason(@StringRes val labelRes: Int, @StringRes val valueRes: I
 
 /**
  * Tiga baris "Kenapa hasilnya begini?" (gejala, tiupan napas, polusi saat dicek) dari input penilaian, tanpa angka.
+ * [searchingBestPef]: tiupan belum dinilai karena angka terbaik masih dicari (13E) → "Sedang mencari angka terbaik".
  * Polusi memakai pita PM2.5 yang sama dengan saran aktivitas; "kurang sehat" tetap kuning (Figma S05a), merah hanya "tidak sehat".
  */
-fun simpleReasons(controlLevel: AsthmaControlLevel, actionZone: ActionZone?, pm25: Double?): List<SimpleReason> {
+fun simpleReasons(
+    controlLevel: AsthmaControlLevel,
+    actionZone: ActionZone?,
+    pm25: Double?,
+    searchingBestPef: Boolean = false,
+): List<SimpleReason> {
     val symptoms = SimpleReason(
         labelRes = R.string.reason_symptoms,
         valueRes = controlLevel.simpleLabelRes(),
@@ -58,7 +64,7 @@ fun simpleReasons(controlLevel: AsthmaControlLevel, actionZone: ActionZone?, pm2
     )
     val peakFlow = SimpleReason(
         labelRes = R.string.reason_pef,
-        valueRes = actionZone.simpleLabelRes(),
+        valueRes = if (actionZone == null && searchingBestPef) R.string.pef_searching_best else actionZone.simpleLabelRes(),
         tone = when (actionZone) {
             ActionZone.HIJAU -> SimpleTone.GOOD
             ActionZone.KUNING -> SimpleTone.CAUTION

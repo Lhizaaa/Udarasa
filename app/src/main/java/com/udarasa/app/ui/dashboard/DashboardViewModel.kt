@@ -15,6 +15,7 @@ import com.udarasa.app.domain.model.MedicationLog
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.UserPreferences
+import com.udarasa.app.domain.pef.PefBaseline
 import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.ui.airquality.noLocationMessage
 import com.udarasa.app.util.DAY_MILLIS
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 data class DashboardUiState(
     val isLoading: Boolean = true,
@@ -37,6 +39,8 @@ data class DashboardUiState(
     val isRefreshing: Boolean = false,
     @StringRes val airQualityMessage: Int? = null,
     val activityAdvice: ActivityAdvice? = null,
+    /** Angka tiupan terbaik sudah 6 bulan: kartu kecil "Saatnya cek ulang…" (ke Profil). */
+    val pefRecheckDue: Boolean = false,
 ) {
     val showRelieverWarning: Boolean get() = relieverUsesLast7Days > MedicationType.RELIEVER_WEEKLY_LIMIT
 
@@ -61,6 +65,7 @@ internal fun buildDashboardUiState(
     airQuality: AirQuality?,
     medicationLogs: List<MedicationLog>,
     now: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
 ): DashboardUiState {
     val weekAgo = now - 7 * DAY_MILLIS
     return DashboardUiState(
@@ -70,6 +75,7 @@ internal fun buildDashboardUiState(
         latestAssessment = assessment,
         airQuality = airQuality,
         relieverUsesLast7Days = medicationLogs.count { it.type == MedicationType.PELEGA && it.takenAt >= weekAgo },
+        pefRecheckDue = preferences.personalBestPef != null && PefBaseline.recheckDue(preferences.bestPefUpdatedAt, now, zone),
     )
 }
 

@@ -7,7 +7,14 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.udarasa.app.ui.components.PefInfoLink
+import com.udarasa.app.ui.components.PefInfoSheet
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,6 +115,7 @@ fun OnboardingScreen(
         notificationGranted = notificationGranted,
         onNameChange = viewModel::onNameChange,
         onPefChange = viewModel::onPefChange,
+        onPefUnknownChange = viewModel::onPefUnknownChange,
         onRequestLocation = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
         onRequestNotification = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -138,6 +146,7 @@ fun OnboardingContent(
     onRequestNotification: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    onPefUnknownChange: (Boolean) -> Unit = {},
     initialPage: Int = 0,
 ) {
     val pagerState = rememberPagerState(initialPage = initialPage) { PAGE_COUNT }
@@ -171,6 +180,7 @@ fun OnboardingContent(
                         notificationGranted = notificationGranted,
                         onNameChange = onNameChange,
                         onPefChange = onPefChange,
+                        onPefUnknownChange = onPefUnknownChange,
                         onRequestLocation = onRequestLocation,
                         onRequestNotification = onRequestNotification,
                         onSave = onSave,
@@ -286,11 +296,13 @@ private fun ProfilePage(
     notificationGranted: Boolean,
     onNameChange: (String) -> Unit,
     onPefChange: (String) -> Unit,
+    onPefUnknownChange: (Boolean) -> Unit,
     onRequestLocation: () -> Unit,
     onRequestNotification: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showPefInfo by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -317,15 +329,45 @@ private fun ProfilePage(
             modifier = Modifier.fillMaxWidth(),
         )
         UdarasaTextField(
-            value = uiState.pefText,
+            value = if (uiState.pefUnknown) stringResource(R.string.onboarding_pef_unknown_value) else uiState.pefText,
             onValueChange = onPefChange,
             label = stringResource(R.string.onboarding_pef_label),
+            enabled = !uiState.pefUnknown,
             isError = uiState.pefError != null,
-            supportingText = stringResource(uiState.pefError ?: R.string.onboarding_pef_hint),
+            supportingText = if (uiState.pefUnknown) null else stringResource(uiState.pefError ?: R.string.onboarding_pef_hint),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSave() }),
             modifier = Modifier.fillMaxWidth(),
         )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(value = uiState.pefUnknown, role = Role.Checkbox, onValueChange = onPefUnknownChange),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = uiState.pefUnknown, onCheckedChange = null)
+            Spacer(Modifier.size(12.dp))
+            Text(stringResource(R.string.onboarding_pef_unknown), style = MaterialTheme.typography.bodyMedium)
+        }
+        AnimatedVisibility(visible = uiState.pefUnknown) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.size(12.dp))
+                Text(
+                    text = stringResource(R.string.onboarding_pef_unknown_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        PefInfoLink(onClick = { showPefInfo = true })
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -357,6 +399,9 @@ private fun ProfilePage(
             Text(stringResource(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(Modifier.size(8.dp))
+    }
+    if (showPefInfo) {
+        PefInfoSheet(onDismiss = { showPefInfo = false })
     }
 }
 
@@ -418,6 +463,20 @@ private fun OnboardingIntroPreview() {
             locationGranted = false,
             notificationGranted = false,
             onNameChange = {}, onPefChange = {}, onRequestLocation = {}, onRequestNotification = {}, onSave = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun OnboardingPefUnknownPreview() {
+    UdarasaTheme {
+        OnboardingContent(
+            uiState = OnboardingUiState(name = "Raka", pefUnknown = true),
+            locationGranted = true,
+            notificationGranted = true,
+            onNameChange = {}, onPefChange = {}, onRequestLocation = {}, onRequestNotification = {}, onSave = {},
+            initialPage = PROFILE_PAGE,
         )
     }
 }

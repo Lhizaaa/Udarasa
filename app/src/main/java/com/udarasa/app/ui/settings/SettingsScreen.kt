@@ -89,7 +89,9 @@ import com.udarasa.app.ui.onboarding.isNotificationPermissionGranted
 import com.udarasa.app.ui.components.DataSourceText
 import com.udarasa.app.ui.components.UdarasaTextField
 import com.udarasa.app.ui.theme.UdarasaTheme
+import com.udarasa.app.domain.pef.PefBaseline
 import com.udarasa.app.util.toMonthYearLabel
+import java.time.LocalDate
 import java.util.Locale
 
 @StringRes
@@ -161,9 +163,13 @@ fun SettingsScreen(
         notificationPermissionGranted = notificationGranted,
         onEditProfile = viewModel::startEditProfile,
         onEditNameChange = viewModel::onEditNameChange,
-        onEditPefChange = viewModel::onEditPefChange,
         onSaveProfile = viewModel::saveProfile,
         onCancelEditProfile = viewModel::cancelEditProfile,
+        onEditPefBest = viewModel::startEditPefBest,
+        onEditPefBestChange = viewModel::onEditPefBestChange,
+        onSavePefBest = viewModel::savePefBest,
+        onCancelEditPefBest = viewModel::cancelEditPefBest,
+        onRestartPefBaseline = viewModel::restartPefBaseline,
         onReminderTimeChange = viewModel::setReminderTime,
         onNotificationsChange = { enabled ->
             if (enabled && needsPermission) {
@@ -214,13 +220,17 @@ fun SettingsContent(
     notificationPermissionGranted: Boolean,
     onEditProfile: () -> Unit,
     onEditNameChange: (String) -> Unit,
-    onEditPefChange: (String) -> Unit,
     onSaveProfile: () -> Unit,
     onCancelEditProfile: () -> Unit,
     onReminderTimeChange: (Int, Int) -> Unit,
     onNotificationsChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
+    onEditPefBest: () -> Unit = {},
+    onEditPefBestChange: (String) -> Unit = {},
+    onSavePefBest: () -> Unit = {},
+    onCancelEditPefBest: () -> Unit = {},
+    onRestartPefBaseline: () -> Unit = {},
     onRevokeAiConsent: () -> Unit = {},
     onShowCalculationDetailsChange: (Boolean) -> Unit = {},
     userSinceMillis: Long? = null,
@@ -273,9 +283,12 @@ fun SettingsContent(
                     SettingsRow(
                         icon = { Icon(Icons.Outlined.MonitorHeart, contentDescription = null) },
                         title = stringResource(R.string.settings_pef_best_title),
-                        subtitle = preferences.personalBestPef?.let { stringResource(R.string.settings_pef_best_value, it) }
-                            ?: stringResource(R.string.settings_pef_best_unset),
-                        onClick = onEditProfile,
+                        subtitle = pefBestSubtitle(
+                            personalBest = preferences.personalBestPef,
+                            recheckDate = uiState.pefRecheckDate,
+                            baselineDay = uiState.pefBaselineDay,
+                        ),
+                        onClick = onEditPefBest,
                     )
                     RowDivider()
                     SwitchRow(
@@ -323,9 +336,17 @@ fun SettingsContent(
         EditProfileDialog(
             state = edit,
             onNameChange = onEditNameChange,
-            onPefChange = onEditPefChange,
             onSave = onSaveProfile,
             onDismiss = onCancelEditProfile,
+        )
+    }
+    uiState.editPefBest?.let { edit ->
+        PefBestDialog(
+            state = edit,
+            onPefChange = onEditPefBestChange,
+            onSave = onSavePefBest,
+            onRestartSearch = onRestartPefBaseline,
+            onDismiss = onCancelEditPefBest,
         )
     }
     if (showTimePicker) {
@@ -609,7 +630,6 @@ private fun DebugToolsCard(onTestNotifications: () -> Unit, modifier: Modifier =
 private fun EditProfileDialog(
     state: ProfileEditState,
     onNameChange: (String) -> Unit,
-    onPefChange: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -617,13 +637,48 @@ private fun EditProfileDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_edit_profile_title)) },
         text = {
+            UdarasaTextField(
+                value = state.name,
+                onValueChange = onNameChange,
+                label = stringResource(R.string.onboarding_name_label),
+                isError = state.nameError != null,
+                supportingText = state.nameError?.let { stringResource(it) },
+            )
+        },
+        confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** "500 L/menit · cek ulang Jun 2027" atau "Sedang dicari · hari 5 dari 14" (Figma S10). */
+@Composable
+private fun pefBestSubtitle(personalBest: Int?, recheckDate: LocalDate?, baselineDay: Int?): String = when {
+    personalBest != null && recheckDate != null ->
+        stringResource(R.string.settings_pef_best_value_recheck, personalBest, recheckDate.toMonthYearLabel())
+    personalBest != null -> stringResource(R.string.settings_pef_best_value, personalBest)
+    baselineDay != null -> stringResource(R.string.settings_pef_best_searching, baselineDay, PefBaseline.TARGET_DAYS)
+    else -> stringResource(R.string.settings_pef_best_unset)
+}
+
+/** Dialog angka tiupan terbaik: ubah manual, atau mulai pencarian ulang 2 minggu. */
+@Composable
+private fun PefBestDialog(
+    state: PefBestEditState,
+    onPefChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onRestartSearch: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.MonitorHeart, contentDescription = null) },
+        title = { Text(stringResource(R.string.settings_pef_best_title)) },
+        text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                UdarasaTextField(
-                    value = state.name,
-                    onValueChange = onNameChange,
-                    label = stringResource(R.string.onboarding_name_label),
-                    isError = state.nameError != null,
-                    supportingText = state.nameError?.let { stringResource(it) },
+                Text(
+                    text = stringResource(R.string.settings_pef_dialog_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 UdarasaTextField(
                     value = state.pefText,
@@ -633,6 +688,9 @@ private fun EditProfileDialog(
                     supportingText = stringResource(state.pefError ?: R.string.onboarding_pef_hint),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                TextButton(onClick = onRestartSearch, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.settings_pef_dialog_restart))
+                }
             }
         },
         confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.action_save)) } },
@@ -698,13 +756,15 @@ private fun SettingsContentPreview() {
                 preferences = UserPreferences(
                     userName = "Raka",
                     personalBestPef = 500,
+                    bestPefUpdatedAt = 1_796_418_000_000L,
                     onboardingCompleted = true,
                     aiConsentGiven = true,
                 ),
+                pefRecheckDate = LocalDate.of(2027, 6, 5),
                 isAiDemoMode = true,
             ),
             notificationPermissionGranted = true,
-            onEditProfile = {}, onEditNameChange = {}, onEditPefChange = {}, onSaveProfile = {},
+            onEditProfile = {}, onEditNameChange = {}, onSaveProfile = {},
             onCancelEditProfile = {}, onReminderTimeChange = { _, _ -> }, onNotificationsChange = {},
             onThemeModeChange = {}, versionName = "1.0", showDebugTools = true, userSinceMillis = 1_796_418_000_000L,
         )
@@ -718,11 +778,12 @@ private fun SettingsEditProfilePreview() {
         SettingsContent(
             uiState = SettingsUiState(
                 isLoading = false,
-                preferences = UserPreferences(userName = "Raka", personalBestPef = 500),
-                editProfile = ProfileEditState(name = "Raka", pefText = "40", pefError = R.string.error_pef_invalid),
+                preferences = UserPreferences(userName = "Raka", pefBaselineStartedAt = 1_796_418_000_000L),
+                pefBaselineDay = 5,
+                editPefBest = PefBestEditState(pefText = "40", pefError = R.string.error_pef_invalid),
             ),
             notificationPermissionGranted = false,
-            onEditProfile = {}, onEditNameChange = {}, onEditPefChange = {}, onSaveProfile = {},
+            onEditProfile = {}, onEditNameChange = {}, onSaveProfile = {},
             onCancelEditProfile = {}, onReminderTimeChange = { _, _ -> }, onNotificationsChange = {},
             onThemeModeChange = {}, versionName = "1.0", notificationPermanentlyDenied = true, showDebugTools = false,
         )

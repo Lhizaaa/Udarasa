@@ -41,12 +41,16 @@ Font **Plus Jakarta Sans** (OFL, karya desainer Indonesia) dibundel di `res/font
 | M3 style | Ukuran / line height | Bobot | Dipakai untuk |
 |---|---|---|---|
 | displayLarge | 44 / 52 sp, −0.5 | ExtraBold | Angka skor di `RiskGauge`, nilai PEF (56 sp) |
-| headlineSmall | 24 / 32 | Bold | Judul layar top-level, sapaan |
+| displayMedium / displaySmall | 40 / 48 · 36 / 44, −0.5 | ExtraBold | (cadangan) |
+| headlineLarge / headlineMedium | 32 / 40 · 28 / 36, −0.2 | Bold | Kategori polusi ("Sedang", Figma Bold 28) |
+| `StatusTextStyle` | 30 / 38, −0.2 | Bold | Status Aman/Hati-hati/Waspada (Figma S03/S05) |
+| headlineSmall | 24 / 32, −0.2 | Bold | Judul layar top-level, sapaan |
 | titleLarge | 20 / 28 | SemiBold | TopAppBar, angka statistik |
 | titleMedium | 16 / 24 | SemiBold | Judul kartu, pertanyaan GINA |
-| bodyLarge / bodyMedium | 16 / 24 · 14 / 20 | Regular | Paragraf |
-| labelLarge | 14 / 20 | SemiBold | Tombol, tautan |
-| labelMedium | 12 / 16 | Medium | Keterangan, chip |
+| titleSmall | 14 / 20, +0.1 | SemiBold | Tautan kartu, chip prakiraan (13 sp) |
+| bodyLarge / bodyMedium / bodySmall | 16 / 24 · 14 / 20 · 12 / 16 | Regular | Paragraf |
+| labelLarge | 14 / 20, +0.1 | SemiBold | Tombol, tautan, label kartu tiupan |
+| labelMedium | 12 / 16, +0.2 | Medium | Keterangan, chip |
 | labelSmall | 11 / 14, +0.4 | SemiBold | Label huruf kapital (RISIKO MENENGAH) |
 
 ## 3. Bentuk, jarak, elevasi (`ui/theme/Shape.kt`)

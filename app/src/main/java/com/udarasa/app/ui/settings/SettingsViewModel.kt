@@ -8,6 +8,7 @@ import com.udarasa.app.data.ai.AiChatClient
 import com.udarasa.app.data.preferences.UserPreferencesRepository
 import com.udarasa.app.domain.model.ThemeMode
 import com.udarasa.app.domain.model.UserPreferences
+import com.udarasa.app.domain.pef.PefBaseline
 import com.udarasa.app.ui.onboarding.OnboardingViewModel
 import com.udarasa.app.worker.WorkScheduler
 import kotlinx.coroutines.CancellationException
@@ -19,12 +20,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
-/** Isi dialog "Ubah profil" selama dibuka. */
+/** Isi dialog "Ubah profil" (nama) selama dibuka. */
 data class ProfileEditState(
     val name: String,
-    val pefText: String,
     @StringRes val nameError: Int? = null,
+)
+
+/** Isi dialog "Angka tiupan terbaik" selama dibuka: ubah manual atau cari ulang 2 minggu. */
+data class PefBestEditState(
+    val pefText: String,
     @StringRes val pefError: Int? = null,
 )
 
@@ -32,17 +39,24 @@ data class SettingsUiState(
     val isLoading: Boolean = true,
     val preferences: UserPreferences = UserPreferences(),
     val editProfile: ProfileEditState? = null,
+    val editPefBest: PefBestEditState? = null,
+    /** "Sedang dicari · hari {d} dari 14"; `null` bila tidak sedang mencari. */
+    val pefBaselineDay: Int? = null,
+    /** "cek ulang {bulan tahun}"; `null` bila tanggal pembaruan tidak diketahui. */
+    val pefRecheckDate: LocalDate? = null,
     @StringRes val messageRes: Int? = null,
     val isAiDemoMode: Boolean = false,
 )
 
 private data class SettingsControls(
     val editProfile: ProfileEditState? = null,
+    val editPefBest: PefBestEditState? = null,
     @StringRes val messageRes: Int? = null,
 )
 
 /**
- * Profil & pengaturan: nama dan angka tiupan terbaik (validasi sama dengan onboarding), jam pengingat,
+ * Profil & pengaturan: nama, angka tiupan terbaik (ubah manual dengan validasi onboarding, atau cari ulang
+ * 2 minggu — docs/SIMPLE_UX.md §Tiupan napas fleksibel), jam pengingat,
  * notifikasi, tema, Izin Asisten AI (hanya bisa dicabut di sini; diberikan di layar Asisten), dan Detail perhitungan.
  * Hapus riwayat chat ada di layar Asisten (docs/SIMPLE_UX.md). Semua disimpan di DataStore sehingga tema
  * langsung berlaku lewat MainActivity.
@@ -51,6 +65,8 @@ class SettingsViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val workScheduler: WorkScheduler? = null,
     aiChatClient: AiChatClient? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
 
     private val isAiDemoMode = aiChatClient?.isConfigured == false
@@ -65,6 +81,11 @@ class SettingsViewModel(
             isLoading = false,
             preferences = preferences,
             editProfile = controls.editProfile,
+            editPefBest = controls.editPefBest,
+            pefBaselineDay = preferences.pefBaselineStartedAt
+                ?.takeIf { preferences.isSearchingBestPef }
+                ?.let { PefBaseline.dayIndex(it, clock(), zone) },
+            pefRecheckDate = preferences.personalBestPef?.let { PefBaseline.recheckDate(preferences.bestPefUpdatedAt, zone) },
             messageRes = controls.messageRes,
             isAiDemoMode = isAiDemoMode,
         )
@@ -77,31 +98,13 @@ class SettingsViewModel(
     fun startEditProfile() {
         viewModelScope.launch {
             val preferences = userPreferencesRepository.userPreferences.first()
-            _controls.update {
-                it.copy(
-                    editProfile = ProfileEditState(
-                        name = preferences.userName,
-                        pefText = preferences.personalBestPef?.toString().orEmpty(),
-                    ),
-                )
-            }
+            _controls.update { it.copy(editProfile = ProfileEditState(name = preferences.userName)) }
         }
     }
 
     fun onEditNameChange(value: String) {
         _controls.update { controls ->
             controls.copy(editProfile = controls.editProfile?.copy(name = value.take(MAX_NAME_LENGTH), nameError = null))
-        }
-    }
-
-    fun onEditPefChange(value: String) {
-        _controls.update { controls ->
-            controls.copy(
-                editProfile = controls.editProfile?.copy(
-                    pefText = value.filter(Char::isDigit).take(MAX_PEF_DIGITS),
-                    pefError = null,
-                ),
-            )
         }
     }
 
@@ -112,21 +115,56 @@ class SettingsViewModel(
     fun saveProfile() {
         val edit = _controls.value.editProfile ?: return
         val name = edit.name.trim()
-        val pef = edit.pefText.toIntOrNull()?.takeIf { it in OnboardingViewModel.PEF_RANGE }
-        if (name.isEmpty() || pef == null) {
-            _controls.update {
-                it.copy(
-                    editProfile = edit.copy(
-                        nameError = if (name.isEmpty()) R.string.error_name_required else null,
-                        pefError = if (pef == null) R.string.error_pef_invalid else null,
-                    ),
-                )
-            }
+        if (name.isEmpty()) {
+            _controls.update { it.copy(editProfile = edit.copy(nameError = R.string.error_name_required)) }
             return
         }
         persist(successMessage = R.string.settings_saved, closeEditor = true) {
             userPreferencesRepository.setUserName(name)
-            userPreferencesRepository.setPersonalBestPef(pef)
+        }
+    }
+
+    fun startEditPefBest() {
+        viewModelScope.launch {
+            val preferences = userPreferencesRepository.userPreferences.first()
+            _controls.update {
+                it.copy(editPefBest = PefBestEditState(pefText = preferences.personalBestPef?.toString().orEmpty()))
+            }
+        }
+    }
+
+    fun onEditPefBestChange(value: String) {
+        _controls.update { controls ->
+            controls.copy(
+                editPefBest = controls.editPefBest?.copy(
+                    pefText = value.filter(Char::isDigit).take(MAX_PEF_DIGITS),
+                    pefError = null,
+                ),
+            )
+        }
+    }
+
+    fun cancelEditPefBest() {
+        _controls.update { it.copy(editPefBest = null) }
+    }
+
+    /** Ubah manual: angka baru menjadi angka terbaik dan tanggal cek ulang dihitung dari sekarang. */
+    fun savePefBest() {
+        val edit = _controls.value.editPefBest ?: return
+        val pef = edit.pefText.toIntOrNull()?.takeIf { it in OnboardingViewModel.PEF_RANGE }
+        if (pef == null) {
+            _controls.update { it.copy(editPefBest = edit.copy(pefError = R.string.error_pef_invalid)) }
+            return
+        }
+        persist(successMessage = R.string.settings_pef_saved, closeEditor = true) {
+            userPreferencesRepository.setPersonalBestPef(pef, clock())
+        }
+    }
+
+    /** "Cari ulang (2 minggu)": angka terbaik lama dilepas; selama mencari penilaian memakai gejala & polusi. */
+    fun restartPefBaseline() {
+        persist(successMessage = R.string.settings_pef_restart_started, closeEditor = true) {
+            userPreferencesRepository.startPefBaselineSearch(clock())
         }
     }
 
@@ -173,6 +211,7 @@ class SettingsViewModel(
                 _controls.update {
                     it.copy(
                         editProfile = if (closeEditor) null else it.editProfile,
+                        editPefBest = if (closeEditor) null else it.editPefBest,
                         messageRes = successMessage,
                     )
                 }

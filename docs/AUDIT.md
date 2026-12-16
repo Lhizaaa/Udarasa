@@ -1,6 +1,6 @@
 # Audit Akhir terhadap CLAUDE.md
 
-Tanggal: 5 Desember 2026 · Cabang `main`. **Diperbarui 6 Desember 2026** untuk Tahap 10 (Asisten AI, 10A–10C): kelas dan rute baru di §9, baris yang berubah ditandai "(Tahap 10)". **Diperbarui lagi 6 Desember 2026** untuk Tahap 11 (saran waktu aktivitas, 11A–11C): kelas baru di §10. Perubahan Tahap 11 belum di-commit.
+Tanggal: 5 Desember 2026 · Cabang `main`. **Diperbarui 6 Desember 2026** untuk Tahap 10 (Asisten AI, 10A–10C): kelas dan rute baru di §9, baris yang berubah ditandai "(Tahap 10)". **Diperbarui lagi 6 Desember 2026** untuk Tahap 11 (saran waktu aktivitas, 11A–11C): kelas baru di §10. **Diperbarui 16 Desember 2026** untuk Tahap 13 (tampilan sederhana) dan 13E (tiupan napas fleksibel): kelas baru dan yang dihapus di §11. Perubahan 13E belum di-commit.
 
 **Cara audit:** setiap nama paket, kelas, file, rute, tabel, signature, dan angka di CLAUDE.md dicari di kode dengan `grep`. Statusnya ditulis ADA atau TIDAK ADA beserta lokasinya. Semua path relatif terhadap `app/src/main/java/com/udarasa/app/`, kecuali yang diawali `app/`, `test/`, atau `res/`. `test/` berarti `app/src/test/java/com/udarasa/app/`, dan `res/` berarti `app/src/main/res/`.
 
@@ -388,3 +388,73 @@ Acuan nama: CLAUDE.md bagian "Saran waktu aktivitas" dan `docs/ACTIVITY_WINDOW.m
 | Batang > 75 µg/m³ berwarna merah (`aqiTidakSehat`), tetapi legenda hanya 3 titik (sesuai `DESIGN.md`) | Tidak diubah. Bisa ditambah titik ">75 Sangat buruk" bila diminta |
 | Saat status `POSTPONE_HEALTH`, Gemini menyebut jendela 09.00–11.00 "yang disarankan" lalu menyarankan konsultasi dokter, bukan "tunda olahraga" | Angkanya benar dan tidak dikarang. Pengetatan instruksi menunggu keputusan pengguna (lihat `docs/progress/11c-activity-verifikasi.md`) |
 | Baris "Aktivitas luar terbaik" di Figma "03 Beranda" (catatan §9.4) | Selesai di Tahap 11B (`ActivityRow`) |
+
+## 11. Tahap 13 dan 13E: tampilan sederhana dan tiupan napas (kelas baru/dihapus)
+
+Acuan: CLAUDE.md bagian "Bahasa sederhana" dan `docs/SIMPLE_UX.md`. Pembanding: `git diff --name-status a900f9d` + berkas yang belum di-commit. Tidak ada rute, izin, tabel Room, atau versi database baru. `domain/fuzzy/`, `domain/evaluator/`, `AssessRiskUseCase` dan test vektornya tidak berubah (`git diff` kosong).
+
+### 11.1 Ditambah
+
+| Butir | Status | Path |
+|---|---|---|
+| `ui/simple/SimpleLabels.kt`: `RiskLevel.statusLabelRes()` (Aman/Hati-hati/Waspada), `statusSentenceRes()`, `AsthmaControlLevel.simpleLabelRes()`, `ActionZone?.simpleLabelRes()`, `Pm25Band.simpleLabelRes()/shortLabelRes()`, `AqiCategory.simpleLabelRes()/simpleAdviceRes()` | ADA | `ui/simple/SimpleLabels.kt:19–86` |
+| `ui/simple/SimpleAdviceMapper.kt`: `simpleSteps(riskLevel, actionZone, pm25)` (≤ 3 langkah), `showEmergencyBanner`, `SimpleTone`, `SimpleReason`, `simpleReasons(…)` | ADA | `ui/simple/SimpleAdviceMapper.kt:21`, `:37`, `:40`, `:43`, `:49` |
+| `ui/components/SimpleStatusCard.kt` (`SimpleStatusCard`, status + kalimat + ikon) | ADA | `ui/components/SimpleStatusCard.kt:61` |
+| `ui/components/DataSourceDialog.kt` (`DataSourceDialog`, `DataSourceText`; atribusi CC BY 4.0) | ADA | `ui/components/DataSourceDialog.kt:27`, `:39` |
+| `UserPreferences.showCalculationDetails` (sakelar "Detail perhitungan", bawaan `false`) + kunci `show_calculation_details` | ADA | `domain/model/UserPreferences.kt:22`; `data/preferences/UserPreferencesRepository.kt:46`, `:109` |
+| **13E** `domain/pef/PefBaseline.kt` (object, fungsi murni: `rawDayIndex`, `dayIndex`, `readingsSince`, `bestSoFar`, `isComplete`, `isNewBest`, `recheckDate`, `recheckDue`, `isMorning`) | ADA | `domain/pef/PefBaseline.kt:15` |
+| **13E** `ui/components/PefInfoSheet.kt` (`PefInfoLink`, `PefInfoSheet`: 4 poin + catatan + "Mengerti") | ADA | `ui/components/PefInfoSheet.kt:47`, `:73` |
+| **13E** Kunci DataStore `pef_baseline_started_at`, `best_pef_updated_at`; `setPersonalBestPef(valueLpm, updatedAt)`, `startPefBaselineSearch(startedAt)`; `UserPreferences.isSearchingBestPef` | ADA | `data/preferences/UserPreferencesRepository.kt:47–48`, `:78`, `:85`; `domain/model/UserPreferences.kt:27` |
+| **13E** `OnboardingUiState.pefUnknown` + `onPefUnknownChange` | ADA | `ui/onboarding/OnboardingViewModel.kt:48` |
+| **13E** `BaselineProgress`, `NewBestOffer`, `DailyPeakFlow.bestValueLpm`; `acceptNewBest`, `dismissNewBest`, `finalizeBaselineIfComplete`; UI `BaselineProgressCard`, `RecordedDaysChartCard`, `NewBestSheet` | ADA | `ui/peakflow/PeakFlowViewModel.kt:30–42`, `:155`, `:170`, `:187`; `ui/peakflow/PeakFlowScreen.kt:423`, `:492`, `:544` |
+| **13E** `PefBestEditState`, `startEditPefBest`, `savePefBest`, `restartPefBaseline`; dialog `PefBestDialog` | ADA | `ui/settings/SettingsViewModel.kt:33`, `:127`, `:152`, `:165`; `ui/settings/SettingsScreen.kt:665` |
+| **13E** `DashboardUiState.pefRecheckDue` + kartu cek ulang di Beranda | ADA | `ui/dashboard/DashboardViewModel.kt:43`; `ui/dashboard/DashboardScreen.kt:199` |
+| **13E** `LocalDate.toMonthYearLabel()` ("Jun 2027") | ADA | `util/DateTimeExt.kt:54` |
+
+### 11.2 Dihapus
+
+| Butir | Alasan |
+|---|---|
+| `ui/components/AiExplanationCard.kt` | AI hanya di tab Asisten (SIMPLE_UX.md); Hasil Cek tidak memanggil AI otomatis (QNA no. 38) |
+| `HowToMeasureRow` (private, `PeakFlowScreen.kt`) + string `peak_flow_help_*`, `peak_flow_input_label` | Diganti tautan "Apa itu tiupan napas?" → `PefInfoSheet` (13E) |
+| Kolom PEF di dialog "Ubah profil" (`ProfileEditState` kini nama saja) | Angka terbaik diubah dari barisnya sendiri di Profil (S10), supaya tidak ada dua tempat ubah |
+| Signature lama `setPersonalBestPef(Int)` | Diganti `setPersonalBestPef(valueLpm, updatedAt)` |
+
+### 11.3 Test baru
+
+| File | Isi |
+|---|---|
+| `test/ui/simple/SimpleLabelsTest.kt` | 8 test: pemetaan level/zona/pita/kategori ke label sederhana |
+| `test/ui/simple/SimpleAdviceMapperTest.kt` | 11 test: ≤ 3 langkah, banner darurat, alasan |
+| `test/notification/NotificationHelperTest.kt` | 5 test: teks notifikasi tanpa istilah terlarang |
+| `test/ui/dashboard/DashboardViewModelTest.kt` | 5 test |
+| `test/data/preferences/UserPreferencesRepositoryTest.kt` | 5 test (termasuk 2 untuk 13E) |
+| `test/data/ai/FakeAiChatClientTest.kt`, `test/domain/assistant/AssistantPromptsTest.kt`, `test/data/repository/DefaultAssistantRepositoryTest.kt` | 4 + 6 + 3 test: jawaban ≤ 3 kalimat, aturan menulis AI |
+| **13E** `test/domain/pef/PefBaselineTest.kt` | 15 test: hari 1/14/15, 14 hari × 6 vs 5 catatan, 28 hari × 1 vs 0, `bestSoFar` mengabaikan bacaan lama, `isNewBest` tegas `>`, cek ulang H-1 / tepat 6 bulan / null |
+| **13E** `test/ui/onboarding/OnboardingViewModelTest.kt` | 6 test: "Belum tahu" → best null + tanggal mulai; validasi angka |
+| **13E** ditambah: `PeakFlowViewModelTest`, `SettingsViewModelTest`, `SymptomCheckViewModelTest` (best null → GINA) | mode mencari, tawaran angka baru, ubah manual, cari ulang |
+
+Total setelah `gradlew.bat clean assembleDebug testDebugUnitTest` (16 Des 2026): **38 kelas test, 286 test, 0 gagal**. Setelah perbaikan §11.5 (`gradlew.bat assembleDebug testDebugUnitTest`): **38 kelas test, 288 test, 0 gagal**.
+
+### 11.4 Aturan mutlak setelah Tahap 13E
+
+| Aturan | Hasil cek (16 Des 2026) |
+|---|---|
+| `!!` di `app/src/main` | 0 |
+| `import android` di `domain/` (termasuk `domain/pef/`) | 0 |
+| `Text("…")` literal di `ui/` | 0 |
+| Istilah terlarang di layar utama (detail mati), dicek uiautomator di emulator | 0 (kecuali "Dibantu AI" di subjudul Asisten dan "Izin Asisten AI" di Profil, sesuai SIMPLE_UX) |
+| Tabel, migrasi, rute, izin baru | Tidak ada |
+| `CLAUDE.md` < 150 baris | 149 |
+
+### 11.5 Temuan verifikasi emulator (16 Des 2026)
+
+| Temuan | Tindakan |
+|---|---|
+| Saat mencari angka terbaik, bagian lipat Hasil Cek menulis "Tiupan napas: belum diukur" walau ada tiupan hari itu (tiupan memang tidak dinilai karena angka terbaik belum ada) | **Diperbaiki:** `simpleReasons(…, searchingBestPef)` + string `pef_searching_best` "Sedang mencari angka terbaik"; `RiskResultViewModel` membaca `UserPreferences.isSearchingBestPef`. Test: `SimpleAdviceMapperTest`, `RiskResultViewModelTest` (+1 masing-masing). Dicek di emulator (`docs/screens/simple/03e-hasil-cek-mencari-angka-terbaik.png`) |
+| Beranda "Sedang" (US AQI PM2.5, 24 jam) vs Hasil Cek "Polusi saat dicek: baik" (pita PM2.5 jam itu) | Perbedaan skala yang sudah ada sejak awal (QNA no. 23, 41). **Dibiarkan** (keputusan pengguna) |
+| S05b: label gauge "HATI-HATI" vs Figma "RISIKO MENENGAH", "Skor gejala" vs "Kontrol GINA", baris metode tanpa "· 10 aturan · centroid", ada bagian "Rekomendasi lengkap" tambahan | **Diperbaiki:** gauge "RISIKO RENDAH/MENENGAH/TINGGI" (`gauge_risk_*`), "Kontrol GINA", "PEF terbaik", baris metode fuzzy "Metode: Fuzzy Mamdani · 10 aturan · centroid" (jumlah aturan dari `AsthmaFuzzyKnowledgeBase.rules.size`; GINA tetap "Metode: GINA (crisp)"). "Rekomendasi lengkap" tetap ada (disetujui). Domain tidak diubah |
+| S06c: setelah simpan, isian tiupan dikosongkan, sedangkan Figma masih menampilkan angkanya di belakang lembar | **Dibiarkan** (keputusan pengguna); lembar "Tiupan tertinggi Anda sejauh ini" sudah menampilkan angkanya ("420 L/menit · sebelumnya 400") |
+| Ketebalan font lebih tipis dari Figma. Kelima font statis Plus Jakarta Sans (400/500/600/700/800, OFL) sudah ada di `res/font` dan bobotnya benar (dicek dari tabel OS/2 `usWeightClass`, bukan variable font). Penyebabnya `headlineMedium`, `headlineLarge`, `display*`, `titleSmall`, `bodySmall` masih memakai default M3: Regular, atau Medium untuk `titleSmall`. Akibatnya "Hati-hati" dan "Sedang" tampil Regular, padahal di Figma Bold | **Diperbaiki:** semua style di `ui/theme/Type.kt` diberi bobot eksplisit sesuai text style Figma (S03/S05/S06/S07: status Bold 30 → `StatusTextStyle`, kategori polusi Bold 28 → `headlineMedium`, angka tiupan ExtraBold 56, judul kartu SemiBold 16, tautan dan "Tercatat" SemiBold 14 → `titleSmall`, label kartu tiupan SemiBold 14 → `labelLarge`, chip prakiraan SemiBold 13). Tangkapan layar Beranda, Hasil Cek, Polusi, dan Ukur Tiupan Napas diambil ulang |
+| Lencana zona di Ukur Tiupan Napas terpotong ("Ba / ik") bila kalimat "Tiupan napas Anda: baik (89% dari terbaik)" panjang | **Diperbaiki:** teks diberi `weight(1f, fill = false)` sehingga teks yang membungkus, bukan lencana |
+| Tombol "Tanya Asisten" bergaris abu-abu, sedangkan di Figma S05 garis dan teksnya teal (`primary`) | Belum diubah (di luar permintaan) |

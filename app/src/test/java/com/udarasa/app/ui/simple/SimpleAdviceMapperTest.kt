@@ -130,4 +130,16 @@ class SimpleAdviceMapperTest {
         assertEquals(R.string.pollution_no_data, reasons[2].valueRes)
         assertEquals(SimpleTone.NEUTRAL, reasons[2].tone)
     }
+
+    @Test
+    fun simpleReasons_searchingBestPef_noZone_saysSearching() {
+        val searching = simpleReasons(AsthmaControlLevel.TERKONTROL, null, null, searchingBestPef = true)[1]
+        assertEquals(R.string.pef_searching_best, searching.valueRes)
+        assertEquals(SimpleTone.NEUTRAL, searching.tone)
+        assertEquals(R.string.pef_not_measured, simpleReasons(AsthmaControlLevel.TERKONTROL, null, null)[1].valueRes)
+        assertEquals(
+            R.string.zone_green,
+            simpleReasons(AsthmaControlLevel.TERKONTROL, ActionZone.HIJAU, null, searchingBestPef = true)[1].valueRes,
+        )
+    }
 }
