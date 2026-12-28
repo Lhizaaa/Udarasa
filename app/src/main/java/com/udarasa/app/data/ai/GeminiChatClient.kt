@@ -12,6 +12,8 @@ import kotlinx.coroutines.CancellationException
  * [AiChatClient] berbasis Gemini API. Balasan darurat tetap (`isSafetyNotice`) tidak dikirim ke model, dan riwayat
  * selalu dimulai dari pesan pengguna. Respons diblokir, kosong, terpotong karena keamanan, atau galat jaringan
  * dikembalikan sebagai [Result.failure] agar pemanggil menampilkan balasan ramah.
+ *
+ * AI asli: kirim percakapan ke Gemini, ambil jawabannya.
  */
 class GeminiChatClient(
     private val api: GeminiApi,
@@ -24,6 +26,7 @@ class GeminiChatClient(
     override val isConfigured: Boolean = apiKey.isNotBlank()
 
     override suspend fun generate(systemInstruction: String, history: List<ChatMessage>): Result<String> {
+        // Susun riwayat: buang balasan darurat, mulai dari pesan pengguna
         val contents = history
             .filterNot { it.isSafetyNotice }
             .dropWhile { it.role != ChatRole.USER }
@@ -39,6 +42,7 @@ class GeminiChatClient(
                     systemInstruction = ContentDto(parts = listOf(PartDto(systemInstruction))),
                 ),
             )
+            // Periksa apakah jawaban diblokir atau kosong
             val finishReason = response.candidates.firstOrNull()?.finishReason
             val text = response.firstText()
             when {

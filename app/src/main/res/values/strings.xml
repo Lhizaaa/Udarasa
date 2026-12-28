@@ -27,15 +27,6 @@
     <string name="status_sentence_low">Asma Anda terkendali hari ini.</string>
     <string name="status_sentence_medium">Asma Anda perlu diperhatikan hari ini.</string>
     <string name="status_sentence_high">Asma Anda butuh perhatian lebih hari ini.</string>
-    <!-- Label gauge di Detail perhitungan (Figma S05b) -->
-    <string name="gauge_risk_low">Risiko rendah</string>
-    <string name="gauge_risk_medium">Risiko menengah</string>
-    <string name="gauge_risk_high">Risiko tinggi</string>
-    <string name="gauge_min">0</string>
-    <string name="gauge_max">100</string>
-    <string name="gauge_content_description">Skor %1$s dari 100, status %2$s</string>
-    <string name="gauge_content_description_no_score">Status %1$s, dari jawaban gejala</string>
-    <string name="gauge_record_pef_for_full_score">Ukur tiupan napas agar hasil lebih lengkap</string>
     <string name="zone_green">Baik</string>
     <string name="zone_yellow">Menurun</string>
     <string name="zone_red">Sangat menurun</string>
@@ -144,7 +135,8 @@
     <string name="result_why_title">Kenapa hasilnya begini?</string>
     <string name="result_detail_pill">Detail perhitungan</string>
     <string name="result_method">Metode: %1$s</string>
-    <string name="result_method_fuzzy">Metode: %1$s · %2$d aturan · centroid</string>
+    <string name="result_decision_step">%1$d. %2$s</string>
+    <string name="result_decision_outcome">Hasil: %1$s</string>
     <string name="result_domain_recommendation_title">Rekomendasi lengkap</string>
     <string name="result_ask_assistant">Tanya Asisten</string>
     <string name="result_ask_assistant_prompt">Jelaskan hasil cek saya dengan bahasa sederhana</string>
@@ -155,8 +147,6 @@
     <string name="result_pm25_label">PM2.5 µg/m³</string>
     <string name="result_rules_expanded">Terbuka, ketuk untuk menyembunyikan</string>
     <string name="result_rules_collapsed">Tertutup, ketuk untuk menampilkan</string>
-    <string name="result_rule_alpha">α %1$s</string>
-    <string name="result_rule_text">%1$s %2$s → %3$s</string>
     <string name="result_recommendation_title">Yang perlu Anda lakukan</string>
     <string name="result_disclaimer">Edukasi, bukan pengganti dokter.</string>
     <string name="result_not_found">Hasil cek tidak ditemukan.</string>
@@ -271,8 +261,6 @@
     <string name="history_last_week">Minggu lalu</string>
     <string name="history_earlier">Sebelumnya</string>
     <string name="history_item_description">%1$s, %2$s</string>
-    <string name="history_method_fuzzy">Fuzzy</string>
-    <string name="history_method_gina">GINA</string>
     <string name="history_empty">Belum ada hasil cek. Mulai dari Cek Gejala di Beranda.</string>
     <string name="history_empty_filtered">Tidak ada hasil cek dengan status ini.</string>
     <string name="history_delete_title">Hapus hasil cek?</string>
@@ -320,9 +308,9 @@
     <string name="settings_about_title">Tentang Udarasa</string>
     <string name="settings_about_body">Versi dan sumber data</string>
     <string name="settings_about_dialog_body">Udarasa membantu memantau gejala asma, tiupan napas, dan polusi di sekitar Anda. Hasil cek bersifat edukasi, bukan pengganti dokter. Bila sesak berat, pakai obat darurat dan segera ke IGD atau hubungi 119.</string>
-    <string name="settings_version">Udarasa v%1$s · Kelompok Javagers</string>
+    <string name="settings_version">Udarasa v%1$s · Kelompok APKita</string>
     <string name="settings_details_title">Detail perhitungan</string>
-    <string name="settings_details_body">Skor dan aturan penilaian</string>
+    <string name="settings_details_body">Angka dan langkah penilaian</string>
     <string name="settings_saved">Profil tersimpan.</string>
     <string name="settings_notifications_denied">Izin notifikasi ditolak. Aktifkan lewat pengaturan notifikasi aplikasi.</string>
     <string name="settings_debug_label">Debug</string>

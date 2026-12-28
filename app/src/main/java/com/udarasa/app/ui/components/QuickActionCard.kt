@@ -30,7 +30,11 @@ import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
 import com.udarasa.app.ui.theme.UdarasaTheme
 
-/** Tombol aksi cepat berbentuk kartu (ikon dalam lingkaran + label), dipakai berjajar tiga di Beranda. */
+/**
+ * Tombol aksi cepat berbentuk kartu (ikon dalam lingkaran + label), dipakai berjajar tiga di Beranda.
+ *
+ * Tombol aksi cepat berbentuk kartu.
+ */
 @Composable
 fun QuickActionCard(
     icon: ImageVector,

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Jawaban yang sedang diisi. */
 data class SymptomCheckUiState(
     val answers: Map<GinaQuestion, Boolean> = GinaQuestion.entries.associateWith { false },
     val isSubmitting: Boolean = false,
@@ -35,6 +36,8 @@ data class SymptomCheckUiState(
 /**
  * Cek kontrol asma GINA (4 pertanyaan). [submit] menyimpan cek gejala, menggabungkannya dengan PEF ≤ 24 jam
  * dan PM2.5 terbaru, menilai risiko, lalu menyimpan asesmen beserta ketiga relasinya.
+ *
+ * Alur cek gejala: simpan, hitung, simpan hasil.
  */
 class SymptomCheckViewModel(
     private val asthmaRepository: AsthmaRepository,
@@ -48,16 +51,19 @@ class SymptomCheckViewModel(
     val uiState: StateFlow<SymptomCheckUiState> = _uiState.asStateFlow()
 
     fun onAnswerChange(question: GinaQuestion, value: Boolean) {
+        // Simpan jawaban baru dan hapus pesan galat
         _uiState.update { it.copy(answers = it.answers + (question to value), errorRes = null) }
     }
 
     fun submit() {
         val state = _uiState.value
+        // Cegah kirim ganda
         if (state.isSubmitting || state.savedAssessmentId != null) return
         _uiState.update { it.copy(isSubmitting = true, errorRes = null) }
         viewModelScope.launch {
             try {
                 val now = clock()
+                // 1. Susun dan simpan jawaban cek gejala
                 val check = SymptomCheck(
                     checkedAt = now,
                     daytimeSymptoms = state.answers[GinaQuestion.DAYTIME_SYMPTOMS] == true,
@@ -66,10 +72,13 @@ class SymptomCheckViewModel(
                     activityLimitation = state.answers[GinaQuestion.ACTIVITY_LIMITATION] == true,
                 )
                 val symptomCheckId = asthmaRepository.saveSymptomCheck(check)
+                // 2. Ambil tiupan napas 24 jam terakhir dan angka terbaik
                 val peakFlow = asthmaRepository.getLatestPeakFlowSince(now - DAY_MILLIS)
                 val personalBest = userPreferencesRepository.userPreferences.first().personalBestPef
+                // 3. Segarkan data udara, lalu ambil yang terbaru
                 refreshAirQualityIfPossible()
                 val airQuality = airQualityRepository.getLatestCached()
+                // 4. Hitung risiko
                 val assessment = assessRiskUseCase(
                     RiskInput(
                         controlScore = check.controlScore,
@@ -77,6 +86,7 @@ class SymptomCheckViewModel(
                         pm25 = airQuality?.pm25,
                     ),
                 ).copy(assessedAt = now)
+                // 5. Simpan hasil; layar lalu pindah ke Hasil
                 val assessmentId = asthmaRepository.saveAssessment(
                     assessment = assessment,
                     symptomCheckId = symptomCheckId,
@@ -94,7 +104,7 @@ class SymptomCheckViewModel(
 
     /**
      * %PEF terhadap angka terbaik saat ini. Tanpa angka terbaik (belum tahu / sedang mencari) hasilnya `null`
-     * sehingga [AssessRiskUseCase] memakai jalur cadangan GINA.
+     * sehingga [AssessRiskUseCase] menilai dari gejala dan polusi saja.
      */
     private fun PeakFlowReading.percentOfBest(personalBest: Int?): Double? =
         personalBest?.takeIf { it > 0 }?.let { valueLpm * 100.0 / it }

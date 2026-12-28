@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
+/** Data tampilan Beranda. */
 data class DashboardUiState(
     val isLoading: Boolean = true,
     val today: Long = 0L,
@@ -67,6 +68,7 @@ internal fun buildDashboardUiState(
     now: Long,
     zone: ZoneId = ZoneId.systemDefault(),
 ): DashboardUiState {
+    // Hitung pemakaian obat darurat 7 hari terakhir
     val weekAgo = now - 7 * DAY_MILLIS
     return DashboardUiState(
         isLoading = false,
@@ -79,6 +81,7 @@ internal fun buildDashboardUiState(
     )
 }
 
+/** State internal penyegaran udara. */
 private data class RefreshState(
     val isRefreshing: Boolean = false,
     val placeName: String? = null,
@@ -89,6 +92,8 @@ private data class RefreshState(
  * Ringkasan Beranda: hasil cek terakhir (status sederhana), polusi terkini, pemakaian obat darurat 7 hari, dan saran
  * waktu aman keluar (jendela 2 jam).
  * Data dibaca dari cache (Flow); [refreshAirQuality] memperbarui udara di latar.
+ *
+ * Penyiap data Beranda.
  */
 class DashboardViewModel(
     userPreferencesRepository: UserPreferencesRepository,
@@ -101,6 +106,7 @@ class DashboardViewModel(
 
     private val _refreshState = MutableStateFlow(RefreshState())
 
+    // Gabungkan semua sumber data jadi satu state layar
     val uiState: StateFlow<DashboardUiState> = combine(
         userPreferencesRepository.userPreferences,
         asthmaRepository.observeLatestAssessment(),
@@ -113,6 +119,7 @@ class DashboardViewModel(
             isRefreshing = refresh.isRefreshing,
             airQualityMessage = refresh.message,
         )
+    // Tambahkan saran waktu keluar rumah
     }.combine(getActivityAdviceUseCase()) { state, advice ->
         state.copy(activityAdvice = advice)
     }.stateIn(
@@ -121,20 +128,24 @@ class DashboardViewModel(
         initialValue = DashboardUiState(today = clock()),
     )
 
+    // Segarkan udara saat Beranda dibuka
     init {
         refreshAirQuality()
     }
 
     fun refreshAirQuality() {
+        // Jangan segarkan dua kali bersamaan
         if (_refreshState.value.isRefreshing) return
         _refreshState.update { it.copy(isRefreshing = true, message = null) }
         viewModelScope.launch {
+            // Butuh lokasi; tanpa lokasi tampilkan pesan
             val coordinates = locationTracker.getCoordinatesOrLastKnown()
             if (coordinates == null) {
                 _refreshState.update { it.copy(isRefreshing = false, message = locationTracker.noLocationMessage()) }
                 return@launch
             }
             val (latitude, longitude) = coordinates
+            // Ambil data udara baru (gagal: pesan galat, data lama tetap tampil)
             val result = airQualityRepository.refresh(latitude, longitude)
             val placeName = locationTracker.getLocalityName(latitude, longitude)
             _refreshState.update {

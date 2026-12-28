@@ -5,7 +5,7 @@ Tujuan: aplikasi mudah dipahami pengguna yang baru terdiagnosis asma (tanpa isti
 Acuan visual: Figma "Udarasa — UI Mockup", halaman `Layar`, baris "Tahap 13": frame `S02`–`S11` (sederhana) dan `S05b Hasil Cek – Detail perhitungan`. Baris atas (frame lama) disimpan sebagai pembanding "sebelum".
 
 ## Prinsip
-1. **Perhitungan tidak berubah.** Mesin fuzzy, GINA, zona PEF, jendela aktivitas, Room, dan semua test domain tetap sama.
+1. **Perhitungan tidak berubah.** Penilaian risiko, zona PEF, jendela aktivitas, Room, dan semua test domain tetap sama.
    Yang berubah hanya lapisan tampilan (UI, `strings.xml`) dan cara AI menulis.
 2. **Satu layar, satu pesan utama.** Status berwarna + satu kalimat + paling banyak 3 langkah.
 3. **Kata, bukan angka.** Pengguna awam tidak melihat skor, µg/m³, AQI, α, "2/4", atau nama metode. Angka hanya muncul di **Detail perhitungan**.
@@ -20,7 +20,6 @@ Acuan visual: Figma "Udarasa — UI Mockup", halaman `Layar`, baris "Tahap 13": 
 | Tab "Tanya", "Tanya Udarasa" | **Asisten**, "Asisten Udarasa" |
 | Risiko RENDAH / MENENGAH / TINGGI | **Aman / Hati-hati / Waspada** (warna zona hijau / kuning / merah) |
 | Risiko eksaserbasi, kambuh berat | **risiko kambuh** |
-| Skor 50,0/100 | disembunyikan (Detail perhitungan saja) |
 | Kontrol GINA 2/4; Terkontrol / Terkontrol sebagian / Tidak terkontrol | Gejala: **terkendali / belum sepenuhnya terkendali / belum terkendali** |
 | Cek Kontrol Asma | **Cek Gejala** |
 | PEF, arus puncak ekspirasi, Catat Arus Puncak | **Tiupan napas** (alat *peak flow*), "Ukur Tiupan Napas" |
@@ -31,7 +30,7 @@ Acuan visual: Figma "Udarasa — UI Mockup", halaman `Layar`, baris "Tahap 13": 
 | Obat pengontrol | **Obat pencegah** (dipakai rutin setiap hari) |
 | Obat pelega | **Obat darurat** (dipakai saat sesak) |
 | Hasil Penilaian | **Hasil Cek** |
-| Detail teknis (aturan fuzzy/GINA) | **Kenapa hasilnya begini?** |
+| Detail teknis (langkah pohon keputusan) | **Kenapa hasilnya begini?** |
 | Penjelasan sederhana + badge AI | dihapus dari Hasil Cek; diganti tombol **Tanya Asisten** |
 | Waktu terbaik aktivitas luar; jendela 2 jam | **Waktu aman keluar rumah** (Beranda: "Waktu aman keluar"); chip 1 jam · 2 jam · 3 jam |
 | DISARANKAN / HATI-HATI / DI DALAM RUANGAN / TUNDA OLAHRAGA | **Aman / Hati-hati / Di dalam saja / Tunda olahraga** |
@@ -55,16 +54,16 @@ File baru `ui/simple/SimpleAdviceMapper.kt`:
 Test: `ui/simple/SimpleAdviceMapperTest` (3 level × PM2.5 tinggi/rendah × zona merah, maks 3 langkah), `ui/simple/SimpleLabelsTest`.
 
 ## Detail perhitungan (sakelar di Profil)
-- `UserPreferences.showCalculationDetails: Boolean = false` (DataStore), sakelar di Profil (kartu bawah, di bawah "Izin Asisten AI"): "Detail perhitungan — Skor dan aturan penilaian".
-- Mati (bawaan): tampilan sederhana di bawah ini. Nyala: Hasil Cek menampilkan `RiskGauge` dengan skor, 3 statistik angka (kontrol x/4, %PEF, PM2.5),
-  metode, kartu aturan fuzzy (α) dan rekomendasi asli domain di dalam "Kenapa hasilnya begini?" (terbuka); Polusi menampilkan µg/m³, AQI, legenda angka,
-  dan baris "Hindari … · maks n µg/m³"; Riwayat menampilkan skor & metode. Satu sumber: `CompositionLocal` `LocalShowCalculationDetails`.
+- `UserPreferences.showCalculationDetails: Boolean = false` (DataStore), sakelar di Profil (kartu bawah, di bawah "Izin Asisten AI"): "Detail perhitungan — Angka dan langkah penilaian".
+- Mati (bawaan): tampilan sederhana di bawah ini. Nyala: Hasil Cek menampilkan 3 statistik angka (kontrol x/4, %PEF, PM2.5),
+  metode, langkah pohon keputusan dan rekomendasi asli domain di dalam "Kenapa hasilnya begini?" (terbuka); Polusi menampilkan µg/m³, AQI, legenda angka,
+  dan baris "Hindari … · maks n µg/m³"; Riwayat menampilkan metode. Satu sumber: `CompositionLocal` `LocalShowCalculationDetails`.
 
 ## Layar
 **Navigasi (5 tab):** Beranda · **Polusi** (ikon `Air`) · **Asisten** (ikon `ChatBubbleOutline`, tidak lagi `AutoAwesome`) · Riwayat · Profil.
 
 **Beranda**
-- Sapaan "Halo, {nama}". Kartu status besar (warna level): kata status (headlineSmall) + kalimat status. Tanpa skor (gauge tanpa angka; Detail perhitungan: angka tampil).
+- Sapaan "Halo, {nama}". Kartu status besar (warna level): kata status (headlineSmall) + kalimat status. Tanpa angka.
 - Bila belum ada cek atau cek > 24 jam: kartu "Bagaimana napas Anda hari ini?" + tombol utama **Cek kondisi saya**.
 - Ketuk kartu → Hasil Cek. Chip "Tanya kenapa?" dihapus.
 - Aksi cepat: **Cek Gejala · Ukur Napas · Catat Obat**.
@@ -82,7 +81,7 @@ Test: `ui/simple/SimpleAdviceMapperTest` (3 level × PM2.5 tinggi/rendah × zona
 2. Banner darurat bila `showEmergencyBanner`.
 3. "Yang perlu Anda lakukan" — langkah bernomor dari `simpleSteps` (maks 3).
 4. "Kenapa hasilnya begini?" — dilipat, default **tertutup**; isi 3 baris bertitik warna:
-   "Gejala: belum sepenuhnya terkendali" · "Tiupan napas: baik" · "Polusi saat dicek: sedang". (Detail perhitungan: + gauge skor, statistik, metode, aturan α, rekomendasi domain.)
+   "Gejala: belum sepenuhnya terkendali" · "Tiupan napas: baik" · "Polusi saat dicek: sedang". (Detail perhitungan: + statistik, metode, langkah pohon keputusan, rekomendasi domain.)
 5. Tombol garis **Tanya Asisten** → `Screen.Assistant.createRoute(prompt = "Jelaskan hasil cek saya dengan bahasa sederhana", assessmentId = id)`.
 6. Satu baris kecil: "Edukasi, bukan pengganti dokter."
 `AiExplanationCard` **dihapus** dari layar ini (file dan pemanggilnya). Kolom Room `aiExplanation` dibiarkan (tanpa migrasi DB).
@@ -103,11 +102,11 @@ hasil "Tiupan napas Anda: baik (82% dari terbaik)" — persen boleh tampil di si
 - Perkiraan 5 hari: judul "Perkiraan 5 hari"; tiap chip: hari + titik warna + kata pendek dari `Pm25Band` maks harian (Baik / Sedang / Buruk; tanpa angka; Detail perhitungan: angka maks & rata²).
 - Atribusi CAMS/Open-Meteo/CC BY 4.0 dan catatan model: dipindah ke satu tautan kecil "Sumber data" di bawah layar → dialog (lisensi tetap terpenuhi), juga di Profil › Tentang.
 
-**Riwayat** — item: kata status berwarna + "Sen, 7 Des · 09.30" (tanpa "Fuzzy"/skor; Detail perhitungan: tampil). Filter: Semua · Aman · Hati-hati · Waspada.
+**Riwayat** — item: kata status berwarna + "Sen, 7 Des · 09.30" (Detail perhitungan: + nama metode). Filter: Semua · Aman · Hati-hati · Waspada.
 
 **Profil** — subjudul "Pengguna sejak {bulan tahun}"; baris "Angka tiupan terbaik" (§Tiupan napas fleksibel); "Pengingat obat pencegah · Setiap hari · 07.00"; "Peringatan polusi — Kabari saya bila polusi tinggi" (sakelar);
 "Tentang Udarasa — Versi dan sumber data" → dialog singkat 3 kalimat + atribusi sumber data. Kartu bawah: "Izin Asisten AI — Diberikan · tanpa nama" (sakelar = cabut)
-+ sakelar **Detail perhitungan** + "Udarasa v1.0 · Kelompok Javagers". "Hapus riwayat chat" pindah ke ikon tong sampah di layar Asisten. Kartu "Sumber data" panjang dihapus.
++ sakelar **Detail perhitungan** + "Udarasa v1.0 · Kelompok APKita". "Hapus riwayat chat" pindah ke ikon tong sampah di layar Asisten. Kartu "Sumber data" panjang dihapus.
 
 **Onboarding** — (lihat juga §Tiupan napas fleksibel) intro 2: "Jawab 4 pertanyaan singkat dan ukur tiupan napas. Udarasa menggabungkannya dengan kondisi polusi untuk melihat risiko kambuh."
 Form: "Tiupan napas terbaik (L/menit)", petunjuk "Angka tertinggi saat Anda sehat. Biasanya dari dokter."
@@ -121,7 +120,7 @@ Form: "Tiupan napas terbaik (L/menit)", petunjuk "Angka tertinggi saat Anda seha
 **SYSTEM_INSTRUCTION (baru):**
 > Kamu "Asisten Udarasa", pendamping edukasi asma untuk orang awam yang baru terdiagnosis.
 > Aturan menulis: jawab paling banyak 3 kalimat pendek (≤ 15 kata per kalimat), bahasa sehari-hari, sapa dengan "Anda", tanpa salam pembuka.
-> Jangan menulis angka hasil ukur, satuan, persen, skor, atau istilah teknis (PM2.5, µg/m³, AQI, PEF, GINA, fuzzy, eksaserbasi). Jam seperti 15.00–17.00 boleh. Pakai kata: Aman/Hati-hati/Waspada,
+> Jangan menulis angka hasil ukur, satuan, persen, skor, atau istilah teknis (PM2.5, µg/m³, AQI, PEF, GINA, pohon keputusan, eksaserbasi). Jam seperti 15.00–17.00 boleh. Pakai kata: Aman/Hati-hati/Waspada,
 > gejala terkendali/belum terkendali, tiupan napas baik/menurun, polusi baik/sedang/kurang sehat/tidak sehat, obat pencegah, obat darurat, kambuh.
 > Pola jawaban hasil cek: (1) kondisi Anda, (2) alasannya, (3) yang perlu dilakukan.
 > Gunakan hanya konteks yang diberikan, jangan mengarang. Jangan mendiagnosis, jangan menyarankan atau mengubah obat/dosis, jangan membantah hasil aplikasi.
@@ -159,7 +158,7 @@ Acuan visual: Figma `S02` & `S02b` (Onboarding), `S06` (Ukur Tiupan Napas + taut
 - **Aturan `PefBaseline`** (fungsi murni): `dayIndex = hari sejak mulai + 1` (maks 14 sebelum selesai); `bestSoFar` = tiupan tertinggi sejak mulai;
   selesai bila hari ≥ 14 **dan** ≥ 6 catatan → `bestPef = bestSoFar`, `bestPefUpdatedAt = sekarang`, `pefBaselineStartedAt = null`,
   snackbar "Angka terbaik Anda: {n} L/menit". Hari ≥ 14 tetapi < 6 catatan → lanjut sampai 6 catatan (maks hari 28, lalu pakai yang ada bila ≥ 1).
-  Selama mencari, %PEF = null → penilaian memakai jalur cadangan GINA yang sudah ada.
+  Selama mencari, %PEF = null → pohon keputusan memakai gejala dan polusi saja.
 - **Angka terbaik baru:** setelah simpan, bila tiupan > `bestPef` → ModalBottomSheet "Tiupan tertinggi Anda sejauh ini",
   kotak "{n} L/menit · sebelumnya {lama}", "Jadikan {n} sebagai angka terbaik baru? Pilih "Ya" hanya bila asma Anda sedang terasa baik.",
   tombol "Ya, perbarui" / "Nanti saja". Ya → `bestPef = n`, `bestPefUpdatedAt = sekarang`.

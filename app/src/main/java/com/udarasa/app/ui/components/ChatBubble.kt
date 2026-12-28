@@ -64,6 +64,8 @@ private val HEADING_REGEX = Regex("""^#{1,6}\s+""")
 /**
  * Gelembung chat: pengguna di kanan (`primaryContainer`), asisten di kiri (`surface` + avatar ✨), dan varian
  * peringatan keselamatan (`zoneRedContainer` + ikon peringatan) untuk balasan darurat tanpa AI. Lebar maks. 80%.
+ *
+ * Gelembung chat.
  */
 @Composable
 fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
@@ -76,7 +78,9 @@ fun ChatBubble(message: ChatMessage, modifier: Modifier = Modifier) {
 
 /**
  * Avatar bulat asisten di atas `primaryContainer`: ikon `AutoAwesome` 28dp di gelembung; header memakai
- * `ChatBubbleOutline` 40dp (Figma S11, sama dengan ikon tab Asisten).
+ * `ChatBubbleOutline` 40dp (sama dengan ikon tab Asisten).
+ *
+ * Ikon bulat asisten.
  */
 @Composable
 fun AssistantAvatar(modifier: Modifier = Modifier, size: Dp = 28.dp, icon: ImageVector = Icons.Rounded.AutoAwesome) {
@@ -93,7 +97,11 @@ fun AssistantAvatar(modifier: Modifier = Modifier, size: Dp = 28.dp, icon: Image
     }
 }
 
-/** Indikator "sedang mengetik": avatar + tiga titik yang berdenyut bergantian. */
+/**
+ * Indikator "sedang mengetik": avatar + tiga titik yang berdenyut bergantian.
+ *
+ * Animasi asisten mengetik.
+ */
 @Composable
 fun TypingIndicator(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.assistant_typing)

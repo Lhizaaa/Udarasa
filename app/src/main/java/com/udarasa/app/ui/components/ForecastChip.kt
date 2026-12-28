@@ -32,10 +32,12 @@ import com.udarasa.app.ui.theme.UdarasaTheme
 import java.util.Locale
 
 /**
- * Kartu perkiraan satu hari (Figma "S07 Polusi (sederhana)"): nama hari, titik warna, dan kata pendek dari pita PM2.5
+ * Kartu perkiraan satu hari: nama hari, titik warna, dan kata pendek dari pita PM2.5
  * maksimum harian ([Pm25Band]: Baik / Sedang / Buruk, sama dengan legenda strip). PM2.5 maks & rata-rata (µg/m³)
  * hanya saat Detail perhitungan. Pembaca layar membaca satu kalimat utuh berisi nama hari dan kata polusi
  * (Detail perhitungan: + angka), karena warna saja tidak cukup.
+ *
+ * Kartu prakiraan polusi satu hari.
  */
 @Composable
 fun ForecastChip(

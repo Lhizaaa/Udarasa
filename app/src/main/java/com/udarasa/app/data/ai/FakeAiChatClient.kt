@@ -7,8 +7,10 @@ import java.util.Locale
 /**
  * [AiChatClient] demo tanpa jaringan: jawaban tetap berdasarkan kata kunci pesan pengguna terakhir.
  * Dipakai otomatis saat kunci API kosong (mode demo Expo) serta di Preview dan test; [isConfigured] selalu false.
- * Gaya jawaban sama dengan instruksi asisten (docs/SIMPLE_UX.md): maks 3 kalimat, tanpa angka dan istilah teknis.
+ * Gaya jawaban sama dengan instruksi asisten: maks 3 kalimat, tanpa angka dan istilah teknis.
  * Penjelasan hasil cek disusun dari baris "Label untuk pengguna" di konteks agar demo tetap sesuai data pengguna.
+ *
+ * AI pura-pura untuk mode demo.
  */
 class FakeAiChatClient : AiChatClient {
 

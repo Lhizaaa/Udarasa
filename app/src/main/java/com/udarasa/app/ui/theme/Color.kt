@@ -6,7 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// ---- Material 3 — Light (DESIGN.md §1) ----
+// ---- Material 3 — Light ----
 val PrimaryLight = Color(0xFF0E7C86)
 val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFC9EEF0)
@@ -21,14 +21,14 @@ val OnSurfaceLight = Color(0xFF102326)
 val OnSurfaceVariantLight = Color(0xFF4D6266)
 val OutlineLight = Color(0xFFC2D3D6)
 
-// Turunan nada surfaceContainer (tidak ada di tabel DESIGN.md) agar dialog, TimePicker, dll. tidak memakai ungu bawaan M3.
+// Turunan nada surfaceContainer agar dialog, TimePicker, dll. tidak memakai ungu bawaan M3.
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
 val SurfaceContainerLowLight = Color(0xFFF0F6F7)
 val SurfaceContainerHighLight = Color(0xFFE3EDEF)
 val SurfaceContainerHighestLight = Color(0xFFDCE8EA)
 val OutlineVariantLight = Color(0xFFDCE6E8)
 
-// ---- Material 3 — Dark (DESIGN.md §1) ----
+// ---- Material 3 — Dark ----
 val PrimaryDark = Color(0xFF63D3DB)
 val OnPrimaryDark = Color(0xFF00363A)
 val PrimaryContainerDark = Color(0xFF0B4F55)
@@ -138,6 +138,8 @@ val DarkColorScheme = darkColorScheme(
 /**
  * Warna semantik di luar `ColorScheme` M3: zona aksi PEF, latar langit hero, dan kategori AQI.
  * Dipisah agar warna klinis tidak bercampur dengan warna identitas, diakses lewat `UdarasaTheme.colors`.
+ *
+ * Warna tambahan di luar Material.
  */
 @Immutable
 data class UdarasaColors(

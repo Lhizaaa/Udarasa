@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
 
+/** Layar Riwayat: hubungkan ViewModel ke tampilan. */
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel,
@@ -87,6 +88,7 @@ fun HistoryScreen(
     )
 }
 
+/** Tampilan Riwayat (tanpa logika). */
 @Composable
 fun HistoryContent(
     uiState: HistoryUiState,

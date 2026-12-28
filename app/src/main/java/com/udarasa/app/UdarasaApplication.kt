@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
  * Titik masuk aplikasi; memegang [AppContainer] tunggal agar dependensi (database, API, repository)
  * dibuat sekali dan dibagikan ke seluruh layar tanpa framework DI. Juga membuat channel notifikasi dan
  * menyelaraskan jadwal worker setiap kali onboarding selesai atau pengaturan notifikasi/jam pengingat berubah.
+ *
+ * Titik awal aplikasi: siapkan AppContainer, notifikasi, dan jadwal worker.
  */
 class UdarasaApplication : Application() {
 
@@ -23,8 +25,10 @@ class UdarasaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Satu gudang alat untuk seluruh aplikasi
         container = AppContainer(this)
         container.notificationHelper.createChannels()
+        // Pantau perubahan pengaturan, lalu sesuaikan jadwal worker
         applicationScope.launch {
             container.userPreferencesRepository.userPreferences
                 .distinctUntilChangedBy(UserPreferences::scheduleSettings)

@@ -1,9 +1,7 @@
 package com.udarasa.app.data.repository.fake
 
 import com.udarasa.app.data.repository.AsthmaRepository
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.MedicationLog
 import com.udarasa.app.domain.model.MedicationType
 import com.udarasa.app.domain.model.PeakFlowReading
@@ -20,6 +18,8 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * [AsthmaRepository] di memori (MutableStateFlow) untuk Preview, demo, dan unit test.
  * Perilakunya meniru versi Room: id bertambah otomatis dan daftar diurutkan terbaru lebih dulu.
+ *
+ * Penyimpanan palsu di memori untuk Preview dan test.
  */
 class FakeAsthmaRepository(
     private val clock: () -> Long = System::currentTimeMillis,
@@ -94,13 +94,12 @@ class FakeAsthmaRepository(
         private const val DAY = 24 * HOUR
 
         /**
-         * Repository berisi data contoh: asesmen fuzzy (1, 75 %, 45 µg/m³) → 58,66 MENENGAH hari ini,
-         * asesmen GINA terkontrol 3 hari lalu, PEF 7 hari terakhir, dan log obat (3× pelega minggu ini).
+         * Repository berisi data contoh: asesmen (1, 75 %, 45 µg/m³) → MENENGAH hari ini,
+         * asesmen terkontrol tanpa data polusi 3 hari lalu, PEF 7 hari terakhir, dan log obat (3× pelega minggu ini).
          */
         fun withSampleData(now: Long = System.currentTimeMillis()): FakeAsthmaRepository {
             val repo = FakeAsthmaRepository { now }
-            val fuzzy = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
-            val gina = GinaSymptomControlEvaluator()
+            val evaluator = DecisionTreeRiskEvaluator()
 
             val pefValues = listOf(360, 340, 350, 320, 330, 310, 300)
             val peakFlows = pefValues.mapIndexed { index, value ->
@@ -119,9 +118,9 @@ class FakeAsthmaRepository(
             )
 
             repo.assessments.value = listOf(
-                gina.evaluate(RiskInput(controlScore = 0, pefPercent = 87.5, pm25 = null))
+                evaluator.evaluate(RiskInput(controlScore = 0, pefPercent = 87.5, pm25 = null))
                     .copy(id = repo.nextId.getAndIncrement(), assessedAt = now - 3 * DAY),
-                fuzzy.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0))
+                evaluator.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0))
                     .copy(id = repo.nextId.getAndIncrement(), assessedAt = now - HOUR),
             )
 

@@ -3,9 +3,9 @@
 Taruh di `docs/AI_ASSISTANT.md`. **Tahap 13:** aturan menulis AI, `SYSTEM_INSTRUCTION`, `explainPrompt`, nama tab "Asisten", dan pintu masuk dari Hasil Cek mengikuti `docs/SIMPLE_UX.md` §Asisten AI (mengalahkan bagian di bawah bila berbeda); `AiExplanationCard` dihapus dari Hasil Cek. Nama kelas/file/rute di sini WAJIB dipakai persis (dipakai di worksheet & diagram).
 
 ## Prinsip
-- **AI bukan model keputusan.** Skor & tingkat risiko tetap dari `AssessRiskUseCase` (fuzzy/GINA). AI hanya: (1) chat edukasi kontekstual,
+- **AI bukan model keputusan.** Tingkat risiko tetap dari `AssessRiskUseCase` (pohon keputusan). AI hanya: (1) chat edukasi kontekstual,
   (2) "Jelaskan dengan bahasa sederhana" untuk hasil penilaian. Saran waktu aktivitas dihitung kode (bukan AI, Tahap 11 — `docs/ACTIVITY_WINDOW.md`); AI hanya boleh menjelaskannya.
-- AI dilarang: diagnosis, mengubah dosis/obat, membantah atau menghitung ulang skor. Gejala berat → arahkan ke IGD/119.
+- AI dilarang: diagnosis, mengubah dosis/obat, membantah atau menghitung ulang hasil. Gejala berat → arahkan ke IGD/119.
 - Data minimal: tanpa nama & tanpa koordinat. Perlu persetujuan pengguna sekali (`aiConsentGiven`).
 - Penyedia default **Gemini API** (kunci gratis dari Google AI Studio, ada batas kuota). Diakses lewat interface agar bisa diganti.
 
@@ -43,8 +43,8 @@ Taruh di `docs/AI_ASSISTANT.md`. **Tahap 13:** aturan menulis AI, `SYSTEM_INSTRU
   URL-encoded, `assessmentId` Long default -1). Helper `Screen.Assistant.createRoute(prompt:String?=null, assessmentId:Long?=null)`.
 - `TopLevelDestination` jadi 5, urutan: DASHBOARD "Beranda", AIR_QUALITY "Udara", **ASSISTANT "Tanya"**, HISTORY "Riwayat", SETTINGS "Profil".
 - Pintu masuk kontekstual: chip "✨ Tanya kenapa?" di kartu risiko Beranda (menggantikan chip metode) → `createRoute("Kenapa risiko saya <level> hari ini?", id)`;
-  `AiExplanationCard` di `RiskResultScreen` (di antara statistik & kartu aturan; kartu aturan diberi judul "Detail teknis (aturan fuzzy)" untuk metode fuzzy
-  atau "Detail teknis (GINA)" untuk metode GINA, bisa dilipat, default terbuka) → "Tanya lebih lanjut" = `createRoute(assessmentId = id)`. Penjelasan dari
+  `AiExplanationCard` di `RiskResultScreen` (di antara statistik & kartu aturan; kartu aturan diberi judul "Detail teknis" pada versi awal
+  dan bisa dilipat, default terbuka) → "Tanya lebih lanjut" = `createRoute(assessmentId = id)`. Penjelasan dari
   `explainAssessment` disimpan di `aiExplanation`; saat layar dibuka ulang dibaca lewat `getCachedExplanation` (AI tidak dipanggil lagi). Tanpa persetujuan →
   `AiConsentDialog` di tempat; offline → tombol nonaktif + "Butuh internet"; gagal → pesan ramah + "Coba lagi". Selesai di Tahap 10C.
 - Layar Tanya: TopAppBar "Tanya Udarasa" + subjudul "Asisten edukasi AI"; banner disclaimer; saat kosong 3 chip saran

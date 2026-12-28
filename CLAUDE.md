@@ -1,6 +1,6 @@
 # CLAUDE.md — Udarasa
 
-Aplikasi Android telemonitoring asma + SPK risiko eksaserbasi (fuzzy Mamdani) dengan data kualitas udara.
+Aplikasi Android telemonitoring asma + SPK risiko eksaserbasi (pohon keputusan) dengan data kualitas udara.
 Tagline: "Asma terkendali, walau udara tak bersahabat." Bahasa UI: Indonesia, untuk orang awam (semua teks di `strings.xml`, istilah sesuai `docs/SIMPLE_UX.md`).
 
 ## Aturan mutlak
@@ -18,11 +18,10 @@ Tagline: "Asma terkendali, walau udara tak bersahabat." Bahasa UI: Indonesia, un
 UdarasaApplication.kt          MainActivity.kt
 di/AppContainer.kt
 domain/model/   AsthmaControlLevel.kt(enum) ActionZone.kt(enum) RiskLevel.kt(enum) MedicationType.kt(enum) AqiCategory.kt(enum) ThemeMode.kt(enum)
+                DecisionStep.kt(data class: pertanyaan + jawaban pohon keputusan)
                 GinaQuestion.kt(enum) SymptomCheck.kt PeakFlowReading.kt MedicationLog.kt AirQuality.kt
                 RiskInput.kt RiskAssessment.kt UserPreferences.kt            (data class kecuali enum)
-domain/fuzzy/   MembershipFunction.kt(abstract) TriangularMF.kt TrapezoidalMF.kt FuzzyVariable.kt
-                FuzzyRule.kt FuzzyResult.kt(FuzzyResult + FiredRule) MamdaniEngine.kt AsthmaFuzzyKnowledgeBase.kt(object)
-domain/evaluator/ AsthmaRiskEvaluator.kt(interface) GinaSymptomControlEvaluator.kt FuzzyExacerbationRiskEvaluator.kt
+domain/evaluator/ AsthmaRiskEvaluator.kt(interface) DecisionTreeRiskEvaluator.kt
 domain/usecase/ AssessRiskUseCase.kt
 domain/pef/     PefBaseline.kt(object, Tahap 13E: aturan pencarian angka tiupan terbaik & cek ulang 6 bulan)
 data/local/     UdarasaDatabase.kt Converters.kt
@@ -39,7 +38,7 @@ util/           DateTimeExt.kt
 ui/             UdarasaApp.kt AppViewModelProvider.kt
 ui/navigation/  Screen.kt(sealed class) TopLevelDestination.kt(enum) UdarasaNavHost.kt
 ui/theme/       Color.kt(+UdarasaColors, LocalUdarasaColors) Theme.kt(UdarasaTheme) Type.kt(PlusJakartaSans) Shape.kt
-ui/components/  RiskGauge.kt AirQualityCard.kt ActionZoneBadge.kt QuickActionCard.kt ForecastChip.kt QuestionCard.kt HistoryItemCard.kt HeroSkyBackground.kt PefInfoSheet.kt
+ui/components/  RiskLevelColors.kt AirQualityCard.kt ActionZoneBadge.kt QuickActionCard.kt ForecastChip.kt QuestionCard.kt HistoryItemCard.kt HeroSkyBackground.kt PefInfoSheet.kt
 ui/onboarding/  OnboardingScreen.kt OnboardingViewModel.kt        (UiState di file ViewModel)
 ui/dashboard/   DashboardScreen.kt DashboardViewModel.kt
 ui/symptom/     SymptomCheckScreen.kt SymptomCheckViewModel.kt
@@ -70,38 +69,27 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `AsthmaControlLevel { TERKONTROL, TERKONTROL_SEBAGIAN, TIDAK_TERKONTROL }` + `companion fromScore(score:Int)`: 0 / 1–2 / 3–4 (GINA 2025, 4 pertanyaan 4 minggu terakhir).
 - `GinaQuestion { DAYTIME_SYMPTOMS, NIGHT_WAKING, RELIEVER_NEED, ACTIVITY_LIMITATION }` (teks Indonesia, parafrase).
 - `ActionZone { HIJAU, KUNING, MERAH }` + `fromPefPercent(p: Double?): ActionZone?` (≥80 HIJAU, ≥50 KUNING, <50 MERAH, null→null).
-- `RiskLevel { RENDAH, MENENGAH, TINGGI }` + `fromScore(s)`: <35 RENDAH, <65 MENENGAH, ≥65 TINGGI (titik potong kurva output).
+- `RiskLevel { RENDAH, MENENGAH, TINGGI }` (UI: Aman / Hati-hati / Waspada).
 - `MedicationType { PENGONTROL, PELEGA }` (label UI: "Obat pencegah" / "Obat darurat"); pelega >2×/minggu ditandai di `MedicationScreen` & Dashboard.
 - `AirQuality(id:Long=0, latitude, longitude, observedAt:Long, pm25:Double?, pm10:Double?, usAqi:Int?, isForecast:Boolean, source:String, usAqiPm25:Int?=null)`; `usAqiPm25` (sub-indeks US AQI PM2.5) dipakai untuk `AqiCategory`, pill AirQualityCard, HeroSkyBackground & titik ForecastChip.
 - `AqiCategory` (US AQI → 6 kategori, lihat DESIGN.md §1) + `ThemeMode { SYSTEM, LIGHT, DARK }`.
 - `RiskInput(controlScore:Int, pefPercent:Double?, pm25:Double?)`.
-- `RiskAssessment(id:Long=0, assessedAt:Long, controlScore:Int, controlLevel, pefPercent:Double?, pm25:Double?, riskScore:Double?, riskLevel, actionZone:ActionZone?, method:String, firedRules:List<String>, recommendations:List<String>)`.
+- `RiskAssessment(id:Long=0, assessedAt:Long, controlScore:Int, controlLevel, pefPercent:Double?, pm25:Double?, riskLevel, actionZone:ActionZone?, method:String, firedRules:List<String>, recommendations:List<String>)`.
 - `interface AsthmaRiskEvaluator { val methodName:String; fun evaluate(input: RiskInput): RiskAssessment }`
-  - `FuzzyExacerbationRiskEvaluator(engine: MamdaniEngine)` methodName "Fuzzy Mamdani".
-  - `GinaSymptomControlEvaluator` methodName "GINA (crisp)"; riskScore=null; level dari kontrol (TERKONTROL→RENDAH, SEBAGIAN→MENENGAH, TIDAK→TINGGI).
-- `AssessRiskUseCase(fuzzyEvaluator, ginaEvaluator)`: `operator fun invoke(input)` → fuzzy bila `pefPercent` DAN `pm25` tersedia, jika tidak → GINA (fallback offline/tanpa PEF). Jika fuzzy `crispOutput == null` → GINA.
+  - `DecisionTreeRiskEvaluator` methodName "Pohon Keputusan" (satu-satunya implementasi).
+- `AssessRiskUseCase(evaluator)`: `operator fun invoke(input)` → `evaluator.evaluate(input)`.
 - Rekomendasi (umum, edukatif, + disclaimer "bukan pengganti dokter"): per RiskLevel, + zona MERAH → "gunakan pelega sesuai rencana aksi; ke IGD bila tidak membaik", + pm25 ≥37.5 → "kurangi aktivitas luar ruang/masker".
 
-### Fuzzy Mamdani (`AsthmaFuzzyKnowledgeBase`) — angka WAJIB sama
-- `abstract class MembershipFunction(val label:String) { abstract fun degree(x:Double):Double }`; `TrapezoidalMF(label,a,b,c,d)`, `TriangularMF(label,a,b,c)` (bahu kiri/kanan a==b atau c==d → derajat 1 di [b,c]).
-- `FuzzyVariable(name, min, max, terms: List<MembershipFunction>)` + `fuzzify(x)` (x di-coerce ke [min,max]) → `Map<String,Double>`.
-- Input `kontrol` [0,4]: TERKONTROL Trap(0,0,0.5,1); SEBAGIAN Trap(0.5,1,2,3); TIDAK_TERKONTROL Trap(2,3,4,4).
-- Input `pef` (%terbaik) [0,120]: MERAH Trap(0,0,50,60); KUNING Tri(50,65,80); HIJAU Trap(70,80,120,120).
-- Input `pm25` (µg/m³, WHO AQG 2021: 15 / IT-3 37.5 / IT-1 75) [0,150]: BAIK Trap(0,0,15,37.5); SEDANG Tri(15,37.5,75); BURUK Trap(37.5,75,150,150).
-- Output `risiko` [0,100]: RENDAH Trap(0,0,20,40); MENENGAH Tri(30,50,70); TINGGI Trap(60,80,100,100).
-- Aturan `FuzzyRule(id, antecedents: Map<String,String>, consequent, description)` (variabel tak disebut = bebas):
-  R1 TERKONTROL∧HIJAU∧BAIK→RENDAH · R2 TERKONTROL∧HIJAU∧SEDANG→RENDAH · R3 TERKONTROL∧HIJAU∧BURUK→MENENGAH ·
-  R4 SEBAGIAN∧BAIK→MENENGAH · R5 SEBAGIAN∧SEDANG→MENENGAH · R6 SEBAGIAN∧BURUK→TINGGI · R7 TIDAK_TERKONTROL→TINGGI ·
-  R8 KUNING→MENENGAH · R9 KUNING∧BURUK→TINGGI · R10 MERAH→TINGGI
-- `MamdaniEngine(inputs, output, rules, step: Double = 1.0, andOperator: (List<Double>) -> Double = { it.min() })`
-  `infer(crisp: Map<String,Double>): FuzzyResult` — AND=min, implikasi=min (clip), agregasi=max, defuzzifikasi centroid diskrit
-  z_i = min + i·step, i = 0..round((max−min)/step). Penyebut 0 → `crispOutput = null`.
-- `FuzzyResult(crispOutput:Double?, inputMemberships, firedRules: List<FiredRule>, aggregated: Map<String,Double>)`; `FiredRule(ruleId, strength, consequent, description)`.
-- Vektor uji (toleransi 0.01): (kontrol 1, pef 75, pm25 45) step 10 → 60.769, step 1 → 58.658 (MENENGAH; R5 .8, R6 .2, R8 .333, R9 .2);
-  (0,95,10) → 15.295 RENDAH; (4,40,100) → 84.705 TINGGI; (0,95,80) → 50.0 MENENGAH.
+### Pohon keputusan (`DecisionTreeRiskEvaluator`) — urutan & angka WAJIB sama
+1. Gejala 3–4 "Ya" (TIDAK_TERKONTROL) ATAU tiupan < 50% (MERAH)? Ya → TINGGI, selesai.
+2. Gejala 1–2 "Ya" (SEBAGIAN) ATAU tiupan 50–79% (KUNING)? Ya → MENENGAH, Tidak → RENDAH (level sementara).
+3. Polusi tinggi, PM2.5 ≥ 55,5 µg/m³ (`PM25_HIGH_THRESHOLD`, kategori "Tidak Sehat" BMKG)? Ya → naik satu tingkat.
+- Data yang tidak ada (`pefPercent`/`pm25` null) dilewati; tidak ada metode cadangan terpisah.
+- `firedRules` = jalur yang dilewati, `DecisionStep.toText()` = "pertanyaan? → jawaban" (tanpa karakter "|").
+- `PM25_ALERT_THRESHOLD` 37,5 (WHO IT-3) tetap untuk saran masker & notifikasi; berbeda tujuan dengan 55,5.
+- Vektor uji (gejala, %tiupan, PM2.5): (4,95,10) TINGGI; (1,75,60) TINGGI; (1,75,45) MENENGAH; (0,95,80) MENENGAH; (0,95,10) RENDAH.
 
 ## Signature kunci (dipakai di Class/Sequence Diagram — jangan diganti)
-- `AsthmaFuzzyKnowledgeBase.createEngine(step: Double = 1.0): MamdaniEngine`.
 - `AsthmaRepository`: `observeAssessments()`, `observeAssessment(id)`, `observeLatestAssessment()`, `observePeakFlows()`, `observeMedicationLogs()`,
   `saveSymptomCheck(check): Long`, `savePeakFlow(valueLpm, personalBestLpm): Long`, `getLatestPeakFlowSince(since): PeakFlowReading?`,
   `saveAssessment(assessment, symptomCheckId, peakFlowId, airQualityId): Long`, `deleteAssessment(id)`, `logMedication(type, puffs, note): Long`, `countRelieverUsesSince(since): Int`.
@@ -115,7 +103,7 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - Kolom (sesuai ERD): `symptom_checks(id, checkedAt, daytimeSymptoms, nightWaking, relieverNeed, activityLimitation, controlScore)`;
   `peak_flow_readings(id, measuredAt, valueLpm, personalBestLpm, percentOfBest)`; `medication_logs(id, takenAt, type, puffs, note?)`;
   `air_quality_snapshots(id, latitude, longitude, observedAt, fetchedAt, pm25?, pm10?, usAqi?, usAqiPm25?, isForecast, source)`;
-  `risk_assessments(id, assessedAt, symptomCheckId, peakFlowId?, airQualityId?, controlScore, pefPercent?, pm25?, riskScore?, riskLevel, actionZone?, method, firedRules, recommendations)`.
+  `risk_assessments(id, assessedAt, symptomCheckId, peakFlowId?, airQualityId?, controlScore, pefPercent?, pm25?, riskScore? (kolom lama, tidak dipakai), riskLevel, actionZone?, method, firedRules, recommendations)`.
 - `Mappers.kt`: `AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity>`, `XxxEntity.toDomain()`, `Xxx.toEntity()`.
 - `SymptomCheckUiState.savedAssessmentId: Long?` → `SymptomCheckScreen` navigasi lewat `LaunchedEffect`. Pola stateless: `SymptomCheckContent(uiState, onAnswerChange, onSubmit)`.
 - DAO: `@Insert`/`@Update`/`@Delete`/`@Query`, query list mengembalikan `Flow`.
@@ -130,18 +118,18 @@ UiState: `OnboardingUiState DashboardUiState SymptomCheckUiState PeakFlowUiState
 - `NotificationHelper`: channel "air_quality_alerts" & "medication_reminders"; cek `POST_NOTIFICATIONS` (API 33+).
 
 ## Bahasa sederhana (Tahap 13 — WAJIB `docs/SIMPLE_UX.md`, mengalahkan DESIGN/AI_ASSISTANT/ACTIVITY_WINDOW bila berbeda)
-- Layar utama tanpa istilah teknis/angka (skor, µg/m³, AQI, α, GINA, PEF, fuzzy): status Aman/Hati-hati/Waspada + ≤3 langkah (`ui/simple/SimpleLabels`, `SimpleAdviceMapper`). Angka & aturan fuzzy hanya bila `showCalculationDetails` (sakelar "Detail perhitungan" di Profil).
-- Perhitungan TIDAK berubah: domain fuzzy/evaluator/use case dan test vektornya tidak disentuh. AI hanya di tab Asisten (maks 3 kalimat, tanpa angka/istilah teknis); `AiExplanationCard` dihapus dari Hasil Cek.
+- Layar utama tanpa istilah teknis/angka (skor, µg/m³, AQI, α, GINA, PEF, pohon keputusan): status Aman/Hati-hati/Waspada + ≤3 langkah (`ui/simple/SimpleLabels`, `SimpleAdviceMapper`). Angka & langkah pohon keputusan hanya bila `showCalculationDetails` (sakelar "Detail perhitungan" di Profil).
+- AI hanya di tab Asisten (maks 3 kalimat, tanpa angka/istilah teknis); `AiExplanationCard` dihapus dari Hasil Cek.
 - Acuan visual: Figma halaman `Layar`, frame `S02`–`S11` (sederhana), `S05b`, `S02b`, `S06b`–`S06d`.
 ## UI/UX — token dari `docs/DESIGN.md` (warna/font/shape/komponen Figma "Udarasa — UI Mockup")
 - `UdarasaTheme` (dynamicColor=false, `ThemeMode` dari DataStore), font Plus Jakarta Sans di `res/font`, warna zona `ZoneGreen/ZoneYellow/ZoneRed` + container, warna AQI & langit via `UdarasaTheme.colors`.
 - `NavigationSuiteScaffold` (adaptif bar/rail); zona/AQI selalu + label teks, `contentDescription`, target sentuh ≥48dp, splash `core-splashscreen`, onboarding `HorizontalPager` 3 halaman.
-- Animasi: `RiskGauge` (`animateFloatAsState` + napas `rememberInfiniteTransition`), `ActionZoneBadge`/`HeroSkyBackground` (`animateColorAsState`), `AnimatedVisibility` di `RiskResultScreen`, haptik saat submit. `LazyColumn` pakai `key` + `animateItem()`.
+- Animasi: `ActionZoneBadge`/`HeroSkyBackground` (`animateColorAsState`), `AnimatedVisibility` di `RiskResultScreen`, haptik saat submit. `LazyColumn` pakai `key` + `animateItem()`.
 - Izin runtime via `rememberLauncherForActivityResult` (tanpa Accompanist) di `OnboardingScreen` & `AirQualityScreen`.
 ## Test (app/src/test/java/com/udarasa/app/)
-`testutil/MainDispatcherRule.kt`, `domain/pef/PefBaselineTest.kt`, `ui/onboarding/OnboardingViewModelTest.kt`, `domain/fuzzy/MembershipFunctionTest.kt`, `domain/fuzzy/MamdaniEngineTest.kt`, `domain/evaluator/GinaSymptomControlEvaluatorTest.kt`, `domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`, `domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
+`testutil/MainDispatcherRule.kt`, `domain/pef/PefBaselineTest.kt`, `ui/onboarding/OnboardingViewModelTest.kt`, `domain/model/DecisionStepTest.kt`, `domain/evaluator/DecisionTreeRiskEvaluatorTest.kt`, `domain/usecase/AssessRiskUseCaseTest.kt`, `ui/symptom/SymptomCheckViewModelTest.kt` (pakai repository Fake).
 ## Asisten AI (Tahap 10 — detail & nama WAJIB persis `docs/AI_ASSISTANT.md`)
-- AI hanya edukasi/penjelasan (skor tetap `AssessRiskUseCase`); konteks tanpa nama/koordinat; persetujuan `aiConsentGiven` (DataStore); darurat → `RedFlagDetector` tanpa AI. `AiChatClient` → `GeminiChatClient` (kunci `BuildConfig.GEMINI_API_KEY`/`GEMINI_MODEL` dari `local.properties`) atau `FakeAiChatClient` (kunci kosong = mode demo).
+- AI hanya edukasi/penjelasan (hasil tetap dari `AssessRiskUseCase`); konteks tanpa nama/koordinat; persetujuan `aiConsentGiven` (DataStore); darurat → `RedFlagDetector` tanpa AI. `AiChatClient` → `GeminiChatClient` (kunci `BuildConfig.GEMINI_API_KEY`/`GEMINI_MODEL` dari `local.properties`) atau `FakeAiChatClient` (kunci kosong = mode demo).
 - Kelas: `domain/model/ChatRole·ChatMessage`, `domain/assistant/AssistantPrompts·AssistantContextBuilder·RedFlagDetector`, `data/ai/AiChatClient·GeminiApi·GeminiChatClient·FakeAiChatClient·dto/GeminiDtos`, `ChatMessageEntity/Dao`, `AssistantRepository/DefaultAssistantRepository`; UI `ui/assistant/` + `ui/components/ChatBubble.kt`, rute `assistant?prompt={prompt}&assessmentId={assessmentId}` (`Screen.Assistant.createRoute`), tab ke-3 "Asisten"; Profil "Izin Asisten AI" (cabut persetujuan), hapus riwayat di layar Asisten.
 ## Saran waktu aktivitas (Tahap 11 — detail & nama WAJIB persis `docs/ACTIVITY_WINDOW.md`)
 - Dihitung kode, bukan AI: jendela geser atas prakiraan PM2.5 per jam (Room) + penilaian ≤24 jam (TINGGI/MERAH → tunda olahraga); ambang 15/37,5/75. Kelas: `domain/model/ActivityAdvice.kt` (ActivityAdviceStatus, Pm25Band, HourlyPm25, ActivityWindow, ActivityAdvice), `domain/activity/ActivityWindowCalculator`, `domain/usecase/GetActivityAdviceUseCase`, `ui/components/ActivityWindowCard·ActivityWindowFormatter`; tanpa izin/rute/tabel baru; test vektor V1–V10.

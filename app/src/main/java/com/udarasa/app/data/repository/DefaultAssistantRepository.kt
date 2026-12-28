@@ -25,6 +25,8 @@ import java.util.concurrent.TimeUnit
  * [AssistantRepository] berbasis Room + [AiChatClient]. Pesan darurat dijawab balasan tetap tanpa memanggil AI;
  * data hanya dikirim ke AI setelah persetujuan pengguna (`aiConsentGiven`), berupa konteks tanpa nama/koordinat
  * (termasuk jendela aktivitas dari [GetActivityAdviceUseCase]) dan maksimal [HISTORY_LIMIT] pesan terakhir. Kegagalan AI disimpan sebagai balasan ramah agar percakapan tetap utuh.
+ *
+ * Alur chat: cek darurat, cek izin, tanya AI, simpan.
  */
 class DefaultAssistantRepository(
     private val chatMessageDao: ChatMessageDao,
@@ -46,7 +48,9 @@ class DefaultAssistantRepository(
     override suspend fun sendMessage(text: String, assessmentId: Long?): Result<Unit> = withContext(ioDispatcher) {
         val question = text.trim()
         if (question.isEmpty()) return@withContext Result.failure(IllegalArgumentException("Pesan kosong"))
+        // Tanda bahaya dijawab aplikasi sendiri, tanpa AI
         val isEmergency = redFlagDetector.isEmergency(question)
+        // Tanpa persetujuan, data tidak dikirim ke AI
         if (!isEmergency && !hasConsent()) return@withContext Result.failure(IllegalStateException(CONSENT_REQUIRED))
         save(ChatRole.USER, question, assessmentId)
 
@@ -55,8 +59,10 @@ class DefaultAssistantRepository(
             return@withContext Result.success(Unit)
         }
 
+        // Kirim 10 pesan terakhir beserta konteks tanpa nama/lokasi
         val history = chatMessageDao.observeRecent(HISTORY_LIMIT).first().map { it.toDomain() }
         val systemInstruction = AssistantPrompts.SYSTEM_INSTRUCTION + "\n\n" + buildContext(findAssessment(assessmentId))
+        // Tanya AI; bila gagal, simpan balasan ramah
         aiChatClient.generate(systemInstruction, history).fold(
             onSuccess = { reply ->
                 save(ChatRole.ASSISTANT, reply, assessmentId)

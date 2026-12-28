@@ -13,7 +13,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** Isi notifikasi polusi (docs/SIMPLE_UX.md §Notifikasi): pilihan judul/isi, baris "Waktu paling aman", tanpa angka. */
+/** Isi notifikasi polusi: pilihan judul/isi, baris "Waktu paling aman", tanpa angka. */
 class NotificationHelperTest {
 
     @Test

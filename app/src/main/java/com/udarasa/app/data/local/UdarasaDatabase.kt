@@ -35,6 +35,8 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
  * karena membuka Room mahal dan beberapa instance dapat membaca data yang tidak sinkron.
  * v3 (asisten AI: `chat_messages` + `risk_assessments.aiExplanation`) sengaja tanpa migrasi 2→3 karena aplikasi
  * belum rilis: `fallbackToDestructiveMigration` menghapus data lama sekali saat pembaruan.
+ *
+ * Database lokal (6 tabel); jalan tanpa internet.
  */
 @Database(
     entities = [

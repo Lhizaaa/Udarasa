@@ -19,6 +19,8 @@ import java.util.concurrent.TimeUnit
  * prakiraan 24 jam ke depan ≥ 37,5 µg/m³ (WHO AQG 2021 IT-3), ditambah "Waktu paling aman: …" bila aman
  * ([bestWindowForAlert]). Dengan [KEY_FORCE] (tombol uji debug) preferensi dan ambang diabaikan agar notifikasi
  * selalu dapat didemokan.
+ *
+ * Cek polusi tiap 12 jam; notifikasi bila tinggi.
  */
 class AirQualityAlertWorker(
     appContext: Context,
@@ -27,13 +29,16 @@ class AirQualityAlertWorker(
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as UdarasaApplication).container
+        // Mode uji (force) mengabaikan pengaturan dan ambang
         val force = inputData.getBoolean(KEY_FORCE, false)
         val preferences = container.userPreferencesRepository.userPreferences.first()
+        // Notifikasi dimatikan: tidak ada pekerjaan
         if (!force && !(preferences.onboardingCompleted && preferences.notificationsEnabled)) return Result.success()
 
         val latitude = preferences.lastLatitude
         val longitude = preferences.lastLongitude
         if (latitude != null && longitude != null) {
+            // Perbarui data udara; gagal = coba lagi (maks 3 kali)
             val refreshed = container.airQualityRepository.refresh(latitude, longitude)
             if (refreshed.isFailure && !force && runAttemptCount < MAX_ATTEMPTS) return Result.retry()
         } else if (!force) {
@@ -41,7 +46,9 @@ class AirQualityAlertWorker(
         }
 
         val forecast = container.airQualityRepository.observeForecast().first()
+        // PM2.5 tertinggi dalam 24 jam ke depan
         val maxPm25 = maxForecastPm25(forecast, System.currentTimeMillis()) ?: return Result.success()
+        // Kirim notifikasi bila polusi diperkirakan tinggi
         if (force || maxPm25 >= PM25_ALERT_THRESHOLD) {
             val advice = container.getActivityAdviceUseCase().first()
             container.notificationHelper.showAirQualityAlert(maxPm25, bestWindowForAlert(advice), advice.generatedAt)

@@ -103,6 +103,7 @@ fun ThemeMode.labelRes(): Int = when (this) {
 
 private fun formatTime(hour: Int, minute: Int): String = String.format(Locale.ROOT, "%02d.%02d", hour, minute)
 
+/** Layar Profil: hubungkan ViewModel ke tampilan. */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -213,6 +214,7 @@ private fun Context.firstInstallTimeOrNull(): Long? = try {
     null
 }
 
+/** Tampilan Profil (tanpa logika). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
@@ -519,7 +521,7 @@ private fun SwitchRow(
 }
 
 /**
- * Kartu bawah Profil (Figma S10): Izin Asisten AI (sakelar; mematikan = mencabut izin, memberi izin hanya dari layar
+ * Kartu bawah Profil: Izin Asisten AI (sakelar; mematikan = mencabut izin, memberi izin hanya dari layar
  * Asisten), sakelar Detail perhitungan, label mode demo, dan versi aplikasi.
  */
 @Composable
@@ -650,7 +652,7 @@ private fun EditProfileDialog(
     )
 }
 
-/** "500 L/menit · cek ulang Jun 2027" atau "Sedang dicari · hari 5 dari 14" (Figma S10). */
+/** "500 L/menit · cek ulang Jun 2027" atau "Sedang dicari · hari 5 dari 14". */
 @Composable
 private fun pefBestSubtitle(personalBest: Int?, recheckDate: LocalDate?, baselineDay: Int?): String = when {
     personalBest != null && recheckDate != null ->

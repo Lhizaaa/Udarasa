@@ -8,6 +8,7 @@ import androidx.room.Update
 import com.udarasa.app.data.local.entity.PeakFlowEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Perintah baca/tulis tabel tiupan napas. */
 @Dao
 interface PeakFlowDao {
     @Insert

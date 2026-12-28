@@ -27,6 +27,8 @@ internal val Context.userPreferencesDataStore: DataStore<Preferences> by prefere
 /**
  * Preferensi pengguna di DataStore. Gagal baca (IOException) diperlakukan sebagai preferensi kosong
  * sehingga aplikasi tetap berjalan dengan nilai default [UserPreferences].
+ *
+ * Penyimpan pengaturan pengguna (DataStore).
  */
 class UserPreferencesRepository(
     private val dataStore: DataStore<Preferences>,

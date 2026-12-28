@@ -96,6 +96,7 @@ import kotlinx.coroutines.runBlocking
 
 private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
 
+/** Layar Polusi: hubungkan ViewModel ke tampilan. */
 @Composable
 fun AirQualityScreen(
     viewModel: AirQualityViewModel,
@@ -165,6 +166,7 @@ fun AirQualityScreen(
     )
 }
 
+/** Tampilan Polusi (tanpa logika). */
 @Composable
 fun AirQualityContent(
     uiState: AirQualityUiState,

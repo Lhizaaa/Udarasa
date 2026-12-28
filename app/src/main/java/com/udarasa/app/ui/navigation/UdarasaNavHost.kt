@@ -27,7 +27,11 @@ import com.udarasa.app.ui.symptom.SymptomCheckScreen
 
 private const val TRANSITION_MILLIS = 250
 
-/** Graf navigasi aplikasi: 10 rute sesuai `Screen`; tab utama memakai [navigateToTopLevel]. */
+/**
+ * Graf navigasi aplikasi: 10 rute sesuai `Screen`; tab utama memakai [navigateToTopLevel].
+ *
+ * Peta perpindahan antar layar.
+ */
 @Composable
 fun UdarasaNavHost(
     navController: NavHostController,
@@ -47,6 +51,7 @@ fun UdarasaNavHost(
             fadeOut(tween(TRANSITION_MILLIS)) + slideOutHorizontally(tween(TRANSITION_MILLIS)) { it / 8 }
         },
     ) {
+        // Tiap composable(...) mendaftarkan satu layar beserta aksi navigasinya
         composable(Screen.Onboarding.route) {
             OnboardingScreen(
                 viewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -148,6 +153,7 @@ fun UdarasaNavHost(
  * Tab Tanya memakai rute konkret tanpa argumen (pola rutenya memuat placeholder `{prompt}`).
  */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    // Beranda: cukup kembali ke dasar tumpukan layar
     if (destination == TopLevelDestination.DASHBOARD) {
         if (currentDestination?.route == Screen.Dashboard.route) return
         if (popBackStack(Screen.Dashboard.route, inclusive = false, saveState = true)) return

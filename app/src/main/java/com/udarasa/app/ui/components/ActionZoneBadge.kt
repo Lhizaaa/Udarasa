@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.ActionZone
 import com.udarasa.app.ui.simple.simpleLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
@@ -46,7 +46,11 @@ private fun ActionZone.colors(): Triple<Color, Color, Color> = when (this) {
     )
 }
 
-/** Pill zona rencana aksi PEF: titik warna + teks, warna beranimasi saat zona berubah. */
+/**
+ * Pill zona rencana aksi PEF: titik warna + teks, warna beranimasi saat zona berubah.
+ *
+ * Label zona tiupan napas.
+ */
 @Composable
 fun ActionZoneBadge(zone: ActionZone, modifier: Modifier = Modifier) {
     val (dot, container, content) = zone.colors()
@@ -65,7 +69,11 @@ fun ActionZoneBadge(zone: ActionZone, modifier: Modifier = Modifier) {
     }
 }
 
-/** Pill netral berisi nama metode penilaian (mis. "Fuzzy Mamdani"). */
+/**
+ * Pill netral berisi nama metode penilaian (mis. "Pohon Keputusan").
+ *
+ * Label nama metode.
+ */
 @Composable
 fun MethodChip(method: String, modifier: Modifier = Modifier) {
     Text(
@@ -87,7 +95,7 @@ private fun ActionZoneBadgePreview() {
                 ActionZoneBadge(ActionZone.HIJAU)
                 ActionZoneBadge(ActionZone.KUNING)
                 ActionZoneBadge(ActionZone.MERAH)
-                MethodChip(GinaSymptomControlEvaluator().methodName)
+                MethodChip(DecisionTreeRiskEvaluator().methodName)
             }
         }
     }

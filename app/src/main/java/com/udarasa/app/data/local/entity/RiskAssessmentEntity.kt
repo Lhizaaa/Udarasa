@@ -10,7 +10,11 @@ import com.udarasa.app.domain.model.RiskLevel
 /**
  * Baris hasil penilaian risiko. Cek gejala adalah sumber wajib (CASCADE: ikut terhapus),
  * sedangkan PEF & snapshot udara opsional (SET_NULL: asesmen tetap ada bila sumbernya dibersihkan).
+ * [riskScore] kolom lama (skor versi sebelumnya); tidak dipakai lagi, tetapi dipertahankan supaya struktur tabel
+ * tidak berubah dan riwayat pengguna tidak terhapus.
  * [aiExplanation] menyimpan penjelasan AI agar tidak meminta ulang (hemat kuota, tetap tampil offline).
+ *
+ * Satu baris tabel hasil penilaian.
  */
 @Entity(
     tableName = "risk_assessments",
@@ -45,7 +49,7 @@ data class RiskAssessmentEntity(
     val controlScore: Int,
     val pefPercent: Double?,
     val pm25: Double?,
-    val riskScore: Double?,
+    val riskScore: Double? = null,
     val riskLevel: RiskLevel,
     val actionZone: ActionZone?,
     val method: String,

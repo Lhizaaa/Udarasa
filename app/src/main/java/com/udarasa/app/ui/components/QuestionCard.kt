@@ -40,6 +40,8 @@ import com.udarasa.app.ui.theme.UdarasaTheme
 /**
  * Kartu pertanyaan ya/tidak GINA. Seluruh kartu dapat diketuk (target sentuh besar) dan berganti latar saat "Ya",
  * sehingga jawaban terlihat tanpa harus membaca posisi switch.
+ *
+ * Kartu pertanyaan ya/tidak.
  */
 @Composable
 fun QuestionCard(
@@ -77,9 +79,11 @@ fun QuestionCard(
 }
 
 /**
- * Kolom isian sesuai komponen "TextField" di Figma: kotak `surface` bergaris `outline` (fokus/eror 2 dp) dengan
+ * Kolom isian: kotak `surface` bergaris `outline` (fokus/eror 2 dp) dengan
  * label kecil di dalam kotak dan teks bantuan di bawahnya. Dipakai bersama layar formulir (onboarding, obat, profil)
  * agar gaya isian seragam.
+ *
+ * Kolom isian bergaya seragam.
  */
 @Composable
 fun UdarasaTextField(

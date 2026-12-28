@@ -7,10 +7,12 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * Aturan pencarian angka tiupan terbaik (docs/SIMPLE_UX.md §Tiupan napas fleksibel) sebagai fungsi murni.
+ * Aturan pencarian angka tiupan terbaik sebagai fungsi murni.
  * Hari dihitung per tanggal kalender lokal (hari mulai = hari 1) supaya "pagi dan sore selama 2 minggu"
- * sesuai dengan yang dirasakan pengguna, bukan per 24 jam. Tidak menyentuh penilaian fuzzy: selama mencari,
- * %PEF tidak tersedia sehingga penilaian memakai jalur cadangan GINA.
+ * sesuai dengan yang dirasakan pengguna, bukan per 24 jam. Tidak menyentuh pohon keputusan: selama mencari,
+ * %PEF tidak tersedia sehingga pohon keputusan memakai gejala dan polusi saja.
+ *
+ * Aturan mencari angka tiupan terbaik dan cek ulang.
  */
 object PefBaseline {
     const val TARGET_DAYS = 14
@@ -24,6 +26,7 @@ object PefBaseline {
     /** Hari ke-berapa sejak mulai, tanpa batas atas (hari mulai = 1). */
     fun rawDayIndex(startedAt: Long, now: Long, zone: ZoneId): Int {
         val days = ChronoUnit.DAYS.between(startedAt.localDate(zone), now.localDate(zone))
+        // Hari mulai dihitung sebagai hari ke-1
         return (days + 1).coerceAtLeast(1).toInt()
     }
 
@@ -45,6 +48,7 @@ object PefBaseline {
      */
     fun isComplete(startedAt: Long, now: Long, readingsSinceStart: Int, zone: ZoneId): Boolean {
         val day = rawDayIndex(startedAt, now, zone)
+        // Selesai: hari ke-14 dengan >= 6 catatan, atau hari ke-28 dengan >= 1 catatan
         return (day >= TARGET_DAYS && readingsSinceStart >= MIN_READINGS) ||
             (day >= MAX_DAYS && readingsSinceStart >= 1)
     }

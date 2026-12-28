@@ -2,6 +2,8 @@ package com.udarasa.app.domain.model
 
 /**
  * Zona rencana aksi asma berdasarkan persentase arus puncak ekspirasi (PEF) terhadap nilai terbaik pribadi.
+ *
+ * Zona tiupan napas: Hijau, Kuning, Merah.
  */
 enum class ActionZone {
     HIJAU,

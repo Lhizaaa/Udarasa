@@ -3,6 +3,8 @@ package com.udarasa.app.domain.model
 /**
  * Empat pertanyaan kontrol gejala GINA (parafrase berbahasa Indonesia) untuk periode 4 minggu terakhir.
  * Tiap jawaban "Ya" menambah 1 poin skor kontrol.
+ *
+ * Empat pertanyaan gejala; tiap "Ya" = 1 poin.
  */
 enum class GinaQuestion(val text: String) {
     DAYTIME_SYMPTOMS("Dalam 4 minggu terakhir, apakah gejala asma muncul di siang hari lebih dari 2 kali seminggu?"),

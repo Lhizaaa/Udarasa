@@ -458,3 +458,14 @@ Total setelah `gradlew.bat clean assembleDebug testDebugUnitTest` (16 Des 2026):
 | Ketebalan font lebih tipis dari Figma. Kelima font statis Plus Jakarta Sans (400/500/600/700/800, OFL) sudah ada di `res/font` dan bobotnya benar (dicek dari tabel OS/2 `usWeightClass`, bukan variable font). Penyebabnya `headlineMedium`, `headlineLarge`, `display*`, `titleSmall`, `bodySmall` masih memakai default M3: Regular, atau Medium untuk `titleSmall`. Akibatnya "Hati-hati" dan "Sedang" tampil Regular, padahal di Figma Bold | **Diperbaiki:** semua style di `ui/theme/Type.kt` diberi bobot eksplisit sesuai text style Figma (S03/S05/S06/S07: status Bold 30 → `StatusTextStyle`, kategori polusi Bold 28 → `headlineMedium`, angka tiupan ExtraBold 56, judul kartu SemiBold 16, tautan dan "Tercatat" SemiBold 14 → `titleSmall`, label kartu tiupan SemiBold 14 → `labelLarge`, chip prakiraan SemiBold 13). Tangkapan layar Beranda, Hasil Cek, Polusi, dan Ukur Tiupan Napas diambil ulang |
 | Lencana zona di Ukur Tiupan Napas terpotong ("Ba / ik") bila kalimat "Tiupan napas Anda: baik (89% dari terbaik)" panjang | **Diperbaiki:** teks diberi `weight(1f, fill = false)` sehingga teks yang membungkus, bukan lencana |
 | Tombol "Tanya Asisten" bergaris abu-abu, sedangkan di Figma S05 garis dan teksnya teal (`primary`) | Belum diubah (di luar permintaan) |
+
+## 12. Penggantian fuzzy menjadi pohon keputusan (23 Des 2026)
+
+Bagian 1–11 mencatat keadaan sebelum tanggal ini. Rujukan ke `domain/fuzzy/`, `FuzzyExacerbationRiskEvaluator`, `GinaSymptomControlEvaluator`, dan `RiskGauge` di sana sudah tidak berlaku. Rincian: `docs/progress/14-pohon-keputusan.md`.
+
+| Butir | Hasil |
+|---|---|
+| `testDebugUnitTest` di Android Studio | 36 kelas test, 243 test, 0 gagal |
+| Emulator (API 37): cek gejala 1 "Ya", tiupan belum ada, PM2.5 22 | Hati-hati; langkah Tidak → Ya → Tidak |
+| Versi database, izin, rute | Tidak berubah |
+| Belum diuji di emulator | Status Waspada, mode gelap, font 1,3, membuka hasil lama versi fuzzy (baru lewat unit test) |

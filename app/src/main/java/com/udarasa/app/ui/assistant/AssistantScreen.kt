@@ -69,8 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
 import com.udarasa.app.domain.assistant.AssistantPrompts
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.ChatMessage
 import com.udarasa.app.domain.model.ChatRole
 import com.udarasa.app.domain.model.RiskAssessment
@@ -94,6 +93,7 @@ private const val TYPING_ITEM_KEY = "typing"
 private val ContentMaxWidth = 720.dp
 private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
+/** Layar Asisten: hubungkan ViewModel ke tampilan. */
 @Composable
 fun AssistantScreen(
     viewModel: AssistantViewModel,
@@ -113,6 +113,7 @@ fun AssistantScreen(
     )
 }
 
+/** Tampilan Asisten (tanpa logika). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssistantContent(
@@ -297,7 +298,7 @@ private fun InfoBanner(
 }
 
 /**
- * Baris konteks (Figma S11): titik warna level + "Hasil cek terakhir: {status}". Tiupan napas dan angka PM2.5
+ * Baris konteks: titik warna level + "Hasil cek terakhir: {status}". Tiupan napas dan angka PM2.5
  * hanya saat Detail perhitungan menyala.
  */
 @Composable
@@ -352,8 +353,8 @@ private fun EmptyConversation(modifier: Modifier = Modifier) {
 }
 
 /**
- * Chip saran (docs/SIMPLE_UX.md): "Kenapa hasil saya {status}?" (hanya bila ada hasil cek), beda obat, dan kapan ke IGD.
- * Seperti Figma S11, chip tetap tampil di atas kolom input setelah percakapan dimulai; chip yang sudah ditanyakan disembunyikan.
+ * Chip saran: "Kenapa hasil saya {status}?" (hanya bila ada hasil cek), beda obat, dan kapan ke IGD.
+ * Chip tetap tampil di atas kolom input setelah percakapan dimulai; chip yang sudah ditanyakan disembunyikan.
  */
 @Composable
 private fun SuggestionChips(
@@ -446,7 +447,7 @@ internal fun remainingSuggestions(suggestions: List<String>, messages: List<Chat
 }
 
 private val previewAssessment: RiskAssessment =
-    FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).evaluate(RiskInput(1, 75.0, 45.0))
+    DecisionTreeRiskEvaluator().evaluate(RiskInput(1, 75.0, 45.0))
 
 private val previewMessages = listOf(
     ChatMessage(1, ChatRole.USER, "Jelaskan hasil cek saya dengan bahasa sederhana", 0L, null),

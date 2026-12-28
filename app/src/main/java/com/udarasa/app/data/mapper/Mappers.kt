@@ -115,6 +115,7 @@ const val OPEN_METEO_SOURCE = "CAMS via Open-Meteo"
 fun AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity> {
     val lat = latitude ?: return emptyList()
     val lon = longitude ?: return emptyList()
+    // Waktu API berupa jam lokal; ubah ke epoch dengan offset UTC
     val offset = ZoneOffset.ofTotalSeconds(utcOffsetSeconds)
     fun epochMillis(localTime: String): Long = LocalDateTime.parse(localTime).toInstant(offset).toEpochMilli()
 
@@ -139,6 +140,7 @@ fun AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity> {
             val pm10 = dto.pm10.getOrNull(i)
             val usAqi = dto.usAqi.getOrNull(i)
             val usAqiPm25 = dto.usAqiPm25.getOrNull(i)
+            // Lewati jam tanpa data sama sekali (di luar jangkauan prakiraan)
             if (pm25 == null && pm10 == null && usAqi == null && usAqiPm25 == null) {
                 null
             } else {
@@ -158,6 +160,7 @@ fun AirQualityResponseDto.toEntities(fetchedAt: Long): List<AirQualityEntity> {
         }
     }.orEmpty()
 
+    // Kondisi kini dulu, lalu prakiraan per jam
     return listOfNotNull(currentEntity) + forecastEntities
 }
 
@@ -170,7 +173,6 @@ fun RiskAssessmentEntity.toDomain(): RiskAssessment = RiskAssessment(
     controlLevel = AsthmaControlLevel.fromScore(controlScore),
     pefPercent = pefPercent,
     pm25 = pm25,
-    riskScore = riskScore,
     riskLevel = riskLevel,
     actionZone = actionZone,
     method = method,
@@ -188,7 +190,6 @@ fun RiskAssessment.toEntity(symptomCheckId: Long, peakFlowId: Long?, airQualityI
         controlScore = controlScore,
         pefPercent = pefPercent,
         pm25 = pm25,
-        riskScore = riskScore,
         riskLevel = riskLevel,
         actionZone = actionZone,
         method = method,

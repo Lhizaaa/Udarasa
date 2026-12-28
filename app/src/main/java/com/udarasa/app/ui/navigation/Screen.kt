@@ -2,7 +2,11 @@ package com.udarasa.app.ui.navigation
 
 import java.net.URLEncoder
 
-/** Daftar tujuan navigasi beserta rutenya; rute dipakai persis seperti di dokumen desain. */
+/**
+ * Daftar tujuan navigasi beserta rutenya; rute dipakai persis seperti di dokumen desain.
+ *
+ * Daftar layar dan rutenya.
+ */
 sealed class Screen(val route: String) {
     data object Onboarding : Screen("onboarding")
     data object Dashboard : Screen("dashboard")

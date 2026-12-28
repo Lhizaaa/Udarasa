@@ -23,8 +23,10 @@ import kotlin.math.roundToInt
  * yang dihitung aplikasi; AI hanya boleh menjelaskannya). [zoneId] menentukan jam lokal jendela aktivitas.
  *
  * Baris pertama "Label untuk pengguna" memuat kata sederhana tanpa angka (kecuali jam) agar AI menulis dengan istilah
- * yang sama dengan layar (docs/SIMPLE_UX.md). Teksnya sengaja ditulis di sini supaya domain tetap bebas Android;
+ * yang sama dengan layar. Teksnya sengaja ditulis di sini supaya domain tetap bebas Android;
  * `AssistantContextBuilderTest` memastikan sama dengan label `ui/simple/SimpleLabels` di strings.xml.
+ *
+ * Ringkasan kondisi untuk AI (tanpa nama dan lokasi).
  */
 class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault()) {
 
@@ -39,8 +41,7 @@ class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault(
         if (assessment == null) {
             appendLine("- Penilaian risiko: belum ada.")
         } else {
-            val score = assessment.riskScore?.let { "skor ${it.format()}/100" } ?: "tanpa skor (metode GINA)"
-            appendLine("- Penilaian risiko: ${assessment.method}, $score, tingkat ${assessment.riskLevel.label()}.")
+            appendLine("- Penilaian risiko: ${assessment.method}, tingkat ${assessment.riskLevel.label()}.")
             appendLine("- Kontrol gejala GINA: ${assessment.controlScore}/4 (${assessment.controlLevel.label()}).")
             val pef = assessment.pefPercent
             appendLine(
@@ -52,7 +53,7 @@ class AssistantContextBuilder(private val zoneId: ZoneId = ZoneId.systemDefault(
             )
             assessment.pm25?.let { appendLine("- PM2.5 saat penilaian: ${it.format()} µg/m³.") }
             if (assessment.firedRules.isNotEmpty()) {
-                appendLine("- Aturan yang aktif: ${assessment.firedRules.joinToString("; ")}.")
+                appendLine("- Langkah keputusan: ${assessment.firedRules.joinToString("; ")}.")
             }
         }
         if (airQuality == null) {

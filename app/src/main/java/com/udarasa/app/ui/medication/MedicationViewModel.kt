@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Data tampilan layar obat. */
 data class MedicationUiState(
     val isLoading: Boolean = true,
     val recentLogs: List<MedicationLog> = emptyList(),
@@ -28,6 +29,7 @@ data class MedicationUiState(
     val showRelieverWarning: Boolean get() = relieverUsesLast7Days > MedicationType.RELIEVER_WEEKLY_LIMIT
 }
 
+/** State internal penyimpanan. */
 private data class LogState(
     val isSaving: Boolean = false,
     val savedEventId: Long? = null,
@@ -37,6 +39,8 @@ private data class LogState(
 /**
  * Pencatatan obat pengontrol/pelega. Pemakaian pelega 7 hari terakhir dihitung dari Flow log
  * sehingga peringatan "> 2×/minggu" langsung muncul setelah mencatat.
+ *
+ * Penyiap data layar obat.
  */
 class MedicationViewModel(
     private val asthmaRepository: AsthmaRepository,
@@ -49,11 +53,13 @@ class MedicationViewModel(
         asthmaRepository.observeMedicationLogs(),
         _logState,
     ) { logs, logState ->
+        // Hanya catatan 7 hari terakhir
         val weekAgo = clock() - 7 * DAY_MILLIS
         val recent = logs.filter { it.takenAt >= weekAgo }.sortedByDescending { it.takenAt }
         MedicationUiState(
             isLoading = false,
             recentLogs = recent,
+            // Jumlah obat darurat, untuk peringatan lebih dari 2x per minggu
             relieverUsesLast7Days = recent.count { it.type == MedicationType.PELEGA },
             isSaving = logState.isSaving,
             savedEventId = logState.savedEventId,
@@ -66,13 +72,16 @@ class MedicationViewModel(
     )
 
     fun log(type: MedicationType, puffs: Int, note: String) {
+        // Cegah simpan ganda
         if (_logState.value.isSaving) return
         _logState.update { it.copy(isSaving = true, errorRes = null) }
         viewModelScope.launch {
             try {
                 val id = asthmaRepository.logMedication(
                     type = type,
+                    // Jumlah semprotan dibatasi 1-10
                     puffs = puffs.coerceIn(PUFFS_RANGE),
+                    // Catatan kosong disimpan sebagai tidak ada
                     note = note.trim().ifBlank { null },
                 )
                 _logState.update { LogState(savedEventId = id) }

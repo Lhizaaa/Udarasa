@@ -3,6 +3,7 @@ package com.udarasa.app.data.local.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/** Satu baris tabel data udara. */
 @Entity(tableName = "air_quality_snapshots")
 data class AirQualityEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

@@ -4,15 +4,19 @@ package com.udarasa.app.domain.assistant
  * Pendeteksi tanda bahaya asma dari teks bahasa Indonesia (sesak berat, sulit bicara, kebiruan, obat darurat/pelega tidak
  * membantu, pingsan). Sengaja konservatif: lebih baik salah memperingatkan daripada melewatkan keadaan darurat,
  * karena pesan darurat dijawab aplikasi tanpa AI.
+ *
+ * Deteksi kata tanda bahaya; dijawab tanpa AI.
  */
 class RedFlagDetector {
 
     fun isEmergency(text: String): Boolean {
+        // Rapikan teks: huruf kecil, buang tanda baca
         val normalized = text.lowercase()
             .replace(NON_LETTER, " ")
             .replace(SPACES, " ")
             .trim()
         if (normalized.isEmpty()) return false
+        // Darurat bila salah satu pola cocok
         return PATTERNS.any { it.containsMatchIn(normalized) }
     }
 

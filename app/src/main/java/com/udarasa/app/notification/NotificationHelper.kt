@@ -23,6 +23,8 @@ import java.time.ZoneId
  * Membuat channel dan menampilkan notifikasi peringatan polusi & pengingat obat.
  * Setiap notifikasi diperiksa izinnya dulu (POST_NOTIFICATIONS di API 33+) sehingga worker
  * tidak pernah crash bila pengguna menolak notifikasi; tap notifikasi membuka Beranda.
+ *
+ * Pembuat dan penampil notifikasi.
  */
 class NotificationHelper(private val context: Context) {
 
@@ -55,7 +57,7 @@ class NotificationHelper(private val context: Context) {
     }
 
     /**
-     * Teks tanpa angka (docs/SIMPLE_UX.md). Di bawah ambang hanya terjadi lewat tombol uji debug; teksnya lalu
+     * Teks tanpa angka. Di bawah ambang hanya terjadi lewat tombol uji debug; teksnya lalu
      * menyatakan polusi masih aman. [bestWindow] (sudah disaring worker) ditambahkan sebagai "Waktu paling aman: …"
      * hanya pada peringatan polusi tinggi.
      */
@@ -144,7 +146,12 @@ class NotificationHelper(private val context: Context) {
     }
 }
 
-/** Pilihan teks notifikasi polusi: id judul & isi, plus rentang waktu paling aman (`null` = baris tidak ditambahkan). */
+/**
+ * Pilihan teks notifikasi polusi: id judul & isi, plus rentang waktu paling aman (`null` = baris tidak
+ * ditambahkan).
+ *
+ * Pilihan teks notifikasi polusi.
+ */
 internal data class AirQualityAlertText(
     @StringRes val titleRes: Int,
     @StringRes val bodyRes: Int,

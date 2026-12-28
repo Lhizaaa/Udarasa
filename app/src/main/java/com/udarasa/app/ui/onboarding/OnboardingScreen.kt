@@ -88,6 +88,7 @@ import kotlinx.coroutines.launch
 private const val PAGE_COUNT = 3
 private const val PROFILE_PAGE = PAGE_COUNT - 1
 
+/** Layar perkenalan: hubungkan ViewModel ke tampilan. */
 @Composable
 fun OnboardingScreen(
     viewModel: OnboardingViewModel,
@@ -135,6 +136,7 @@ internal fun Context.isGranted(permission: String): Boolean =
 internal fun Context.isNotificationPermissionGranted(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || isGranted(Manifest.permission.POST_NOTIFICATIONS)
 
+/** Tampilan perkenalan (tanpa logika). */
 @Composable
 fun OnboardingContent(
     uiState: OnboardingUiState,

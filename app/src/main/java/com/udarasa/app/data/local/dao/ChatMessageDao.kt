@@ -6,6 +6,7 @@ import androidx.room.Query
 import com.udarasa.app.data.local.entity.ChatMessageEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Perintah baca/tulis tabel chat asisten. */
 @Dao
 interface ChatMessageDao {
     @Insert

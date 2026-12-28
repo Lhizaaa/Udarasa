@@ -7,8 +7,7 @@ import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.assistant.AssistantContextBuilder
 import com.udarasa.app.domain.assistant.RedFlagDetector
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.testutil.CountingAiChatClient
@@ -72,7 +71,7 @@ class DefaultAssistantRepositoryTest {
             nowProvider = { now },
             ioDispatcher = mainDispatcherRule.testDispatcher,
         )
-        val assessment = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
+        val assessment = DecisionTreeRiskEvaluator()
             .evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0))
             .copy(assessedAt = now)
         assessmentId = asthmaRepository.saveAssessment(assessment, symptomCheckId = 1L, peakFlowId = null, airQualityId = null)

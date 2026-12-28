@@ -1,8 +1,10 @@
 package com.udarasa.app.domain.model
 
 /**
- * Input SPK risiko eksaserbasi. PEF dan PM2.5 opsional: bila salah satunya tidak ada,
- * penilaian jatuh ke evaluator GINA.
+ * Input SPK risiko eksaserbasi. PEF dan PM2.5 opsional: yang tidak ada dilewati,
+ * dan penilaian memakai data yang tersedia.
+ *
+ * Bahan hitung risiko.
  */
 data class RiskInput(
     val controlScore: Int,

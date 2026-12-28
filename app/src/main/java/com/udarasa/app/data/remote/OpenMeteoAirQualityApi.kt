@@ -7,6 +7,8 @@ import retrofit2.http.Query
 /**
  * Open-Meteo Air Quality API (tanpa API key). Domain `cams_global` dipakai karena CAMS Europe
  * tidak mencakup Indonesia; data diperbarui ±12 jam sekali.
+ *
+ * Alamat API data udara Open-Meteo.
  */
 interface OpenMeteoAirQualityApi {
 

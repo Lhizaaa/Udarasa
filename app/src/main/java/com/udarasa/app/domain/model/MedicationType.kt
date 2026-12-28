@@ -1,6 +1,10 @@
 package com.udarasa.app.domain.model
 
-/** Jenis obat inhaler: pengontrol (rutin) atau pelega (saat gejala). */
+/**
+ * Jenis obat inhaler: pengontrol (rutin) atau pelega (saat gejala).
+ *
+ * Obat pencegah atau obat darurat.
+ */
 enum class MedicationType {
     PENGONTROL,
     PELEGA;

@@ -42,6 +42,8 @@ internal suspend fun <T : Any> firstAvailableLocation(
  * Lokasi perkiraan (coarse) untuk mengambil kualitas udara setempat. Hanya `ACCESS_COARSE_LOCATION`,
  * tanpa lokasi latar belakang; koordinat terakhir disimpan ke DataStore agar worker dan layar tetap punya
  * koordinat saat perangkat belum mendapat fix lokasi.
+ *
+ * Pencari lokasi kasar pengguna.
  */
 class LocationTracker(
     private val context: Context,
@@ -58,12 +60,15 @@ class LocationTracker(
      * Lokasi yang didapat disimpan ke DataStore. `null` bila tanpa izin atau kedua sumber tidak tersedia.
      */
     suspend fun getCurrentLocation(): Location? {
+        // Tanpa izin lokasi: tidak ada lokasi
         if (!hasLocationPermission()) return null
+        // Coba lokasi sekarang (maks 10 detik), lalu lokasi terakhir
         val location = firstAvailableLocation(
             current = { requestCurrentLocation() },
             last = { requestLastLocation() },
             stored = { null },
         )
+        // Simpan koordinat untuk worker dan layar
         location?.let { userPreferencesRepository.setLastLocation(it.latitude, it.longitude) }
         return location
     }
@@ -73,6 +78,7 @@ class LocationTracker(
      * `null` bila ketiganya tidak tersedia.
      */
     suspend fun getCoordinatesOrLastKnown(): Pair<Double, Double>? {
+        // Urutan: lokasi sekarang, lalu koordinat tersimpan
         getCurrentLocation()?.let { return it.latitude to it.longitude }
         val preferences = userPreferencesRepository.userPreferences.first()
         val latitude = preferences.lastLatitude ?: return null
@@ -106,6 +112,7 @@ class LocationTracker(
      * offline, atau tidak menemukan alamat — pemanggil menampilkan teks cadangan.
      */
     suspend fun getLocalityName(latitude: Double, longitude: Double): String? {
+        // Tanpa Geocoder: tidak ada nama tempat
         if (!Geocoder.isPresent()) return null
         val geocoder = Geocoder(context, Locale.forLanguageTag("id-ID"))
         val address = try {
@@ -137,6 +144,7 @@ class LocationTracker(
         } catch (e: Exception) {
             null
         }
+        // Pakai nama kabupaten/kota; cadangannya nama wilayah
         return address?.let { it.subAdminArea?.removePrefix("Kabupaten ")?.removePrefix("Kota ") ?: it.locality }
     }
 }

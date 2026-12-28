@@ -15,7 +15,11 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.udarasa.app.R
 
-/** Lima tujuan utama yang tampil di bilah/rel navigasi adaptif; "Asisten" di tengah. */
+/**
+ * Lima tujuan utama yang tampil di bilah/rel navigasi adaptif; "Asisten" di tengah.
+ *
+ * Lima tab navigasi bawah.
+ */
 enum class TopLevelDestination(
     val screen: Screen,
     @StringRes val labelRes: Int,

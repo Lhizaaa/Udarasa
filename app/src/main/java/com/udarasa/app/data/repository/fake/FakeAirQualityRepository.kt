@@ -13,6 +13,8 @@ import kotlin.math.roundToInt
 /**
  * [AirQualityRepository] di memori berisi data contoh Yogyakarta: kondisi kini PM2.5 45 µg/m³ (US AQI 124)
  * dan prakiraan 5 hari tiap 3 jam. Isi [refreshError] untuk mensimulasikan kegagalan jaringan.
+ *
+ * Data udara palsu untuk Preview dan test.
  */
 class FakeAirQualityRepository(
     private val now: Long = System.currentTimeMillis(),

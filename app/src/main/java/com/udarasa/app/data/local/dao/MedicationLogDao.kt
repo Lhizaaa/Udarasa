@@ -9,6 +9,7 @@ import com.udarasa.app.data.local.entity.MedicationLogEntity
 import com.udarasa.app.domain.model.MedicationType
 import kotlinx.coroutines.flow.Flow
 
+/** Perintah baca/tulis tabel catatan obat. */
 @Dao
 interface MedicationLogDao {
     @Insert

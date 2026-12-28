@@ -8,6 +8,7 @@ import androidx.room.Update
 import com.udarasa.app.data.local.entity.SymptomCheckEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Perintah baca/tulis tabel cek gejala. */
 @Dao
 interface SymptomCheckDao {
     @Insert

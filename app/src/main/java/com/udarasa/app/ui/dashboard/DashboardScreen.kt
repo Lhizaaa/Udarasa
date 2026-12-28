@@ -65,7 +65,6 @@ import com.udarasa.app.ui.LocalShowCalculationDetails
 import com.udarasa.app.ui.components.AirQualityCard
 import com.udarasa.app.ui.components.HeroSkyBackground
 import com.udarasa.app.ui.components.QuickActionCard
-import com.udarasa.app.ui.components.RiskGauge
 import com.udarasa.app.ui.components.SimpleStatusCard
 import com.udarasa.app.ui.components.activityWindowLabel
 import com.udarasa.app.ui.components.previewActivityAdvice
@@ -76,6 +75,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
 
+/** Layar Beranda: hubungkan ViewModel ke tampilan. */
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
@@ -104,9 +104,11 @@ fun DashboardScreen(
 }
 
 /**
- * Beranda sederhana (docs/SIMPLE_UX.md, Figma S03): sapaan, ajakan cek bila belum cek/lebih dari 24 jam, kartu status
- * tanpa angka (gauge berskor hanya saat Detail perhitungan menyala), polusi ringkas, waktu aman keluar, aksi cepat,
+ * Beranda sederhana: sapaan, ajakan cek bila belum cek/lebih dari 24 jam, kartu status
+ * tanpa angka, polusi ringkas, waktu aman keluar, aksi cepat,
  * dan peringatan obat darurat.
+ *
+ * Tampilan Beranda (tanpa logika).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,7 +163,6 @@ fun DashboardContent(
                                 assessment = assessment,
                                 isStale = uiState.isAssessmentStale,
                                 onClick = { onAssessmentClick(assessment.id) },
-                                onRecordPefClick = onPeakFlowClick,
                             )
                         }
                         AirQualityCard(
@@ -240,14 +241,13 @@ private fun Header(dateLabel: String, userName: String, onNotificationsClick: ()
 
 /**
  * Kartu status Beranda: "Kondisi hari ini" (atau "Hasil cek terakhir · tanggal" bila lebih dari 24 jam) + kata status dan
- * kalimat, ketuk → Hasil Cek. Detail perhitungan menyala → gauge dengan skor di dalam kartu.
+ * kalimat, ketuk → Hasil Cek.
  */
 @Composable
 private fun StatusCard(
     assessment: RiskAssessment,
     isStale: Boolean,
     onClick: () -> Unit,
-    onRecordPefClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val overline = if (isStale) {
@@ -255,28 +255,17 @@ private fun StatusCard(
     } else {
         stringResource(R.string.status_overline_today)
     }
-    val showDetails = LocalShowCalculationDetails.current
     SimpleStatusCard(
         level = assessment.riskLevel,
         overline = overline,
         modifier = modifier,
         onClick = onClick,
         actionLabel = stringResource(R.string.status_see_steps),
-    ) {
-        if (showDetails) {
-            RiskGauge(
-                score = assessment.riskScore,
-                level = assessment.riskLevel,
-                breathing = true,
-                onRecordPefClick = onRecordPefClick,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-        }
-    }
+    )
 }
 
 /**
- * Baris "Waktu aman keluar 07.00–09.00 ›" (komponen Figma `ActivityRow`, S03) → tab Polusi.
+ * Baris "Waktu aman keluar 07.00–09.00 ›" → tab Polusi.
  * Saat kondisi asma perlu perhatian menjadi "Tunda olahraga hari ini"; tidak tampil bila prakiraan belum ada.
  */
 @Composable
@@ -393,7 +382,7 @@ private fun RelieverWarning(count: Int, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-/** Kartu kecil "Saatnya cek ulang angka tiupan terbaik ›" (docs/SIMPLE_UX.md §Tiupan napas fleksibel). */
+/** Kartu kecil "Saatnya cek ulang angka tiupan terbaik ›". */
 @Composable
 private fun PefRecheckCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(

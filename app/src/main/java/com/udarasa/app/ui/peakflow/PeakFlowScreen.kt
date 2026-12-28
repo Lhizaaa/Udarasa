@@ -109,6 +109,7 @@ private const val SCALE_MAX_PERCENT = 120f
 private const val MAX_PEF_DIGITS = 3
 private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
+/** Layar tiupan napas: hubungkan ViewModel ke tampilan. */
 @Composable
 fun PeakFlowScreen(
     viewModel: PeakFlowViewModel,
@@ -155,6 +156,7 @@ fun PeakFlowScreen(
     )
 }
 
+/** Tampilan tiupan napas (tanpa logika). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeakFlowContent(
@@ -419,7 +421,7 @@ private fun InputCard(
     }
 }
 
-/** Kartu "Mencari angka terbaik Anda" (Figma S06b): progres hari, catatan pagi/sore, angka terbaik sementara. */
+/** Kartu "Mencari angka terbaik Anda": progres hari, catatan pagi/sore, angka terbaik sementara. */
 @Composable
 private fun BaselineProgressCard(progress: BaselineProgress, isMorningNow: Boolean, modifier: Modifier = Modifier) {
     val target = PefBaseline.TARGET_DAYS
@@ -539,7 +541,7 @@ private fun NeutralDayBar(day: DailyPeakFlow, maxValue: Int, maxBarHeight: Dp, m
     }
 }
 
-/** Lembar "Tiupan tertinggi Anda sejauh ini" (Figma S06c). */
+/** Lembar "Tiupan tertinggi Anda sejauh ini". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewBestSheet(offer: NewBestOffer, onAccept: () -> Unit, onDismiss: () -> Unit) {

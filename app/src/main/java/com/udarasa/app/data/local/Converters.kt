@@ -9,6 +9,8 @@ import com.udarasa.app.domain.model.RiskLevel
 /**
  * Konversi tipe Room: enum disimpan sebagai nama (tahan terhadap perubahan urutan enum),
  * daftar teks digabung dengan "|" (teks aturan & rekomendasi tidak memuat karakter tersebut).
+ *
+ * Penerjemah tipe agar bisa disimpan Room.
  */
 class Converters {
 

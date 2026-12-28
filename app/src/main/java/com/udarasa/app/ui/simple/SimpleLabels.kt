@@ -9,7 +9,7 @@ import com.udarasa.app.domain.model.Pm25Band
 import com.udarasa.app.domain.model.RiskLevel
 
 /*
- * Label bahasa sederhana (docs/SIMPLE_UX.md, "Kamus istilah") untuk hasil domain. Satu-satunya pemetaan
+ * Label bahasa sederhana untuk hasil domain. Satu-satunya pemetaan
  * enum → teks di UI, agar istilah teknis (risiko RENDAH, Zona Merah, AQI) tidak bocor ke layar utama.
  * Teks berawalan kapital; bila disisipkan di tengah kalimat, pemanggil menurunkannya ke huruf kecil.
  */

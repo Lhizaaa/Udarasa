@@ -29,9 +29,7 @@ import com.udarasa.app.data.repository.OfflineFirstAsthmaRepository
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.assistant.AssistantContextBuilder
 import com.udarasa.app.domain.assistant.RedFlagDetector
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.usecase.AssessRiskUseCase
 import com.udarasa.app.domain.usecase.GetActivityAdviceUseCase
 import com.udarasa.app.notification.NotificationHelper
@@ -52,9 +50,12 @@ import java.util.concurrent.TimeUnit
 /**
  * Wadah DI manual (tanpa Hilt). Setiap dependensi diekspos sebagai properti `by lazy`
  * sehingga baru dibuat saat pertama dipakai dan hidup selama proses aplikasi.
+ *
+ * Gudang alat: membuat dan membagikan dependensi (pengganti Hilt).
  */
 class AppContainer(private val context: Context) {
 
+    // Semua dibuat lazy: baru dibuat saat pertama dipakai
     val database: UdarasaDatabase by lazy { UdarasaDatabase.getDatabase(context) }
 
     val symptomCheckDao: SymptomCheckDao by lazy { database.symptomCheckDao() }
@@ -74,6 +75,7 @@ class AppContainer(private val context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    // Klien jaringan untuk API udara
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(NETWORK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -102,12 +104,8 @@ class AppContainer(private val context: Context) {
 
     val locationTracker: LocationTracker by lazy { LocationTracker(context, userPreferencesRepository) }
 
-    val assessRiskUseCase: AssessRiskUseCase by lazy {
-        AssessRiskUseCase(
-            fuzzyEvaluator = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()),
-            ginaEvaluator = GinaSymptomControlEvaluator(),
-        )
-    }
+    // Rakitan penilai risiko: pohon keputusan
+    val assessRiskUseCase: AssessRiskUseCase by lazy { AssessRiskUseCase(DecisionTreeRiskEvaluator()) }
 
     val activityWindowCalculator: ActivityWindowCalculator by lazy { ActivityWindowCalculator() }
 
@@ -154,6 +152,7 @@ class AppContainer(private val context: Context) {
 
     /** Gemini bila kunci API tersedia di `local.properties`; selain itu mode demo tanpa jaringan. */
     val aiChatClient: AiChatClient by lazy {
+        // Ada kunci API: AI asli; kosong: mode demo
         if (BuildConfig.GEMINI_API_KEY.isNotBlank()) {
             GeminiChatClient(geminiApi, BuildConfig.GEMINI_API_KEY, BuildConfig.GEMINI_MODEL)
         } else {

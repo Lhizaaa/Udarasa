@@ -1,8 +1,7 @@
 package com.udarasa.app.data.ai
 
 import com.udarasa.app.domain.assistant.AssistantContextBuilder
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.ChatMessage
 import com.udarasa.app.domain.model.ChatRole
 import com.udarasa.app.domain.model.RiskInput
@@ -19,7 +18,7 @@ class FakeAiChatClientTest {
     private val client = FakeAiChatClient()
 
     private val context = AssistantContextBuilder(ZoneId.of("Asia/Jakarta")).build(
-        assessment = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).evaluate(RiskInput(1, 75.0, 45.0)),
+        assessment = DecisionTreeRiskEvaluator().evaluate(RiskInput(1, 75.0, 45.0)),
         airQuality = null,
         relieverUses7d = 3,
     )

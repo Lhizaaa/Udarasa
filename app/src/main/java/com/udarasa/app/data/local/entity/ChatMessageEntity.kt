@@ -9,6 +9,8 @@ import com.udarasa.app.domain.model.ChatRole
 /**
  * Pesan asisten "Tanya Udarasa". Penilaian yang dibahas bersifat opsional (SET_NULL): percakapan tetap ada
  * walau penilaiannya dihapus dari Riwayat.
+ *
+ * Satu baris tabel chat asisten.
  */
 @Entity(
     tableName = "chat_messages",

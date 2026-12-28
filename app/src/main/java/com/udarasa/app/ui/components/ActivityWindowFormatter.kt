@@ -13,7 +13,9 @@ import java.time.temporal.ChronoUnit
 /**
  * Format jendela aktivitas untuk UI & notifikasi: rentang jam lokal ("07.00–09.00"), selisih hari terhadap
  * `now` (0 = hari ini, 1 = besok) agar label "Besok" bisa ditambahkan, dan pemilihan teks kartu
- * (versi kata vs versi angka untuk Detail perhitungan, docs/SIMPLE_UX.md). Fungsi murni agar bisa dites tanpa Compose.
+ * (versi kata vs versi angka untuk Detail perhitungan). Fungsi murni agar bisa dites tanpa Compose.
+ *
+ * Pemformat teks jendela waktu.
  */
 object ActivityWindowFormatter {
 

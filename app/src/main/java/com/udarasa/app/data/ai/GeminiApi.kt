@@ -7,7 +7,11 @@ import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 
-/** Endpoint Gemini API. Kunci dikirim lewat header (bukan query) agar tidak tercatat di URL. */
+/**
+ * Endpoint Gemini API. Kunci dikirim lewat header (bukan query) agar tidak tercatat di URL.
+ *
+ * Alamat server Gemini.
+ */
 interface GeminiApi {
     @POST("v1beta/models/{model}:generateContent")
     suspend fun generateContent(

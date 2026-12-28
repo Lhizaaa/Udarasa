@@ -21,6 +21,8 @@ import kotlinx.coroutines.withContext
 /**
  * Implementasi [AsthmaRepository] di atas Room. Semua data asma hanya ada di perangkat,
  * sehingga Room adalah satu-satunya sumber kebenaran; waktu diambil dari [clock] agar dapat diuji.
+ *
+ * Simpan dan baca catatan asma di Room.
  */
 class OfflineFirstAsthmaRepository(
     private val symptomCheckDao: SymptomCheckDao,
@@ -31,6 +33,7 @@ class OfflineFirstAsthmaRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AsthmaRepository {
 
+    // Semua observe* mengalirkan data Room, diubah ke model domain
     override fun observeAssessments(): Flow<List<RiskAssessment>> =
         riskAssessmentDao.observeAll().map { list -> list.map { it.toDomain() } }
 
@@ -51,6 +54,7 @@ class OfflineFirstAsthmaRepository(
     }
 
     override suspend fun savePeakFlow(valueLpm: Int, personalBestLpm: Int): Long = withContext(ioDispatcher) {
+        // Waktu dicatat saat ini
         val reading = PeakFlowReading(measuredAt = clock(), valueLpm = valueLpm, personalBestLpm = personalBestLpm)
         peakFlowDao.insert(reading.toEntity())
     }
@@ -77,6 +81,7 @@ class OfflineFirstAsthmaRepository(
     }
 
     override suspend fun countRelieverUsesSince(since: Long): Int = withContext(ioDispatcher) {
+        // Hanya hitung obat darurat (pelega)
         medicationLogDao.countByTypeSince(MedicationType.PELEGA, since)
     }
 }

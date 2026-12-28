@@ -1,8 +1,6 @@
 package com.udarasa.app.domain.assistant
 
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
 import com.udarasa.app.domain.model.ActionZone
 import com.udarasa.app.domain.model.ActivityAdvice
@@ -40,7 +38,7 @@ class AssistantContextBuilderTest {
         isForecast = true,
     )
 
-    /** Data A `docs/ACTIVITY_WINDOW.md` (V1): terbaik 07.00–09.00, maks 10, RECOMMENDED. */
+    /** Data A (V1): terbaik 07.00–09.00, maks 10, RECOMMENDED. */
     private fun adviceV1(): ActivityAdvice {
         val dataA = listOf(12, 10, 9, 14, 20, 28, 35, 40, 42, 38, 30, 22, 18, 16, 15)
             .mapIndexed { index, pm25 -> forecastPoint(6 + index, pm25.toDouble()) }
@@ -59,12 +57,12 @@ class AssistantContextBuilderTest {
         usAqiPm25 = 124,
     )
 
-    private val fuzzyAssessment =
-        FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).evaluate(RiskInput(1, 75.0, 45.0))
+    private val mediumAssessment =
+        DecisionTreeRiskEvaluator().evaluate(RiskInput(1, 75.0, 45.0))
 
     @Test
     fun context_hasNoCoordinatesOrName() {
-        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3)
+        val context = builder.build(mediumAssessment, airQuality, relieverUses7d = 3)
 
         listOf("-7.7956", "-7,7956", "7.79", "7,79", "110.36", "110,36", "110.3695", "110,3695").forEach {
             assertFalse("konteks memuat koordinat '$it'", it in context)
@@ -75,11 +73,11 @@ class AssistantContextBuilderTest {
     }
 
     @Test
-    fun fuzzyContext_containsSystemResults() {
-        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3)
+    fun context_containsSystemResults() {
+        val context = builder.build(mediumAssessment, airQuality, relieverUses7d = 3)
 
-        assertTrue(context, "Fuzzy Mamdani" in context)
-        assertTrue(context, "skor 58,7/100" in context)
+        assertTrue(context, "Pohon Keputusan, tingkat menengah" in context)
+        assertTrue(context, "Langkah keputusan: " in context)
         assertTrue(context, "tingkat menengah" in context)
         assertTrue(context, "1/4 (terkontrol sebagian)" in context)
         assertTrue(context, "75% dari nilai terbaik (zona kuning)" in context)
@@ -88,11 +86,10 @@ class AssistantContextBuilderTest {
     }
 
     @Test
-    fun ginaContext_saysNoScore() {
-        val gina = GinaSymptomControlEvaluator().evaluate(RiskInput(3, null, null))
-        val context = builder.build(gina, null, relieverUses7d = 0)
+    fun context_withoutPefAndAir_saysNotRecorded() {
+        val symptomsOnly = DecisionTreeRiskEvaluator().evaluate(RiskInput(3, null, null))
+        val context = builder.build(symptomsOnly, null, relieverUses7d = 0)
 
-        assertTrue(context, "tanpa skor (metode GINA)" in context)
         assertTrue(context, "tingkat tinggi" in context)
         assertTrue(context, "PEF: tidak dicatat." in context)
         assertTrue(context, "Kualitas udara terkini: belum tersedia." in context)
@@ -108,7 +105,7 @@ class AssistantContextBuilderTest {
 
     @Test
     fun activityAdvice_addsWindowLineComputedByApp() {
-        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
+        val context = builder.build(mediumAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
 
         assertTrue(
             context,
@@ -137,14 +134,14 @@ class AssistantContextBuilderTest {
 
     @Test
     fun withoutActivityAdvice_noWindowLine() {
-        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3)
+        val context = builder.build(mediumAssessment, airQuality, relieverUses7d = 3)
 
         assertFalse(context, "Jendela aktivitas" in context)
     }
 
     @Test
     fun activityAdvice_stillHasNoCoordinatesOrName() {
-        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
+        val context = builder.build(mediumAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
 
         listOf("-7.7956", "-7,7956", "7.79", "7,79", "110.36", "110,36", "110.3695", "110,3695").forEach {
             assertFalse("konteks memuat koordinat '$it'", it in context)
@@ -159,7 +156,7 @@ class AssistantContextBuilderTest {
 
     @Test
     fun simpleLabelLine_isFirstAfterHeader_withWordsAndSafeTime() {
-        val context = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
+        val context = builder.build(mediumAssessment, airQuality, relieverUses7d = 3, activityAdvice = adviceV1())
 
         assertEquals(
             "- Label untuk pengguna: status Hati-hati; gejala belum sepenuhnya terkendali; tiupan napas menurun; " +
@@ -168,15 +165,15 @@ class AssistantContextBuilderTest {
         )
         val withoutTime = context.labelLine().replace("07.00–09.00", "")
         assertFalse("baris label memuat angka: $withoutTime", withoutTime.any(Char::isDigit))
-        assertTrue("baris angka lama tetap ada", "skor 58,7/100" in context)
+        assertTrue("baris angka tetap ada", "75% dari nilai terbaik" in context)
     }
 
     @Test
-    fun simpleLabelLine_ginaWithoutPef_andWithoutAssessment() {
-        val gina = GinaSymptomControlEvaluator().evaluate(RiskInput(3, null, null))
+    fun simpleLabelLine_withoutPef_andWithoutAssessment() {
+        val symptomsOnly = DecisionTreeRiskEvaluator().evaluate(RiskInput(3, null, null))
         assertEquals(
             "- Label untuk pengguna: status Waspada; gejala belum terkendali; tiupan napas belum diukur; polusi sedang.",
-            builder.build(gina, airQuality.copy(usAqiPm25 = 80), relieverUses7d = 0).labelLine(),
+            builder.build(symptomsOnly, airQuality.copy(usAqiPm25 = 80), relieverUses7d = 0).labelLine(),
         )
         assertEquals(
             "- Label untuk pengguna: status belum ada hasil cek; polusi belum ada data.",
@@ -187,7 +184,7 @@ class AssistantContextBuilderTest {
     @Test
     fun simpleLabelLine_postponeHealth_saysPostponeExercise() {
         val postpone = adviceV1().copy(status = ActivityAdviceStatus.POSTPONE_HEALTH, basedOnRiskLevel = RiskLevel.TINGGI)
-        val line = builder.build(fuzzyAssessment, airQuality, relieverUses7d = 3, activityAdvice = postpone).labelLine()
+        val line = builder.build(mediumAssessment, airQuality, relieverUses7d = 3, activityAdvice = postpone).labelLine()
 
         assertTrue(line, line.endsWith("; tunda olahraga hari ini."))
         assertFalse(line, "waktu paling aman" in line)

@@ -16,6 +16,8 @@ import kotlinx.coroutines.withContext
  * Kualitas udara offline-first: UI selalu membaca Room, `refresh` mengambil Open-Meteo lalu menyimpan
  * kondisi kini + prakiraan dalam satu transaksi. Kegagalan dikembalikan sebagai [Result.failure]
  * tanpa menyentuh cache, sehingga data terakhir tetap tampil saat offline.
+ *
+ * Ambil udara dari internet, simpan di HP, tampilkan dari simpanan.
  */
 class OfflineFirstAirQualityRepository(
     private val api: OpenMeteoAirQualityApi,
@@ -32,11 +34,13 @@ class OfflineFirstAirQualityRepository(
 
     override suspend fun refresh(latitude: Double, longitude: Double): Result<AirQuality> = withContext(ioDispatcher) {
         try {
+            // Ambil dari internet, lalu ubah ke baris database
             val entities = api.getAirQuality(latitude, longitude).toEntities(fetchedAt = clock())
             val current = entities.firstOrNull { !it.isForecast }
             if (current == null) {
                 Result.failure(IllegalStateException("Respons Open-Meteo tanpa data current"))
             } else {
+                // Simpan kondisi kini dan prakiraan dalam satu transaksi
                 val id = airQualityDao.replaceSnapshot(current, entities.filter { it.isForecast })
                 Result.success(current.copy(id = id).toDomain())
             }

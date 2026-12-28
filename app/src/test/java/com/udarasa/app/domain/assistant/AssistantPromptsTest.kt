@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Aturan menulis asisten (docs/SIMPLE_UX.md §Asisten AI): 3 kalimat, tanpa angka/istilah teknis, tanpa disclaimer. */
+/** Aturan menulis asisten: 3 kalimat, tanpa angka/istilah teknis, tanpa disclaimer. */
 class AssistantPromptsTest {
 
     private val instruction = AssistantPrompts.SYSTEM_INSTRUCTION
@@ -19,7 +19,7 @@ class AssistantPromptsTest {
     @Test
     fun systemInstruction_forbidsNumbersAndTechnicalTerms() {
         assertTrue("Jangan menulis angka hasil ukur, satuan, persen, skor, atau istilah teknis" in instruction)
-        listOf("PM2.5", "µg/m³", "AQI", "PEF", "GINA", "fuzzy", "eksaserbasi").forEach {
+        listOf("PM2.5", "µg/m³", "AQI", "PEF", "GINA", "pohon keputusan", "eksaserbasi").forEach {
             assertTrue("istilah terlarang '$it' tidak disebut", it in instruction)
         }
         assertTrue("jam tetap boleh", "Jam seperti 15.00–17.00 boleh" in instruction)

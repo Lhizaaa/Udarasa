@@ -29,7 +29,7 @@ class ActivityWindowFormatterTest {
         assertEquals("jam berjalan tetap hari ini", 0, ActivityWindowFormatter.dayOffset(window(7, 9), at(7, 40), WIB))
     }
 
-    /** V8 `docs/ACTIVITY_WINDOW.md`: now 18.30, jendela terbaik besok 06.00–08.00 → dayOffset = 1. */
+    /** V8: now 18.30, jendela terbaik besok 06.00–08.00 → dayOffset = 1. */
     @Test
     fun dayOffset_v8BestWindowTomorrowIsOne() {
         val forecast = listOf(

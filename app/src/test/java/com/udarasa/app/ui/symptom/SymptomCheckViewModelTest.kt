@@ -7,9 +7,7 @@ import com.udarasa.app.data.repository.AirQualityRepository
 import com.udarasa.app.data.repository.AsthmaRepository
 import com.udarasa.app.data.repository.fake.FakeAirQualityRepository
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AsthmaControlLevel
 import com.udarasa.app.domain.model.GinaQuestion
@@ -73,9 +71,6 @@ class SymptomCheckViewModelTest {
         override suspend fun getLatestCached(): AirQuality? = cached
     }
 
-    private val fuzzyMethod = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()).methodName
-    private val ginaMethod = GinaSymptomControlEvaluator().methodName
-
     @Before
     fun setUp() {
         fakeAsthma = FakeAsthmaRepository { repositoryClock }
@@ -90,10 +85,7 @@ class SymptomCheckViewModelTest {
         asthmaRepository = asthmaRepository,
         airQualityRepository = airRepository,
         userPreferencesRepository = userPreferencesRepository,
-        assessRiskUseCase = AssessRiskUseCase(
-            FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine()),
-            GinaSymptomControlEvaluator(),
-        ),
+        assessRiskUseCase = AssessRiskUseCase(DecisionTreeRiskEvaluator()),
         clock = { now },
     )
 
@@ -131,7 +123,7 @@ class SymptomCheckViewModelTest {
     }
 
     @Test
-    fun submit_withPefAndAirQuality_usesFuzzyAndSavesAllRelations() = runTest(mainDispatcherRule.testDispatcher) {
+    fun submit_withPefAndAirQuality_savesAllRelations() = runTest(mainDispatcherRule.testDispatcher) {
         val peakFlowId = asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 500)
         userPreferencesRepository.setLastLocation(-7.7956, 110.3695)
         viewModel.onAnswerChange(GinaQuestion.DAYTIME_SYMPTOMS, true)
@@ -140,8 +132,6 @@ class SymptomCheckViewModelTest {
 
         val id = requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" }
         val assessment = savedAssessment(id)
-        assertEquals(fuzzyMethod, assessment.method)
-        assertEquals(58.658, requireNotNull(assessment.riskScore) { "riskScore null" }, 0.01)
         assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
         assertEquals(1, assessment.controlScore)
         assertEquals(75.0, requireNotNull(assessment.pefPercent) { "pefPercent null" }, 1e-9)
@@ -168,20 +158,18 @@ class SymptomCheckViewModelTest {
     }
 
     @Test
-    fun submit_withoutPef_fallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+    fun submit_withoutPef_usesSymptoms() = runTest(mainDispatcherRule.testDispatcher) {
         viewModel.onAnswerChange(GinaQuestion.DAYTIME_SYMPTOMS, true)
 
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(ginaMethod, assessment.method)
-        assertNull(assessment.riskScore)
         assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
         assertNull(asthmaRepository.lastPeakFlowId)
     }
 
     @Test
-    fun submit_withPefButNoPm25_fallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+    fun submit_withPefButNoPm25_usesSymptomsAndPef() = runTest(mainDispatcherRule.testDispatcher) {
         val withoutPm25 = requireNotNull(airQualityRepository.getLatestCached()) { "Data contoh udara kosong" }
             .copy(pm25 = null)
         viewModel = createViewModel(CachedAirQualityRepository(airQualityRepository, withoutPm25))
@@ -191,8 +179,6 @@ class SymptomCheckViewModelTest {
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(ginaMethod, assessment.method)
-        assertNull(assessment.riskScore)
         assertNull(assessment.pm25)
         assertEquals(75.0, requireNotNull(assessment.pefPercent) { "pefPercent null" }, 1e-9)
         assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
@@ -201,15 +187,14 @@ class SymptomCheckViewModelTest {
     }
 
     @Test
-    fun submit_withPefAndNoAirCache_fallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+    fun submit_withPefAndNoAirCache_yellowZoneStillCounts() = runTest(mainDispatcherRule.testDispatcher) {
         viewModel = createViewModel(CachedAirQualityRepository(airQualityRepository, cached = null))
         asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 500)
 
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(ginaMethod, assessment.method)
-        assertEquals(RiskLevel.RENDAH, assessment.riskLevel)
+        assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
         assertNull(assessment.pm25)
         assertNull(asthmaRepository.lastAirQualityId)
     }
@@ -224,7 +209,8 @@ class SymptomCheckViewModelTest {
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(ginaMethod, assessment.method)
+        assertNull(assessment.pefPercent)
+        assertEquals(RiskLevel.RENDAH, assessment.riskLevel)
         assertNull(asthmaRepository.lastPeakFlowId)
     }
 
@@ -239,12 +225,11 @@ class SymptomCheckViewModelTest {
 
         assertNull(state.errorRes)
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(fuzzyMethod, assessment.method)
         assertEquals(45.0, requireNotNull(assessment.pm25) { "pm25 null" }, 1e-9)
     }
 
     @Test
-    fun submit_searchingBestPef_ignoresPefAndFallsBackToGina() = runTest(mainDispatcherRule.testDispatcher) {
+    fun submit_searchingBestPef_ignoresPef() = runTest(mainDispatcherRule.testDispatcher) {
         userPreferencesRepository.startPefBaselineSearch(now - 60_000L)
         val peakFlowId = asthmaRepository.savePeakFlow(valueLpm = 375, personalBestLpm = 375)
         userPreferencesRepository.setLastLocation(-7.7956, 110.3695)
@@ -253,9 +238,7 @@ class SymptomCheckViewModelTest {
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(ginaMethod, assessment.method)
         assertNull(assessment.pefPercent)
-        assertNull(assessment.riskScore)
         assertEquals(RiskLevel.MENENGAH, assessment.riskLevel)
         assertEquals("relasi tiupan tetap disimpan", peakFlowId, asthmaRepository.lastPeakFlowId)
     }
@@ -268,7 +251,6 @@ class SymptomCheckViewModelTest {
         val state = submitAndAwait()
 
         val assessment = savedAssessment(requireNotNull(state.savedAssessmentId) { "savedAssessmentId kosong" })
-        assertEquals(fuzzyMethod, assessment.method)
         assertEquals(75.0, requireNotNull(assessment.pefPercent) { "pefPercent null" }, 1e-9)
     }
 }

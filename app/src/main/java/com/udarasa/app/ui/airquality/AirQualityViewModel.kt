@@ -24,7 +24,11 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Ringkasan prakiraan satu hari lokal: rata-rata & maksimum PM2.5 serta AQI PM2.5 tertinggi. */
+/**
+ * Ringkasan prakiraan satu hari lokal: rata-rata & maksimum PM2.5 serta AQI PM2.5 tertinggi.
+ *
+ * Ringkasan polusi satu hari.
+ */
 data class DailyForecast(
     val date: LocalDate,
     val averagePm25: Double?,
@@ -32,9 +36,12 @@ data class DailyForecast(
     val maxUsAqiPm25: Int?,
 )
 
+/** Tampilan Polusi: memuat, berhasil, atau gagal. */
 sealed interface AirQualityUiState {
+    /** Sedang memuat. */
     data object Loading : AirQualityUiState
 
+    /** Data siap. */
     data class Success(
         val current: AirQuality,
         val placeName: String?,
@@ -45,6 +52,7 @@ sealed interface AirQualityUiState {
         val activityDurationHours: Int = DEFAULT_ACTIVITY_DURATION_HOURS,
     ) : AirQualityUiState
 
+    /** Gagal memuat. */
     data class Error(
         @StringRes val messageRes: Int,
         val isRefreshing: Boolean,
@@ -73,6 +81,7 @@ internal fun activityAdviceFlow(
 internal fun LocationTracker.noLocationMessage(): Int =
     if (hasLocationPermission()) R.string.air_quality_no_location else R.string.air_quality_no_location_permission
 
+/** Status penyegaran data udara. */
 internal data class AirQualityRefreshState(
     val isRefreshing: Boolean = false,
     val hasAttempted: Boolean = false,
@@ -84,6 +93,8 @@ internal data class AirQualityRefreshState(
 /**
  * Layar kualitas udara (offline-first): UI selalu menampilkan cache Room; [refresh] mengambil data baru di latar.
  * Kegagalan jaringan menjadi pesan Snackbar sementara cache tetap tampil; tanpa cache barulah state [AirQualityUiState.Error].
+ *
+ * Penyiap data layar Polusi.
  */
 class AirQualityViewModel(
     private val airQualityRepository: AirQualityRepository,
@@ -96,6 +107,7 @@ class AirQualityViewModel(
     private val _refreshState = MutableStateFlow(AirQualityRefreshState())
     private val _activityDuration = MutableStateFlow(DEFAULT_ACTIVITY_DURATION_HOURS)
 
+    // Gabungkan data udara, prakiraan, status segar, dan saran waktu keluar
     val uiState: StateFlow<AirQualityUiState> = combine(
         airQualityRepository.observeLatest(),
         airQualityRepository.observeForecast(),
@@ -110,14 +122,17 @@ class AirQualityViewModel(
         initialValue = AirQualityUiState.Loading,
     )
 
+    // Segarkan data saat layar dibuka
     init {
         refresh()
     }
 
     fun refresh() {
+        // Jangan segarkan dua kali bersamaan
         if (_refreshState.value.isRefreshing) return
         _refreshState.update { it.copy(isRefreshing = true, messageRes = null) }
         viewModelScope.launch {
+            // Butuh lokasi; tanpa lokasi tampilkan pesan
             val coordinates = locationTracker.getCoordinatesOrLastKnown()
             if (coordinates == null) {
                 _refreshState.update {
@@ -131,6 +146,7 @@ class AirQualityViewModel(
                 return@launch
             }
             val (latitude, longitude) = coordinates
+            // Ambil data baru; gagal = pesan galat, data lama tetap tampil
             val result = airQualityRepository.refresh(latitude, longitude)
             val placeName = locationTracker.getLocalityName(latitude, longitude)
             _refreshState.update {
@@ -191,6 +207,7 @@ internal fun toAirQualityUiState(
 
 /** Kelompokkan prakiraan per jam menjadi [days] hari lokal mulai [today]; nilai null diabaikan. */
 internal fun List<AirQuality>.toDailyForecasts(today: LocalDate, zone: ZoneId, days: Int = 5): List<DailyForecast> {
+    // Kelompokkan prakiraan per tanggal, ambil rata-rata dan maksimum
     val byDate = groupBy { it.observedAt.toLocalDate(zone) }
     return (0 until days).mapNotNull { offset ->
         val date = today.plusDays(offset.toLong())

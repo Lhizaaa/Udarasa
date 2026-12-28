@@ -15,6 +15,7 @@ import com.udarasa.app.ui.UdarasaApp
 import com.udarasa.app.ui.navigation.Screen
 import com.udarasa.app.ui.theme.UdarasaTheme
 
+/** Pintu masuk layar; memilih layar awal dan tema. */
 class MainActivity : ComponentActivity() {
 
     private var preferencesLoaded = false
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Tahan splash sampai pengaturan terbaca
         splashScreen.setKeepOnScreenCondition { !preferencesLoaded }
         enableEdgeToEdge()
 
@@ -31,9 +33,11 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = null)
             preferences?.let { loaded ->
                 SideEffect { preferencesLoaded = true }
+                // Layar awal: Beranda bila onboarding selesai, selain itu Onboarding
                 val startDestination = rememberSaveable {
                     if (loaded.onboardingCompleted) Screen.Dashboard.route else Screen.Onboarding.route
                 }
+                // Tema mengikuti pilihan pengguna
                 val darkTheme = when (loaded.themeMode) {
                     ThemeMode.SYSTEM -> isSystemInDarkTheme()
                     ThemeMode.LIGHT -> false

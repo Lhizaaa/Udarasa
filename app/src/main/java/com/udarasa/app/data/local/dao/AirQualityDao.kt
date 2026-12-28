@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.udarasa.app.data.local.entity.AirQualityEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Perintah baca/tulis tabel data udara. */
 @Dao
 interface AirQualityDao {
     @Insert

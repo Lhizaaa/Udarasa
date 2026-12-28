@@ -30,7 +30,7 @@ import com.udarasa.app.ui.navigation.UdarasaNavHost
 import com.udarasa.app.ui.navigation.navigateToTopLevel
 
 /**
- * Sakelar "Detail perhitungan" (Profil): `true` menampilkan skor, angka, metode, dan aturan fuzzy; `false` (bawaan,
+ * Sakelar "Detail perhitungan" (Profil): `true` menampilkan angka, metode, dan langkah pohon keputusan; `false` (bawaan,
  * juga di Preview) hanya bahasa sederhana. Satu sumber untuk semua layar agar tidak dibaca ulang per ViewModel.
  */
 val LocalShowCalculationDetails = staticCompositionLocalOf { false }
@@ -38,6 +38,8 @@ val LocalShowCalculationDetails = staticCompositionLocalOf { false }
 /**
  * Kerangka aplikasi: navigasi adaptif (bar/rail) yang hanya tampil di lima tujuan utama, dan disembunyikan
  * selama keyboard terbuka agar kolom input (mis. layar Asisten) menempel tepat di atas keyboard.
+ *
+ * Kerangka aplikasi: navigasi dan isi layar.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

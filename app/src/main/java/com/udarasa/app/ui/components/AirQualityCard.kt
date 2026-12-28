@@ -78,10 +78,12 @@ fun linkedStringResource(@StringRes id: Int, vararg formatArgs: Any): AnnotatedS
 internal fun Double.toPm25Label(): String = if (this >= 10) roundToInt().toString() else toDecimalLabel()
 
 /**
- * Kartu polusi ringkas (Beranda & Polusi, docs/SIMPLE_UX.md): kategori kata dari sub-indeks US AQI PM2.5 + satu kalimat
+ * Kartu polusi ringkas (Beranda & Polusi): kategori kata dari sub-indeks US AQI PM2.5 + satu kalimat
  * saran dengan titik warna, lokasi, dan footer "Perkiraan · Open-Meteo · diperbarui HH.mm" (tautan wajib CC BY 4.0).
  * Angka PM2.5 µg/m³ (per jam) dan AQI PM2.5 (rata-rata 24 jam) hanya tampil saat Detail perhitungan menyala.
  * Kategori "–" bila `usAqiPm25` belum ada (cache lama); `airQuality` null → ajakan mengizinkan lokasi.
+ *
+ * Kartu kondisi udara saat ini.
  */
 @Composable
 fun AirQualityCard(

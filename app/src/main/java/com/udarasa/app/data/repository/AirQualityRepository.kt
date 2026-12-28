@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Sumber data kualitas udara. UI selalu membaca cache (Flow); `refresh` mengambil data baru
  * dan melaporkan kegagalan lewat [Result] tanpa menghapus cache yang ada.
+ *
+ * Kontrak sumber data udara.
  */
 interface AirQualityRepository {
     fun observeLatest(): Flow<AirQuality?>

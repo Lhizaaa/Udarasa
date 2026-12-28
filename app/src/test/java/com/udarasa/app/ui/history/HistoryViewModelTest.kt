@@ -2,9 +2,7 @@ package com.udarasa.app.ui.history
 
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.model.RiskLevel
@@ -35,20 +33,19 @@ class HistoryViewModelTest {
     private val today = LocalDate.of(2026, 12, 5) // Sabtu; minggu ini mulai Senin 30 Nov
     private val now = today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private val fuzzy = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
-    private val gina = GinaSymptomControlEvaluator()
+    private val evaluator = DecisionTreeRiskEvaluator()
 
     private lateinit var repository: FakeAsthmaRepository
     private lateinit var viewModel: HistoryViewModel
 
     private fun at(date: LocalDate, hour: Int = 8): Long = date.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    /** Asesmen contoh: MENENGAH (hari ini), TINGGI (Senin minggu ini), RENDAH (minggu lalu), RENDAH GINA (lebih lama). */
+    /** Asesmen contoh: MENENGAH (hari ini), TINGGI (Senin minggu ini), RENDAH (minggu lalu), RENDAH tanpa tiupan & polusi (lebih lama). */
     private suspend fun seed(): List<Long> = listOf(
-        fuzzy.evaluate(RiskInput(1, 75.0, 45.0)).copy(assessedAt = at(today)),
-        fuzzy.evaluate(RiskInput(4, 40.0, 100.0)).copy(assessedAt = at(LocalDate.of(2026, 11, 30))),
-        fuzzy.evaluate(RiskInput(0, 95.0, 10.0)).copy(assessedAt = at(LocalDate.of(2026, 11, 27))),
-        gina.evaluate(RiskInput(0, null, null)).copy(assessedAt = at(LocalDate.of(2026, 11, 20))),
+        evaluator.evaluate(RiskInput(1, 75.0, 45.0)).copy(assessedAt = at(today)),
+        evaluator.evaluate(RiskInput(4, 40.0, 100.0)).copy(assessedAt = at(LocalDate.of(2026, 11, 30))),
+        evaluator.evaluate(RiskInput(0, 95.0, 10.0)).copy(assessedAt = at(LocalDate.of(2026, 11, 27))),
+        evaluator.evaluate(RiskInput(0, null, null)).copy(assessedAt = at(LocalDate.of(2026, 11, 20))),
     ).map { repository.saveAssessment(it, symptomCheckId = 1, peakFlowId = null, airQualityId = null) }
 
     @Before
@@ -66,10 +63,10 @@ class HistoryViewModelTest {
     @Test
     fun toHistorySections_groupsByMondayStartedWeeks() {
         val items = listOf(
-            fuzzy.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 1, assessedAt = at(today)),
-            fuzzy.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 2, assessedAt = at(LocalDate.of(2026, 11, 30), hour = 0)),
-            fuzzy.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 3, assessedAt = at(LocalDate.of(2026, 11, 29), hour = 23)),
-            fuzzy.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 4, assessedAt = at(LocalDate.of(2026, 11, 22))),
+            evaluator.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 1, assessedAt = at(today)),
+            evaluator.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 2, assessedAt = at(LocalDate.of(2026, 11, 30), hour = 0)),
+            evaluator.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 3, assessedAt = at(LocalDate.of(2026, 11, 29), hour = 23)),
+            evaluator.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 4, assessedAt = at(LocalDate.of(2026, 11, 22))),
         )
 
         val sections = items.toHistorySections(today, zone)
@@ -166,6 +163,6 @@ class HistoryViewModelTest {
     @Test
     fun historyItemDetail_dateAndTime_methodOnlyWhenGiven() {
         assertEquals("Sab, 5 Des · 08.00", historyItemDetail(at(today), zone, methodLabel = null))
-        assertEquals("Sab, 5 Des · 08.00 · Fuzzy", historyItemDetail(at(today), zone, methodLabel = "Fuzzy"))
+        assertEquals("Sab, 5 Des · 08.00 · Pohon Keputusan", historyItemDetail(at(today), zone, methodLabel = "Pohon Keputusan"))
     }
 }

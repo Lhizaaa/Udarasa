@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Sumber data catatan asma (cek gejala, PEF, obat, asesmen). Interface agar ViewModel
  * dapat diuji/di-preview dengan implementasi palsu tanpa database.
+ *
+ * Kontrak penyimpanan catatan asma.
  */
 interface AsthmaRepository {
     fun observeAssessments(): Flow<List<RiskAssessment>>

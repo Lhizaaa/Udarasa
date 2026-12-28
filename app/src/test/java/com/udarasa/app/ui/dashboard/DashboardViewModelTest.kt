@@ -1,8 +1,7 @@
 package com.udarasa.app.ui.dashboard
 
 import com.udarasa.app.R
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.AirQuality
 import com.udarasa.app.domain.model.AqiCategory
 import com.udarasa.app.domain.model.MedicationLog
@@ -29,10 +28,10 @@ import org.junit.Test
 class DashboardViewModelTest {
 
     private val now = 1_796_418_000_000L
-    private val fuzzy = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
+    private val evaluator = DecisionTreeRiskEvaluator()
 
     private fun assessment(assessedAt: Long, input: RiskInput = RiskInput(1, 75.0, 45.0)): RiskAssessment =
-        fuzzy.evaluate(input).copy(id = 7L, assessedAt = assessedAt)
+        evaluator.evaluate(input).copy(id = 7L, assessedAt = assessedAt)
 
     private fun airQuality(usAqiPm25: Int?) = AirQuality(
         latitude = -7.8,

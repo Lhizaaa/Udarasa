@@ -42,7 +42,11 @@ private val PefInfoPoints = listOf(
     R.string.pef_info_point4,
 )
 
-/** Tautan "Apa itu tiupan napas?" (Figma S02b & S06) yang membuka [PefInfoSheet]. */
+/**
+ * Tautan "Apa itu tiupan napas?" yang membuka [PefInfoSheet].
+ *
+ * Tautan "Apa itu tiupan napas?".
+ */
 @Composable
 fun PefInfoLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -67,7 +71,11 @@ fun PefInfoLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Lembar "Apa itu tiupan napas?" (Figma S06d), dipakai di Onboarding dan Ukur Tiupan Napas. */
+/**
+ * Lembar "Apa itu tiupan napas?", dipakai di Onboarding dan Ukur Tiupan Napas.
+ *
+ * Lembar penjelasan tiupan napas.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PefInfoSheet(onDismiss: () -> Unit) {

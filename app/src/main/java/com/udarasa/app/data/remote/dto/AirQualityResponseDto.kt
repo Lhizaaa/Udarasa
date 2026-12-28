@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
  * Respons `GET v1/air-quality` Open-Meteo (disesuaikan dengan JSON nyata). Semua angka nullable karena
  * ujung prakiraan di luar horizon CAMS bernilai `null`; `time` adalah waktu lokal tanpa offset,
  * sehingga [utcOffsetSeconds] wajib dipakai untuk mengonversinya.
+ *
+ * Cetakan JSON jawaban Open-Meteo.
  */
 @Serializable
 data class AirQualityResponseDto(
@@ -18,6 +20,7 @@ data class AirQualityResponseDto(
     val hourly: HourlyAirQualityDto? = null,
 )
 
+/** Bagian kondisi saat ini. */
 @Serializable
 data class CurrentAirQualityDto(
     val time: String,
@@ -28,6 +31,7 @@ data class CurrentAirQualityDto(
     @SerialName("us_aqi_pm2_5") val usAqiPm25: Double? = null,
 )
 
+/** Bagian prakiraan per jam. */
 @Serializable
 data class HourlyAirQualityDto(
     val time: List<String> = emptyList(),

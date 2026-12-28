@@ -1,9 +1,9 @@
 # Skenario Demo Expo Udarasa (3 menit)
 
 Alur (Tahap 13): **versi awam dulu, lalu isi mesinnya.**
-Onboarding → Cek kondisi (versi awam) → Polusi → Asisten → nyalakan **Detail perhitungan** → Hasil Cek dengan fuzzy → Riwayat → Uji notifikasi.
+Onboarding → Cek kondisi (versi awam) → Polusi → Asisten → nyalakan **Detail perhitungan** → langkah pohon keputusan di Hasil Cek → Riwayat → Uji notifikasi.
 
-Pesan utamanya: pengguna awam cukup melihat **Aman / Hati-hati / Waspada** dan ≤ 3 langkah. Dosen atau dokter bisa menyalakan sakelar untuk melihat bahwa di baliknya tetap ada Fuzzy Mamdani yang sama persis.
+Pesan utamanya: pengguna awam cukup melihat **Aman / Hati-hati / Waspada** dan ≤ 3 langkah. Dosen atau dokter bisa menyalakan sakelar untuk melihat tiga pertanyaan yang menentukan hasilnya.
 
 Pembagian peran:
 - **Operator** memegang ponsel atau emulator dan hanya mengetuk.
@@ -26,7 +26,7 @@ Teks dalam tanda kutip di kolom "Ketuk" adalah label persis di aplikasi.
 | 7 | Profil → "Detail perhitungan" **mati** (bawaan) | Supaya demo mulai dari versi awam |
 | 8 | Video cadangan 3 menit sudah direkam (untuk antisipasi Wi-Fi expo gagal) | Rekam satu kali jalan lengkap |
 
-**Angka demo** (dipilih supaya metode **Fuzzy Mamdani** yang berjalan, bukan GINA):
+**Angka demo** (semua pertanyaan pohon keputusan terjawab):
 
 | Isian | Nilai | Akibat |
 |---|---|---|
@@ -34,9 +34,9 @@ Teks dalam tanda kutip di kolom "Ketuk" adalah label persis di aplikasi.
 | Tiupan hari ini | **340** L/menit | ≈ 75,6% dari terbaik → zona **KUNING** |
 | Jawaban cek gejala | **Ya** hanya di pertanyaan pertama | Skor 1/4 → **terkontrol sebagian** |
 
-Dengan PM2.5 nyata dari Open-Meteo, hasilnya biasanya **Hati-hati** (MENENGAH), dengan aturan aktif R4/R5 dan R8 (ditambah R6/R9 bila PM2.5 > 37,5).
+Dengan PM2.5 nyata dari Open-Meteo, hasilnya **Hati-hati** bila PM2.5 di bawah 55,5, dan **Waspada** bila 55,5 atau lebih.
 
-Contoh hitungan untuk dijelaskan bila ditanya (QNA no. 37): kontrol 1/4, tiupan ≥ 80%, PM2.5 30,5 → R4 α 0,31 dan R5 α 0,69 → skor **50,0**.
+Contoh lengkap bila ditanya ada di QNA no. 20.
 
 ---
 
@@ -66,17 +66,17 @@ Contoh hitungan untuk dijelaskan bila ditanya (QNA no. 37): kontrol 1/4, tiupan 
 |---|---|
 | Tab "Polusi" | "Polusi hari ini dalam kata, waktu aman keluar rumah, dan perkiraan 5 hari. Semua dihitung kode dari prakiraan, bukan AI." |
 | Ketuk "Sumber data" | "Datanya dari model CAMS lewat Open-Meteo, lisensi CC BY 4.0. Kami tulis terbuka bahwa ini perkiraan model, bukan sensor lokal." |
-| Kembali ke Hasil Cek → "Tanya Asisten" (perlu internet; tanpa kunci API berjalan mode demo) | "AI tidak muncul otomatis. Hanya bila pasien bertanya, dan jawabannya dibatasi 3 kalimat tanpa angka. Skornya tetap dari sistem, AI hanya menjelaskan." |
+| Kembali ke Hasil Cek → "Tanya Asisten" (perlu internet; tanpa kunci API berjalan mode demo) | "AI tidak muncul otomatis. Hanya bila pasien bertanya, dan jawabannya dibatasi 3 kalimat tanpa angka. Hasilnya tetap dari sistem, AI hanya menjelaskan." |
 
 ### 1:30–2:20 · Nyalakan Detail perhitungan (untuk dosen)
 
 | Ketuk | Narasi |
 |---|---|
 | Tab "Profil" → nyalakan "Detail perhitungan" | "Sekarang kita buka isi mesinnya. Sakelar ini hanya mengubah tampilan; hasil yang tersimpan sama persis." |
-| Tab "Riwayat" → ketuk hasil terakhir | "Riwayat sekarang menampilkan skor dan label Fuzzy atau GINA." |
-| Di Hasil Cek: tunjuk gauge skor, "Metode: Fuzzy Mamdani", dan ketiga input | "Tiga input masuk ke Fuzzy Mamdani: skor gejala 1 dari 4, tiupan sekitar 76% dari terbaik, dan PM2.5 terkini. Keluarannya skor 0–100." |
-| Gulir ke daftar aturan aktif | "Ini aturan yang aktif beserta derajat α-nya, misalnya R5: kontrol sebagian dan PM2.5 sedang, maka risiko menengah; R8: tiupan kuning, maka menengah. Skor akhir dari centroid semua aturan aktif. Batas: di bawah 35 Aman, 35–65 Hati-hati, 65 ke atas Waspada." |
-| Kembali ke Profil → matikan "Detail perhitungan" | "Begitu dimatikan, pasien kembali melihat versi sederhana. Kalau tiupan atau data udara tidak ada, aplikasi otomatis memakai jalur cadangan GINA." |
+| Tab "Riwayat" → ketuk hasil terakhir | "Riwayat sekarang menampilkan nama metodenya, Pohon Keputusan." |
+| Di Hasil Cek: tunjuk ketiga angka masukan dan "Metode: Pohon Keputusan" | "Ada tiga masukan: gejala 1 dari 4, tiupan sekitar 76% dari terbaik, dan PM2.5 terkini." |
+| Gulir ke daftar pertanyaan | "Aplikasi bertanya paling banyak tiga kali. Kondisinya berat? Tidak. Ada gejala atau tiupan menurun? Ya, jadi Hati-hati. Polusinya tinggi? Kalau ya, naik satu tingkat menjadi Waspada." |
+| Kembali ke Profil → matikan "Detail perhitungan" | "Begitu dimatikan, pasien kembali melihat versi sederhana. Kalau tiupan atau data polusi tidak ada, aplikasi menilai dari data yang tersedia." |
 
 ### 2:20–2:40 · Tiupan napas fleksibel (opsional)
 
@@ -99,7 +99,7 @@ Contoh hitungan untuk dijelaskan bila ditanya (QNA no. 37): kontrol 1/4, tiupan 
 
 | Masalah | Tindakan cepat |
 |---|---|
-| Tidak ada internet | Lanjutkan saja. Hasil keluar dengan jalur **GINA** (dengan detail menyala tampil "Metode: GINA" tanpa skor). Jelaskan fallback (QNA no. 9), lalu putar video cadangan untuk bagian Fuzzy |
+| Tidak ada internet | Lanjutkan saja. Hasil tetap keluar dari gejala dan tiupan napas (dengan detail menyala, polusi tertulis "Belum ada data"). Jelaskan dengan QNA no. 9 |
 | Asisten tidak menjawab | Tunjukkan bahwa Hasil Cek tetap lengkap tanpa AI (QNA no. 38). Tanpa kunci API, asisten berjalan dalam mode demo |
 | "Lokasi belum tersedia" | Ketuk "Coba lagi". Di emulator, set ulang lokasi di Extended controls |
 | Izin notifikasi terlanjur ditolak | Profil → "Peringatan & pengingat" akan mengarahkan ke pengaturan. Bila waktu habis, tunjukkan tangkapan layar di `docs/screens/simple/` |

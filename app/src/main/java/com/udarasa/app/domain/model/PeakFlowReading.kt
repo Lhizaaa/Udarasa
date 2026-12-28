@@ -3,6 +3,8 @@ package com.udarasa.app.domain.model
 /**
  * Pengukuran arus puncak ekspirasi (L/menit) beserta nilai terbaik pribadi saat itu.
  * Persentase dihitung dari keduanya sehingga tetap benar walau nilai terbaik berubah kemudian.
+ *
+ * Satu catatan tiupan napas.
  */
 data class PeakFlowReading(
     val id: Long = 0,

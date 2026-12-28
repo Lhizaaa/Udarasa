@@ -26,10 +26,16 @@ import java.time.ZoneId
 /**
  * Tiupan tertinggi pada satu hari. [percentOfBest] dipakai di mode biasa (warna zona),
  * [bestValueLpm] di mode mencari angka terbaik (batang netral, L/menit). `null` bila hari itu tidak ada catatan.
+ *
+ * Tiupan tertinggi satu hari.
  */
 data class DailyPeakFlow(val date: LocalDate, val percentOfBest: Double?, val bestValueLpm: Int? = null)
 
-/** Kemajuan pencarian angka terbaik (Figma S06b). */
+/**
+ * Kemajuan pencarian angka terbaik.
+ *
+ * Kemajuan pencarian angka terbaik.
+ */
 data class BaselineProgress(
     val day: Int,
     val bestSoFar: Int?,
@@ -38,9 +44,14 @@ data class BaselineProgress(
     val recordedDays: List<DailyPeakFlow>,
 )
 
-/** Tawaran "Tiupan tertinggi Anda sejauh ini" (Figma S06c). */
+/**
+ * Tawaran "Tiupan tertinggi Anda sejauh ini".
+ *
+ * Tawaran memperbarui angka terbaik.
+ */
 data class NewBestOffer(val valueLpm: Int, val previousLpm: Int)
 
+/** Data tampilan tiupan napas. */
 data class PeakFlowUiState(
     val isLoading: Boolean = true,
     val personalBestPef: Int? = null,
@@ -56,6 +67,7 @@ data class PeakFlowUiState(
     val isSearchingBest: Boolean get() = baseline != null
 }
 
+/** State internal penyimpanan. */
 private data class SaveState(
     val isSaving: Boolean = false,
     val savedEventId: Long? = null,
@@ -66,9 +78,11 @@ private data class SaveState(
 
 /**
  * Pencatatan tiupan napas. %PEF dan zona saat mengetik dihitung di layar (derivedStateOf); ViewModel menyimpan
- * nilai dan menyediakan ringkasan 7 hari. Bila angka terbaik belum ada tetapi pencarian berjalan
- * (docs/SIMPLE_UX.md §Tiupan napas fleksibel), tiupan tetap disimpan tanpa zona dan pencarian diselesaikan
+ * nilai dan menyediakan ringkasan 7 hari. Bila angka terbaik belum ada tetapi pencarian berjalan,
+ * tiupan tetap disimpan tanpa zona dan pencarian diselesaikan
  * di sini (saat layar dibuka dan setelah simpan) memakai aturan [PefBaseline] — tanpa worker tambahan.
+ *
+ * Penyiap data tiupan napas.
  */
 class PeakFlowViewModel(
     private val asthmaRepository: AsthmaRepository,
@@ -79,6 +93,7 @@ class PeakFlowViewModel(
 
     private val _saveState = MutableStateFlow(SaveState())
 
+    // Gabungkan pengaturan, catatan, dan status simpan jadi satu state
     val uiState: StateFlow<PeakFlowUiState> = combine(
         userPreferencesRepository.userPreferences,
         asthmaRepository.observePeakFlows(),
@@ -103,6 +118,7 @@ class PeakFlowViewModel(
         initialValue = PeakFlowUiState(),
     )
 
+    // Saat layar dibuka, selesaikan pencarian angka terbaik bila sudah cukup
     init {
         viewModelScope.launch {
             try {
@@ -117,6 +133,7 @@ class PeakFlowViewModel(
 
     fun save(valueLpm: Int) {
         if (_saveState.value.isSaving) return
+        // Tolak angka di luar rentang wajar
         if (valueLpm !in OnboardingViewModel.PEF_RANGE) {
             _saveState.update { it.copy(errorRes = R.string.error_pef_invalid) }
             return
@@ -128,11 +145,13 @@ class PeakFlowViewModel(
                 val personalBest = preferences.personalBestPef
                 val baselineStartedAt = preferences.pefBaselineStartedAt
                 when {
+                    // Sudah punya angka terbaik: simpan, tawarkan perbarui bila lebih tinggi
                     personalBest != null -> {
                         val id = asthmaRepository.savePeakFlow(valueLpm, personalBest)
                         val offer = NewBestOffer(valueLpm, personalBest).takeIf { PefBaseline.isNewBest(valueLpm, personalBest) }
                         _saveState.update { it.copy(isSaving = false, savedEventId = id, newBestOffer = offer) }
                     }
+                    // Sedang mencari angka terbaik: simpan tanpa zona, lalu cek apakah selesai
                     baselineStartedAt != null -> {
                         val bestSoFar = PefBaseline.bestSoFar(asthmaRepository.observePeakFlows().first(), baselineStartedAt)
                         val id = asthmaRepository.savePeakFlow(valueLpm, maxOf(bestSoFar ?: valueLpm, valueLpm))
@@ -141,6 +160,7 @@ class PeakFlowViewModel(
                             it.copy(isSaving = false, savedEventId = id, bestUpdatedLpm = completedBest ?: it.bestUpdatedLpm)
                         }
                     }
+                    // Belum punya angka terbaik dan tidak sedang mencari
                     else -> _saveState.update { it.copy(isSaving = false, errorRes = R.string.peak_flow_no_best_body) }
                 }
             } catch (e: CancellationException) {
@@ -190,7 +210,9 @@ class PeakFlowViewModel(
         val startedAt = preferences.pefBaselineStartedAt ?: return null
         val readings = PefBaseline.readingsSince(asthmaRepository.observePeakFlows().first(), startedAt)
         val now = clock()
+        // Belum cukup hari atau catatan: lanjut mencari
         if (!PefBaseline.isComplete(startedAt, now, readings.size, zone)) return null
+        // Angka terbaik = tiupan tertinggi selama pencarian
         val best = readings.maxOfOrNull { it.valueLpm } ?: return null
         userPreferencesRepository.setPersonalBestPef(best, now)
         return best

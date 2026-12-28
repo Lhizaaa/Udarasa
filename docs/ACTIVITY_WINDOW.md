@@ -4,7 +4,7 @@ Taruh di `docs/ACTIVITY_WINDOW.md`. Nama kelas/file/fungsi di sini WAJIB dipakai
 
 ## Prinsip
 - **Dihitung kode, bukan AI.** Algoritma jendela geser (sliding window) atas prakiraan PM2.5 per jam yang sudah tersimpan di Room. Deterministik, bisa diuji, jalan offline dari cache.
-- Ambang sama dengan model fuzzy (WHO AQG 2021): **15** (pedoman) dan **37,5 µg/m³** (IT-3). Tidak ada angka baru.
+- Ambang dari WHO AQG 2021: **15** (pedoman) dan **37,5 µg/m³** (IT-3). Tidak ada angka baru.
 - Dipersonalisasi dengan **penilaian terakhir ≤ 24 jam**: risiko TINGGI atau zona MERAH → saran menunda olahraga, apa pun kualitas udaranya.
 - Tidak ada izin baru, rute baru, atau perubahan database.
 - Keterbatasan: resolusi asli CAMS global 3 jam & ±45 km → tampilkan sebagai **perkiraan**; durasi bawaan 2 jam.

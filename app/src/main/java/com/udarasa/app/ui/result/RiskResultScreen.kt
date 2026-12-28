@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -77,23 +76,18 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.udarasa.app.R
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
-import com.udarasa.app.domain.fuzzy.FiredRule
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
+import com.udarasa.app.domain.model.DecisionStep
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
-import com.udarasa.app.domain.model.RiskLevel
 import com.udarasa.app.ui.LocalShowCalculationDetails
-import com.udarasa.app.ui.components.RiskGauge
 import com.udarasa.app.ui.components.SimpleStatusCard
-import com.udarasa.app.ui.components.color
 import com.udarasa.app.ui.components.toPm25Label
 import com.udarasa.app.ui.simple.SimpleReason
 import com.udarasa.app.ui.simple.SimpleTone
+import com.udarasa.app.ui.simple.statusLabelRes
 import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toDayDateLabel
-import com.udarasa.app.util.toDecimalLabel
 import com.udarasa.app.util.toLocalDate
 import java.time.LocalDate
 import java.util.Locale
@@ -103,6 +97,7 @@ private const val SECTION_DELAY_MILLIS = 80
 private const val SECTION_DURATION_MILLIS = 300
 private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
+/** Layar Hasil Cek: hubungkan ViewModel ke tampilan. */
 @Composable
 fun RiskResultScreen(
     viewModel: RiskResultViewModel,
@@ -121,10 +116,12 @@ fun RiskResultScreen(
 }
 
 /**
- * Hasil Cek sederhana (docs/SIMPLE_UX.md, Figma S05): status → banner darurat → langkah → "Kenapa hasilnya begini?"
- * (default tertutup) → "Tanya Asisten" → disclaimer. Angka, aturan α, dan rekomendasi domain hanya muncul di dalam
- * "Kenapa" saat Detail perhitungan menyala ([LocalShowCalculationDetails], Figma S05b).
+ * Hasil Cek sederhana: status → banner darurat → langkah → "Kenapa hasilnya begini?"
+ * (default tertutup) → "Tanya Asisten" → disclaimer. Angka, langkah pohon keputusan, dan rekomendasi domain hanya muncul di dalam
+ * "Kenapa" saat Detail perhitungan menyala ([LocalShowCalculationDetails]).
  * [initiallyExpanded] hanya untuk Preview.
+ *
+ * Tampilan Hasil Cek (tanpa logika).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -265,7 +262,7 @@ private fun EmergencyBanner(modifier: Modifier = Modifier) {
     }
 }
 
-/** "Yang perlu Anda lakukan": paling banyak 3 langkah dari `simpleSteps`, ikon bohlam (Figma S05). */
+/** "Yang perlu Anda lakukan": paling banyak 3 langkah dari `simpleSteps`, ikon bohlam. */
 @Composable
 private fun StepsCard(steps: List<Int>) {
     ResultCard {
@@ -296,7 +293,7 @@ private fun BulbRow(text: String) {
 
 /**
  * "Kenapa hasilnya begini?" yang bisa dilipat (default tertutup): 3 baris titik warna (gejala, tiupan napas,
- * polusi saat dicek). Detail perhitungan menyala → gauge skor, statistik, metode, aturan α, dan rekomendasi domain.
+ * polusi saat dicek). Detail perhitungan menyala → statistik, metode, langkah pohon keputusan, dan rekomendasi domain.
  */
 @Composable
 private fun WhyCard(uiState: RiskResultUiState, assessment: RiskAssessment, initiallyExpanded: Boolean) {
@@ -371,7 +368,7 @@ private fun ReasonRow(reason: SimpleReason) {
     }
 }
 
-/** Isi Detail perhitungan (Figma S05b): gauge skor, 3 statistik angka, metode, aturan α, rekomendasi domain. */
+/** Isi Detail perhitungan: 3 statistik angka, metode, langkah pohon keputusan sampai hasilnya, rekomendasi domain. */
 @Composable
 private fun CalculationDetails(uiState: RiskResultUiState, assessment: RiskAssessment) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -384,25 +381,20 @@ private fun CalculationDetails(uiState: RiskResultUiState, assessment: RiskAsses
                 .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
-        RiskGauge(
-            score = assessment.riskScore,
-            level = assessment.riskLevel,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
         StatTiles(assessment)
         Text(
-            text = if (assessment.riskScore != null) {
-                stringResource(R.string.result_method_fuzzy, assessment.method, AsthmaFuzzyKnowledgeBase.rules.size)
-            } else {
-                stringResource(R.string.result_method, assessment.method)
-            },
+            text = stringResource(R.string.result_method, assessment.method),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        uiState.rules.forEach { rule -> RuleRow(rule) }
+        uiState.decisionSteps.forEachIndexed { index, step -> DecisionStepRow(number = index + 1, step = step) }
         uiState.otherReasons.forEach { reason ->
             Text(reason, style = MaterialTheme.typography.bodySmall)
         }
+        Text(
+            text = stringResource(R.string.result_decision_outcome, stringResource(assessment.riskLevel.statusLabelRes())),
+            style = MaterialTheme.typography.titleSmall,
+        )
         if (uiState.recommendations.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.result_domain_recommendation_title),
@@ -459,37 +451,24 @@ private fun StatTile(value: String, label: String, modifier: Modifier = Modifier
     }
 }
 
+/** "1. Gejala 3–4 "Ya" …?" dengan jawabannya tebal di kanan. */
 @Composable
-private fun RuleRow(rule: FiredRule) {
-    val level = RiskLevel.entries.firstOrNull { it.name == rule.consequent }
-    val barColor = level?.color() ?: MaterialTheme.colorScheme.primary
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            Text(
-                text = stringResource(R.string.result_rule_text, rule.ruleId, rule.description, rule.consequent),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(
-                text = stringResource(R.string.result_rule_alpha, rule.strength.toDecimalLabel(digits = 2)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(rule.strength.toFloat().coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(barColor, CircleShape),
-            )
-        }
+private fun DecisionStepRow(number: Int, step: DecisionStep) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.result_decision_step, number, step.question),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.size(12.dp))
+        Text(text = step.answer, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -531,17 +510,17 @@ private fun Disclaimer() {
 
 /**
  * Contoh Hasil Cek dari evaluator asli: Aman (0, 95 %, 10), Hati-hati (1, 75 %, 45), Waspada dengan tiupan napas baik
- * (4, 85 %, 10), Waspada + zona MERAH/banner darurat (4, 40 %, 100), dan cadangan GINA tanpa tiupan napas/polusi.
+ * (4, 85 %, 10), Waspada + zona MERAH/banner darurat (4, 40 %, 100), dan hasil tanpa tiupan napas/polusi.
  */
 private class RiskResultPreviewProvider : PreviewParameterProvider<RiskResultUiState> {
-    private val fuzzy = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
+    private val evaluator = DecisionTreeRiskEvaluator()
 
     override val values: Sequence<RiskResultUiState> = sequenceOf(
-        fuzzy.evaluate(RiskInput(controlScore = 0, pefPercent = 95.0, pm25 = 10.0)),
-        fuzzy.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0)),
-        fuzzy.evaluate(RiskInput(controlScore = 4, pefPercent = 85.0, pm25 = 10.0)),
-        fuzzy.evaluate(RiskInput(controlScore = 4, pefPercent = 40.0, pm25 = 100.0)),
-        GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 2, pefPercent = null, pm25 = null)),
+        evaluator.evaluate(RiskInput(controlScore = 0, pefPercent = 95.0, pm25 = 10.0)),
+        evaluator.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0)),
+        evaluator.evaluate(RiskInput(controlScore = 4, pefPercent = 85.0, pm25 = 10.0)),
+        evaluator.evaluate(RiskInput(controlScore = 4, pefPercent = 40.0, pm25 = 100.0)),
+        evaluator.evaluate(RiskInput(controlScore = 2, pefPercent = null, pm25 = null)),
     ).map { it.copy(id = 1L).toRiskResultUiState() }
 }
 

@@ -102,10 +102,9 @@ class GetActivityAdviceUseCaseTest {
             controlLevel = AsthmaControlLevel.TIDAK_TERKONTROL,
             pefPercent = null,
             pm25 = null,
-            riskScore = null,
             riskLevel = riskLevel,
             actionZone = null,
-            method = "GINA (crisp)",
+            method = "test",
             firedRules = emptyList(),
             recommendations = emptyList(),
         )

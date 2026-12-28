@@ -32,9 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
 import com.udarasa.app.domain.model.RiskLevel
@@ -44,7 +42,6 @@ import com.udarasa.app.ui.theme.UdarasaTheme
 import com.udarasa.app.util.toShortDayDateLabel
 import com.udarasa.app.util.toTimeLabel
 import java.time.ZoneId
-import kotlin.math.roundToInt
 
 /** Latar lembut level risiko (container zona hijau/kuning/merah). */
 @Composable
@@ -55,8 +52,10 @@ fun RiskLevel.containerColor(): Color = when (this) {
 }
 
 /**
- * Baris riwayat hasil cek (Figma S08): kotak warna level, kata status, lalu "Sab, 5 Des · 07.12".
- * Skor (atau "–" untuk metode GINA) di dalam kotak dan metode ringkas hanya tampil saat Detail perhitungan menyala.
+ * Baris riwayat hasil cek: kotak warna level, kata status, lalu "Sab, 5 Des · 07.12".
+ * Nama metode hanya tampil saat Detail perhitungan menyala.
+ *
+ * Satu baris riwayat.
  */
 @Composable
 fun HistoryItemCard(
@@ -66,11 +65,7 @@ fun HistoryItemCard(
 ) {
     val level = assessment.riskLevel
     val showDetails = LocalShowCalculationDetails.current
-    val methodLabel = if (showDetails) {
-        stringResource(if (assessment.riskScore != null) R.string.history_method_fuzzy else R.string.history_method_gina)
-    } else {
-        null
-    }
+    val methodLabel = if (showDetails) assessment.method else null
     val status = stringResource(level.statusLabelRes())
     val detail = historyItemDetail(assessment.assessedAt, ZoneId.systemDefault(), methodLabel)
     val description = stringResource(R.string.history_item_description, status, detail)
@@ -88,18 +83,7 @@ fun HistoryItemCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier.size(48.dp).background(level.containerColor(), MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (showDetails) {
-                    Text(
-                        text = assessment.riskScore?.roundToInt()?.toString() ?: stringResource(R.string.value_unavailable),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = level.onContainerColor(),
-                    )
-                }
-            }
+            Box(Modifier.size(48.dp).background(level.containerColor(), MaterialTheme.shapes.small))
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = status, style = MaterialTheme.typography.titleMedium)
@@ -118,7 +102,7 @@ fun HistoryItemCard(
     }
 }
 
-/** "Sab, 5 Des · 07.12", ditambah " · Fuzzy"/" · GINA" bila [methodLabel] diisi (Detail perhitungan). */
+/** "Sab, 5 Des · 07.12", ditambah " · Pohon Keputusan" bila [methodLabel] diisi (Detail perhitungan). */
 internal fun historyItemDetail(assessedAt: Long, zone: ZoneId, methodLabel: String?): String =
     listOfNotNull(assessedAt.toShortDayDateLabel(zone), assessedAt.toTimeLabel(zone), methodLabel).joinToString(" · ")
 
@@ -137,16 +121,15 @@ private fun HistoryItemCardDetailsPreview() {
 @Composable
 private fun HistoryItemCardSamples() {
     val now = 1_796_418_000_000L
-    val fuzzy = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
-    val gina = GinaSymptomControlEvaluator()
+    val evaluator = DecisionTreeRiskEvaluator()
     UdarasaTheme {
         Column(
             modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            HistoryItemCard(fuzzy.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 1, assessedAt = now), {})
-            HistoryItemCard(fuzzy.evaluate(RiskInput(4, 40.0, 100.0)).copy(id = 2, assessedAt = now - 86_400_000), {})
-            HistoryItemCard(gina.evaluate(RiskInput(0, null, null)).copy(id = 3, assessedAt = now - 5 * 86_400_000L), {})
+            HistoryItemCard(evaluator.evaluate(RiskInput(1, 75.0, 45.0)).copy(id = 1, assessedAt = now), {})
+            HistoryItemCard(evaluator.evaluate(RiskInput(4, 40.0, 100.0)).copy(id = 2, assessedAt = now - 86_400_000), {})
+            HistoryItemCard(evaluator.evaluate(RiskInput(0, null, null)).copy(id = 3, assessedAt = now - 5 * 86_400_000L), {})
         }
     }
 }

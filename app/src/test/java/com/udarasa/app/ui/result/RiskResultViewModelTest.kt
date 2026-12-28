@@ -3,10 +3,8 @@ package com.udarasa.app.ui.result
 import androidx.lifecycle.SavedStateHandle
 import com.udarasa.app.R
 import com.udarasa.app.data.repository.fake.FakeAsthmaRepository
-import com.udarasa.app.domain.evaluator.FuzzyExacerbationRiskEvaluator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.evaluator.RECOMMENDATION_DISCLAIMER
-import com.udarasa.app.domain.fuzzy.AsthmaFuzzyKnowledgeBase
 import com.udarasa.app.domain.model.ActionZone
 import com.udarasa.app.domain.model.RiskAssessment
 import com.udarasa.app.domain.model.RiskInput
@@ -41,7 +39,7 @@ class RiskResultViewModelTest {
 
     private val now = 1_796_418_000_000L
     private val asthmaRepository = FakeAsthmaRepository { now }
-    private val fuzzy = FuzzyExacerbationRiskEvaluator(AsthmaFuzzyKnowledgeBase.createEngine())
+    private val evaluator = DecisionTreeRiskEvaluator()
 
     private suspend fun save(assessment: RiskAssessment): Long =
         asthmaRepository.saveAssessment(assessment.copy(assessedAt = now), symptomCheckId = 1L, peakFlowId = null, airQualityId = null)
@@ -58,7 +56,7 @@ class RiskResultViewModelTest {
 
     @Test
     fun mediumRisk_yellowZone_pollutedAir_showsCautionStatusStepsAndReasons() = runTest(mainDispatcherRule.testDispatcher) {
-        val id = save(fuzzy.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0)))
+        val id = save(evaluator.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0)))
         val viewModel = createViewModel(id)
         advanceUntilIdle()
 
@@ -76,7 +74,7 @@ class RiskResultViewModelTest {
 
     @Test
     fun highRisk_redZone_showsEmergencyBannerAndHighSteps() = runTest(mainDispatcherRule.testDispatcher) {
-        val id = save(fuzzy.evaluate(RiskInput(controlScore = 4, pefPercent = 40.0, pm25 = 100.0)))
+        val id = save(evaluator.evaluate(RiskInput(controlScore = 4, pefPercent = 40.0, pm25 = 100.0)))
         val viewModel = createViewModel(id)
         advanceUntilIdle()
 
@@ -90,7 +88,7 @@ class RiskResultViewModelTest {
 
     @Test
     fun lowRisk_cleanAir_showsTwoLowStepsAndGoodReasons() = runTest(mainDispatcherRule.testDispatcher) {
-        val id = save(fuzzy.evaluate(RiskInput(controlScore = 0, pefPercent = 95.0, pm25 = 10.0)))
+        val id = save(evaluator.evaluate(RiskInput(controlScore = 0, pefPercent = 95.0, pm25 = 10.0)))
         val viewModel = createViewModel(id)
         advanceUntilIdle()
 
@@ -102,8 +100,8 @@ class RiskResultViewModelTest {
     }
 
     @Test
-    fun ginaFallback_withoutPeakFlowAndPollution_showsNeutralWords() = runTest(mainDispatcherRule.testDispatcher) {
-        val id = save(GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 2, pefPercent = null, pm25 = null)))
+    fun withoutPeakFlowAndPollution_showsNeutralWords() = runTest(mainDispatcherRule.testDispatcher) {
+        val id = save(evaluator.evaluate(RiskInput(controlScore = 2, pefPercent = null, pm25 = null)))
         val viewModel = createViewModel(id)
         advanceUntilIdle()
 
@@ -128,43 +126,29 @@ class RiskResultViewModelTest {
     }
 
     @Test
-    fun parseFiredRule_readsIdConditionConsequentAndAlpha() {
-        val rule = requireNotNull(
-            parseFiredRule("R5: JIKA kontrol SEBAGIAN DAN PM2.5 SEDANG MAKA risiko MENENGAH (α=0,80)"),
-        ) { "Aturan tidak terbaca" }
-        assertEquals("R5", rule.ruleId)
-        assertEquals("Kontrol SEBAGIAN & PM2.5 SEDANG", rule.description)
-        assertEquals("MENENGAH", rule.consequent)
-        assertEquals(0.80, rule.strength, 1e-9)
-    }
-
-    @Test
-    fun parseFiredRule_ginaText_returnsNull() {
-        assertNull(parseFiredRule("Skor kontrol GINA 1/4 → terkontrol sebagian"))
-    }
-
-    @Test
-    fun toUiState_fuzzyAssessment_rulesSortedByAlphaAndDisclaimerRemoved() {
-        val assessment = fuzzy.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0))
+    fun toUiState_decisionStepsInOrder_andDisclaimerRemoved() {
+        val assessment = evaluator.evaluate(RiskInput(controlScore = 1, pefPercent = 75.0, pm25 = 45.0))
 
         val state = assessment.toRiskResultUiState()
 
-        assertEquals(listOf("R5", "R8", "R6", "R9"), state.rules.map { it.ruleId })
-        assertEquals(listOf(0.80, 0.33, 0.20, 0.20), state.rules.map { it.strength })
+        assertEquals(listOf("Tidak", "Ya", "Tidak"), state.decisionSteps.map { it.answer })
         assertTrue(state.otherReasons.isEmpty())
         assertFalse(state.recommendations.contains(RECOMMENDATION_DISCLAIMER))
         assertEquals(assessment.recommendations.size - 1, state.recommendations.size)
         assertFalse(state.isLoading)
     }
 
+    /** Hasil cek yang tersimpan dari versi lama tetap tampil sebagai teks biasa. */
     @Test
-    fun toUiState_ginaAssessment_keepsReasonAsText() {
-        val assessment = GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 1, pefPercent = null, pm25 = null))
+    fun toUiState_oldResult_keepsReasonAsText() {
+        val oldReason = "Skor kontrol GINA 1/4 → terkontrol sebagian"
+        val assessment = evaluator.evaluate(RiskInput(controlScore = 1, pefPercent = null, pm25 = null))
+            .copy(firedRules = listOf(oldReason))
 
         val state = assessment.toRiskResultUiState()
 
-        assertTrue(state.rules.isEmpty())
-        assertEquals(assessment.firedRules, state.otherReasons)
+        assertTrue(state.decisionSteps.isEmpty())
+        assertEquals(listOf(oldReason), state.otherReasons)
     }
 
     @Test
@@ -175,8 +159,8 @@ class RiskResultViewModelTest {
     }
 
     @Test
-    fun searchingBestPef_ginaResult_pefReasonSaysSearching() = runTest(mainDispatcherRule.testDispatcher) {
-        val id = save(GinaSymptomControlEvaluator().evaluate(RiskInput(controlScore = 1, pefPercent = null, pm25 = 10.0)))
+    fun searchingBestPef_pefReasonSaysSearching() = runTest(mainDispatcherRule.testDispatcher) {
+        val id = save(evaluator.evaluate(RiskInput(controlScore = 1, pefPercent = null, pm25 = 10.0)))
         val viewModel = createViewModel(id, searchingBestPef = true)
         advanceUntilIdle()
 

@@ -21,15 +21,21 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
-/** Kelompok waktu daftar riwayat; minggu dimulai hari Senin. */
+/**
+ * Kelompok waktu daftar riwayat; minggu dimulai hari Senin.
+ *
+ * Kelompok waktu riwayat.
+ */
 enum class HistoryPeriod(@StringRes val labelRes: Int) {
     THIS_WEEK(R.string.history_this_week),
     LAST_WEEK(R.string.history_last_week),
     EARLIER(R.string.history_earlier),
 }
 
+/** Satu kelompok riwayat. */
 data class HistorySection(val period: HistoryPeriod, val items: List<RiskAssessment>)
 
+/** Data tampilan Riwayat. */
 data class HistoryUiState(
     val isLoading: Boolean = true,
     val filter: RiskLevel? = null,
@@ -39,6 +45,7 @@ data class HistoryUiState(
     @StringRes val messageRes: Int? = null,
 )
 
+/** State internal: saringan dan hapus. */
 private data class HistoryControls(
     val filter: RiskLevel? = null,
     val pendingDeleteId: Long? = null,
@@ -48,6 +55,8 @@ private data class HistoryControls(
 /**
  * Riwayat penilaian risiko: terbaru lebih dulu, dapat disaring per [RiskLevel], dikelompokkan per minggu.
  * Penghapusan dua langkah (minta → konfirmasi) agar data tidak hilang karena salah geser.
+ *
+ * Penyiap data Riwayat.
  */
 class HistoryViewModel(
     private val asthmaRepository: AsthmaRepository,
@@ -61,6 +70,7 @@ class HistoryViewModel(
         asthmaRepository.observeAssessments(),
         _controls,
     ) { assessments, controls ->
+        // Terbaru dulu, lalu saring sesuai pilihan level
         val sorted = assessments.sortedByDescending { it.assessedAt }
         val filtered = controls.filter?.let { level -> sorted.filter { it.riskLevel == level } } ?: sorted
         HistoryUiState(
@@ -81,6 +91,7 @@ class HistoryViewModel(
         _controls.update { it.copy(filter = level) }
     }
 
+    // Hapus dua langkah: minta dulu, lalu konfirmasi
     fun requestDelete(id: Long) {
         _controls.update { it.copy(pendingDeleteId = id) }
     }
@@ -90,6 +101,7 @@ class HistoryViewModel(
     }
 
     fun confirmDelete() {
+        // Tidak ada yang menunggu hapus: berhenti
         val id = _controls.value.pendingDeleteId ?: return
         _controls.update { it.copy(pendingDeleteId = null) }
         viewModelScope.launch {
@@ -115,8 +127,10 @@ class HistoryViewModel(
 
 /** Kelompokkan daftar (sudah terurut) ke minggu ini, minggu lalu, dan sebelumnya; kelompok kosong dilewati. */
 internal fun List<RiskAssessment>.toHistorySections(today: LocalDate, zone: ZoneId): List<HistorySection> {
+    // Batas minggu (mulai Senin) untuk pengelompokan
     val thisWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val lastWeekStart = thisWeekStart.minusWeeks(1)
+    // Kelompok: minggu ini, minggu lalu, sebelumnya
     return groupBy { assessment ->
         val date = assessment.assessedAt.toLocalDate(zone)
         when {

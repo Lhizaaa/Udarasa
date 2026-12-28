@@ -52,6 +52,7 @@ fun GinaQuestion.shortTextRes(): Int = when (this) {
     GinaQuestion.ACTIVITY_LIMITATION -> R.string.gina_activity_limitation
 }
 
+/** Layar cek gejala: hubungkan ViewModel ke tampilan. */
 @Composable
 fun SymptomCheckScreen(
     viewModel: SymptomCheckViewModel,
@@ -72,6 +73,7 @@ fun SymptomCheckScreen(
     )
 }
 
+/** Tampilan cek gejala (tanpa logika). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SymptomCheckContent(

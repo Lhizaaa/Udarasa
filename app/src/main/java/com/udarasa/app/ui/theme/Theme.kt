@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * Tema Udarasa. `dynamicColor` default `false` agar identitas teal konsisten di semua perangkat;
  * pemilihan `darkTheme` dari `ThemeMode` (DataStore) dilakukan oleh pemanggil.
+ *
+ * Pembungkus tema aplikasi.
  */
 @Composable
 fun UdarasaTheme(
@@ -40,7 +42,11 @@ fun UdarasaTheme(
     }
 }
 
-/** Akses warna tambahan Udarasa, mis. `UdarasaTheme.colors.zoneGreen`. */
+/**
+ * Akses warna tambahan Udarasa, mis. `UdarasaTheme.colors.zoneGreen`.
+ *
+ * Akses warna tambahan Udarasa.
+ */
 object UdarasaTheme {
     val colors: UdarasaColors
         @Composable

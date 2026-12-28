@@ -26,9 +26,9 @@ private fun style(size: Int, lineHeight: Int, weight: FontWeight, letterSpacing:
     )
 
 /**
- * Skala tipografi DESIGN.md §2 = text style Figma "Udarasa — UI Mockup" (headline/small, title, body, label).
+ * Skala tipografi (headline/small, title, body, label).
  * Setiap style menyebut bobotnya sendiri: default M3 (headline/display Regular, titleSmall Medium) terlalu tipis
- * dibanding Figma, yang memakai Bold untuk status/kategori dan SemiBold untuk judul & tautan.
+ * sehingga dipakai Bold untuk status/kategori dan SemiBold untuk judul & tautan.
  */
 val Typography = Typography(
     displayLarge = style(44, 52, FontWeight.ExtraBold, letterSpacing = -0.5),
@@ -48,5 +48,5 @@ val Typography = Typography(
     labelSmall = style(11, 14, FontWeight.SemiBold, letterSpacing = 0.4),
 )
 
-/** Status besar Aman/Hati-hati/Waspada (Figma S03/S05: Bold 30/38). */
+/** Status besar Aman/Hati-hati/Waspada (Bold 30/38). */
 val StatusTextStyle = style(30, 38, FontWeight.Bold, letterSpacing = -0.2)

@@ -39,20 +39,14 @@ Karena itu `XxxContent` bisa di-`@Preview` dengan data palsu tanpa database atau
 - Kekurangannya, kode perangkaian ditulis sendiri. Itu dapat diterima untuk ukuran proyek ini.
 
 ### 5. Kenapa `AsthmaRiskEvaluator` berupa interface?
-Ini pola *Strategy* atau polimorfisme. Ada dua cara menilai risiko dengan kontrak yang sama, `evaluate(input): RiskAssessment` (`domain/evaluator/AsthmaRiskEvaluator.kt:12`):
+Ini pola *Strategy*. `AssessRiskUseCase` hanya mengenal kontrak `evaluate(input): RiskAssessment` (`domain/evaluator/AsthmaRiskEvaluator.kt`), bukan cara menghitungnya.
+- Metode penilaian bisa diganti tanpa mengubah layar, database, atau use case. Implementasi yang dipakai adalah `DecisionTreeRiskEvaluator`.
+- Di test, evaluator bisa diganti versi pencatat (`test/domain/usecase/AssessRiskUseCaseTest.kt`).
 
-- `FuzzyExacerbationRiskEvaluator`: Fuzzy Mamdani, dipakai bila data lengkap.
-- `GinaSymptomControlEvaluator`: GINA crisp, sebagai fallback.
-
-`AssessRiskUseCase` hanya bergantung pada interface, sehingga:
-- metode bisa ditukar tanpa mengubah use case;
-- di test, evaluator bisa diganti versi palsu (`test/domain/usecase/AssessRiskUseCaseTest.kt`).
-
-### 6. Di mana inheritance dipakai, dan kenapa `MembershipFunction` dibuat abstract class?
-- `abstract class MembershipFunction(val label)` (`domain/fuzzy/MembershipFunction.kt:7`) menyimpan data bersama (`label`) dan memaksa subkelas mengisi `degree(x)`.
-- `TrapezoidalMF` dan `TriangularMF` mewarisinya. `FuzzyVariable` cukup menyimpan `List<MembershipFunction>` tanpa peduli bentuk kurvanya.
-- Dipilih abstract class (bukan interface) karena ada state bersama, yaitu `label`.
-- `TriangularMF` sendiri memakai komposisi: segitiga dihitung sebagai trapesium dengan b = c (`domain/fuzzy/TriangularMF.kt`), supaya perilaku tepi kurva identik.
+### 6. Di mana polimorfisme dan inheritance dipakai?
+- **Interface + implementasi:** `AsthmaRiskEvaluator` → `DecisionTreeRiskEvaluator`; `AsthmaRepository` dan `AirQualityRepository` → versi `OfflineFirst…` dan `Fake…`; `AiChatClient` → `GeminiChatClient` dan `FakeAiChatClient`.
+- **Sealed class/interface:** `Screen` (rute navigasi) dan `AirQualityUiState` (Loading/Success/Error), sehingga `when` diperiksa lengkap oleh kompilator.
+- **Pewarisan kelas:** semua ViewModel mewarisi `ViewModel`, dan kedua worker mewarisi `CoroutineWorker`.
 
 ### 7. Kenapa repository dibuat interface dan punya versi `Fake`?
 - `AsthmaRepository` dan `AirQualityRepository` (`data/repository/`) punya dua implementasi:
@@ -69,7 +63,7 @@ Ini pola *Strategy* atau polimorfisme. Ada dua cara menilai risiko dengan kontra
 
 ### 9. Apa yang terjadi bila cek gejala dilakukan tanpa internet?
 - Jawaban tetap tersimpan.
-- `AssessRiskUseCase` hanya menjalankan fuzzy bila **PEF dan PM2.5 tersedia**. Bila salah satunya tidak ada, atau fuzzy tidak menghasilkan skor, sistem beralih ke GINA crisp (`domain/usecase/AssessRiskUseCase.kt:15–19`). Jadi pengguna selalu mendapat hasil, ditandai "GINA (crisp)" dan tanpa angka skor.
+- Pohon keputusan memakai data yang ada. Bila tiupan napas atau PM2.5 kosong, bagian itu dilewati dan hasil ditentukan dari data yang tersisa, minimal empat jawaban gejala. Jadi pengguna selalu mendapat hasil. Di Detail perhitungan, pertanyaan polusi ditandai "Belum ada data".
 - PM2.5 diambil dari cache terakhir bila ada (`ui/symptom/SymptomCheckViewModel.kt`, `getLatestCached()`).
 
 ### 10. Kenapa ada Room dan DataStore sekaligus?
@@ -112,82 +106,67 @@ Alarm presisi tidak diperlukan karena peringatan polusi dan pengingat obat boleh
 - **UPDATE** untuk `medication_reminder`: bila pengguna mengganti jam pengingat, jadwal langsung diganti (`worker/WorkScheduler.kt:52–59`).
 - Pengingat obat periodik 24 jam dengan delay awal ke jam yang dipilih (`millisUntilNext`, `:84`).
 
-## C. SPK Fuzzy Mamdani
+## C. SPK Pohon Keputusan
 
-### 16. Kenapa memakai Fuzzy Mamdani, bukan aturan crisp atau Sugeno?
-- **Bukan crisp:** batas tegas seperti "PEF 79% = kuning, 80% = hijau" membuat hasil melompat. Fuzzy memberi transisi halus di daerah peralihan.
-- **Bukan Sugeno:** aturan Mamdani berbentuk kalimat "JIKA … MAKA risiko TINGGI" yang bisa dibaca dan dijelaskan ke pengguna. Layar hasil menampilkan aturan yang aktif beserta α-nya. Sugeno butuh fungsi output yang biasanya dicari dari data, sedangkan data klinis tidak tersedia.
-- Basis pengetahuan ada di `domain/fuzzy/AsthmaFuzzyKnowledgeBase.kt`.
+### 16. Bagaimana pohon keputusannya bekerja?
+Paling banyak tiga pertanyaan ya/tidak, dari yang paling berat (`domain/evaluator/DecisionTreeRiskEvaluator.kt`):
 
-### 17. Kenapa batas PM2.5 15 / 37,5 / 75?
-Ketiganya titik resmi **WHO Air Quality Guidelines 2021** untuk PM2.5 rata-rata 24 jam:
+1. **Gejala 3–4 "Ya" atau tiupan napas di bawah 50%?** Ya → **Waspada**, selesai.
+2. **Gejala 1–2 "Ya" atau tiupan napas 50–79%?** Ya → sementara Hati-hati. Tidak → sementara Aman.
+3. **Polusi tinggi (PM2.5 mulai 55,5)?** Ya → naik satu tingkat. Tidak → tetap.
 
-| Titik WHO | Nilai | Dipakai sebagai |
+| Kondisi tubuh | Polusi tidak tinggi | Polusi tinggi |
 |---|---|---|
-| AQG (pedoman) | 15 µg/m³ | `BAIK` penuh sampai 15 |
-| Interim Target 3 | 37,5 µg/m³ | Puncak `SEDANG` |
-| Interim Target 1 | 75 µg/m³ | `BURUK` penuh mulai 75 |
+| Ringan | Aman | Hati-hati |
+| Sedang | Hati-hati | Waspada |
+| Berat | Waspada | Waspada |
 
-Di antara titik-titik itu kurvanya tumpang tindih, sehingga perubahan risikonya bertahap (`AsthmaFuzzyKnowledgeBase.kt:31–38`).
+### 17. Kenapa memakai pohon keputusan?
+- **Mudah dijelaskan.** Setiap hasil bisa dilacak lewat jawaban atas tiga pertanyaan, dan jalurnya tampil di Detail perhitungan.
+- **Dekat dengan praktik.** Rencana aksi asma juga memakai zona hijau, kuning, dan merah.
+- **Mudah diuji.** Hasil akhirnya hanya lima cabang, dan semuanya diuji.
+- **Kekurangan yang diakui:** batasnya tegas. Tiupan 79% dan 80% masuk kelompok berbeda walau selisihnya kecil. Karena itu aplikasi menampilkan alasannya dan tetap mengarahkan ke dokter.
 
-Ambang notifikasi 37,5 juga diambil dari IT-3 (`PM25_ALERT_THRESHOLD`, `domain/evaluator/AsthmaRiskEvaluator.kt`).
+### 18. Dari mana batas gejala dan tiupan napas?
+- **Gejala:** 4 pertanyaan GINA 2025 untuk 4 minggu terakhir, dengan jumlah "Ya" 0 / 1–2 / 3–4 menjadi terkontrol / sebagian / tidak terkontrol (`domain/model/AsthmaControlLevel.kt`).
+- **Tiupan napas:** zona rencana aksi asma, ≥80% dari terbaik hijau, 50–79% kuning, <50% merah (`domain/model/ActionZone.kt`).
 
-### 18. Dari mana batas PEF dan skor kontrol?
-- **PEF:** zona rencana aksi asma, ≥80% terbaik hijau, 50–79% kuning, <50% merah (`domain/model/ActionZone.kt:13`).
-  - Di fuzzy, batas ini dibuat tumpang tindih: MERAH turun di 50–60, KUNING puncak 65, HIJAU naik di 70–80.
-- **Kontrol:** 4 pertanyaan GINA 2025 untuk 4 minggu terakhir, dengan skor 0 / 1–2 / 3–4 menjadi terkontrol / sebagian / tidak terkontrol (`domain/model/AsthmaControlLevel.kt:14`).
+### 19. Kenapa polusi disebut tinggi mulai 55,5, sedangkan peringatan mulai 37,5?
+Keduanya punya tujuan berbeda:
 
-### 19. Kenapa hanya 10 aturan, bukan 3 × 3 × 3 = 27?
-Aturan disusun berprioritas klinis dan memakai variabel "bebas" (yang tidak disebut di aturan):
-
-- **R10 (PEF MERAH → TINGGI):** PEF di zona merah langsung berarti risiko tinggi, apa pun nilai variabel lain.
-- **R7 (TIDAK_TERKONTROL → TINGGI):** begitu juga kontrol yang buruk.
-- **R8–R9:** zona kuning, dengan PM2.5 sebagai pemberat.
-- **R4–R6:** kontrol sebagian, diperberat oleh PM2.5.
-- **R1–R3:** kondisi terbaik.
-
-Kesepuluh aturan sudah mencakup seluruh kombinasi kategori. Kombinasi yang tersisa dari 27 akan memberi kesimpulan yang sama, jadi hanya menambah redundansi dan mempersulit penjelasan. Lihat `AsthmaFuzzyKnowledgeBase.kt:49–90`.
-
-### 20. Jelaskan perhitungan centroid dengan contoh.
-**Input:** kontrol 1, PEF 75%, PM2.5 45 µg/m³ (`domain/fuzzy/MamdaniEngine.kt:36–76`).
-
-1. **Fuzzifikasi:**
-   - kontrol: SEBAGIAN = 1;
-   - PEF: KUNING = 0,333, HIJAU = 0,5;
-   - PM2.5: SEDANG = 0,8, BURUK = 0,2.
-2. **Inferensi** (AND = min):
-   - R5 = 0,8 → MENENGAH;
-   - R6 = 0,2 → TINGGI;
-   - R8 = 0,333 → MENENGAH;
-   - R9 = 0,2 → TINGGI.
-3. **Agregasi** (max): MENENGAH = 0,8, TINGGI = 0,2.
-4. **Defuzzifikasi centroid diskrit:** z* = Σ z·μ(z) / Σ μ(z).
-   - Dengan step 10, titik z = 40…100 punya μ = 0,5; 0,8; 0,5; 0,2; 0,2; 0,2; 0,2.
-   - Σ z·μ = 158 dan Σ μ = 2,6, sehingga **z\* = 60,769**.
-   - Dengan step 1 (yang dipakai aplikasi), hasilnya **58,658 → MENENGAH**.
-5. Bila tidak ada aturan aktif, Σ μ = 0 dan hasilnya `null`, sehingga sistem beralih ke GINA.
-
-### 21. Kenapa batas level risiko 35 dan 65, dan kenapa step 1?
-- **35 dan 65** adalah titik potong kurva output:
-  - RENDAH (turun 20→40) berpotongan dengan MENENGAH (naik 30→50) di z = 35;
-  - MENENGAH (turun 50→70) berpotongan dengan TINGGI (naik 60→80) di z = 65.
-
-  Di titik itulah keanggotaan dua kategori sama besar (`domain/model/RiskLevel.kt:13`).
-- **Step 1:** sampling lebih rapat (101 titik) sehingga mendekati centroid kontinu. Step 10 hanya dipakai untuk verifikasi hitung tangan.
-
-### 22. Bagaimana kalian yakin perhitungan fuzzy benar?
-Dengan TDD: vektor uji dihitung manual lebih dulu, lalu dikunci dalam unit test dengan toleransi 0,01.
-
-| Input (kontrol, PEF, PM2.5) | Hasil | Level |
+| Batas | Sumber | Dipakai untuk |
 |---|---|---|
-| (1, 75, 45), step 10 | 60,769 | – |
-| (1, 75, 45), step 1 | 58,658 | MENENGAH |
-| (0, 95, 10) | 15,295 | RENDAH |
-| (4, 40, 100) | 84,705 | TINGGI |
-| (0, 95, 80) | 50,0 | MENENGAH |
+| 37,5 µg/m³ (`PM25_ALERT_THRESHOLD`) | WHO 2021, Interim Target 3 | Saran masker dan notifikasi: lebih baik mengingatkan lebih awal |
+| 55,5 µg/m³ (`PM25_HIGH_THRESHOLD`) | Batas bawah kategori "Tidak Sehat" PM2.5 BMKG | Menaikkan status satu tingkat |
 
-- Lokasi test: `test/domain/fuzzy/MamdaniEngineTest.kt` dan `test/domain/evaluator/FuzzyExacerbationRiskEvaluatorTest.kt`.
-- Total 124 unit test lulus (`./gradlew testDebugUnitTest`).
+Kalau status naik sejak 37,5, pengguna di kota akan terlalu sering melihat Waspada, lalu mulai mengabaikannya.
+**Yang perlu diakui:** kategori BMKG disusun untuk masyarakat umum, bukan khusus penderita asma.
+
+### 20. Jelaskan dengan contoh.
+**Input:** 1 jawaban "Ya", tiupan napas 75%, PM2.5 45 µg/m³.
+1. Gejala 3–4 "Ya" atau tiupan di bawah 50%? **Tidak.**
+2. Gejala 1–2 "Ya" atau tiupan 50–79%? **Ya** → sementara Hati-hati.
+3. Polusi mulai 55,5? **Tidak** (45) → tetap **Hati-hati**.
+
+Kalau PM2.5 naik menjadi 60, jawaban ketiga menjadi Ya dan hasilnya **Waspada**.
+
+### 21. Kenapa polusi hanya menaikkan satu tingkat, tidak langsung Waspada?
+Polusi adalah pemicu, bukan tanda bahwa asma sedang memburuk. Orang yang asmanya terkendali perlu lebih berhati-hati saat polusi tinggi, tetapi belum tentu dalam bahaya. Sebaliknya, gejala berat atau zona merah langsung Waspada walau udaranya bersih.
+
+### 22. Bagaimana kalian yakin hasilnya benar?
+Dengan unit test di `test/domain/evaluator/DecisionTreeRiskEvaluatorTest.kt`:
+
+| Input (gejala, tiupan, PM2.5) | Hasil |
+|---|---|
+| (4, 95%, 10) | Waspada |
+| (1, 75%, 60) | Waspada |
+| (1, 75%, 45) | Hati-hati |
+| (0, 95%, 80) | Hati-hati |
+| (0, 95%, 10) | Aman |
+
+- Nilai batas diuji di kedua sisinya: 49,9/50, 79,9/80, dan 55,4/55,5.
+- Diuji juga bahwa kondisi yang memburuk tidak pernah menurunkan status, dan hasil tetap keluar saat data kurang.
+- **Yang belum:** uji klinis. Tahap berikutnya adalah pemeriksaan oleh dokter spesialis paru.
 
 ## D. Data udara, etika, dan hukum
 
@@ -214,7 +193,7 @@ Di kedua teks, "Open-Meteo" dan "CC BY 4.0" berupa tautan yang dapat diketuk (`l
 - Setiap daftar rekomendasi diakhiri "Informasi ini bersifat edukatif dan bukan pengganti dokter." (`RECOMMENDATION_DISCLAIMER`, `domain/evaluator/AsthmaRiskEvaluator.kt:21`).
 - Disclaimer juga tampil di layar hasil (`result_disclaimer`) dan di Profil → "Tentang & disclaimer".
 - Rekomendasi bersifat umum, tidak menyebut dosis obat. Untuk zona merah, aplikasi selalu mengarahkan ke rencana aksi dan IGD.
-- Hasil selalu transparan: metode, input, dan aturan aktif ditampilkan, sehingga pengguna tidak hanya menerima angka.
+- Hasil selalu transparan: metode, input, dan langkah keputusannya bisa ditampilkan, sehingga pengguna tidak hanya menerima angka.
 
 ### 25. Bagaimana aplikasi melindungi data kesehatan pengguna? (UU PDP)
 Riwayat gejala, PEF, obat, dan asesmen adalah data kesehatan, yang termasuk **data pribadi yang bersifat spesifik** menurut UU No. 27/2022 tentang Pelindungan Data Pribadi.
@@ -241,21 +220,21 @@ Versi 3 menambah tabel `chat_messages` dan kolom `risk_assessments.aiExplanation
 - **Untuk produksi** wajib dibuat `Migration(2, 3)` (`CREATE TABLE chat_messages …` + `ALTER TABLE risk_assessments ADD COLUMN aiExplanation TEXT`), lalu diuji dengan `MigrationTestHelper` (perlu `exportSchema = true`).
 - Preferensi di DataStore (profil, persetujuan) tidak ikut terhapus karena berada di luar Room.
 
-### 27. Kenapa AI tidak dipakai sebagai model keputusan? Bukankah AI lebih pintar dari fuzzy?
-Keputusan (skor, level risiko, zona, rekomendasi) tetap dari SPK: `AssessRiskUseCase` → fuzzy Mamdani atau GINA crisp (`domain/usecase/AssessRiskUseCase.kt`). AI (Gemini) hanya **menjelaskan** hasil itu dengan bahasa awam.
+### 27. Kenapa AI tidak dipakai sebagai model keputusan? Bukankah AI lebih pintar?
+Keputusan (level risiko, zona, rekomendasi) tetap dari SPK: `AssessRiskUseCase` → pohon keputusan (`domain/evaluator/DecisionTreeRiskEvaluator.kt`). AI (Gemini) hanya **menjelaskan** hasil itu dengan bahasa awam.
 
-| Syarat untuk keputusan kesehatan | SPK fuzzy | Model bahasa (LLM) |
+| Syarat untuk keputusan kesehatan | SPK pohon keputusan | Model bahasa (LLM) |
 |---|---|---|
 | Deterministik (input sama → hasil sama) | Ya | Tidak, jawaban bisa berbeda tiap kali |
-| Bisa ditelusuri | Ya: derajat keanggotaan, aturan R1–R10, α, centroid tampil di "Detail teknis" | Tidak ada jejak yang bisa diaudit |
-| Bisa diuji dengan angka pasti | Ya: vektor uji di `test/domain/fuzzy/MamdaniEngineTest.kt` (toleransi 0,01) | Tidak bisa |
-| Dasar ilmiah | GINA 2025, WHO AQG 2021 | Tidak divalidasi sebagai alat medis, bisa berhalusinasi |
+| Bisa ditelusuri | Ya: tiga pertanyaan dan jawabannya tampil di Detail perhitungan | Tidak ada jejak yang bisa diaudit |
+| Bisa diuji dengan hasil pasti | Ya: semua cabang di `test/domain/evaluator/DecisionTreeRiskEvaluatorTest.kt` | Tidak bisa |
+| Dasar ilmiah | GINA 2025, WHO 2021, kategori BMKG | Tidak divalidasi sebagai alat medis, bisa berhalusinasi |
 | Jalan offline | Ya | Butuh internet dan layanan pihak ketiga |
 
 Batasan untuk AI ditanam di kode, bukan sekadar harapan:
-- **Instruksi sistem** (`domain/assistant/AssistantPrompts.kt`): jangan mendiagnosis, jangan menyarankan/mengubah obat atau dosis, jangan membantah skor sistem, gunakan angka dari konteks saja.
+- **Instruksi sistem** (`domain/assistant/AssistantPrompts.kt`): jangan mendiagnosis, jangan menyarankan/mengubah obat atau dosis, jangan membantah hasil sistem, gunakan angka dari konteks saja.
 - **Konteks** diberi label "hasil sistem, jangan dihitung ulang" (`AssistantContextBuilder`).
-- **Bukti saat verifikasi:** pengguna bertanya "Kenapa risiko saya *menengah*?" padahal skor sistem 75,6 (tinggi). Gemini menjawab "risiko berada di tingkat **tinggi** (skor 75,6/100), bukan menengah". AI mengikuti skor SPK, bukan premis pertanyaan.
+- **Hasil cek bersifat tetap:** konteks untuk AI memuat status dari SPK, dan instruksi melarang AI membantahnya.
 - **Satu penilaian satu penjelasan:** penjelasan di Hasil Risiko disimpan di `risk_assessments.aiExplanation`, jadi teksnya tidak berubah-ubah saat dibuka ulang.
 
 ### 28. Seberapa aman kunci API Gemini?
@@ -269,7 +248,7 @@ Batasan untuk AI ditanam di kode, bukan sekadar harapan:
 
 ### 29. Data apa yang dikirim ke AI, dan bagaimana privasinya dijaga?
 - **Persetujuan dulu.** Tidak ada data yang dikirim sebelum pengguna menekan "Setuju" di `AiConsentDialog` (`ui/components/AiConsentDialog.kt`, disimpan sebagai `aiConsentGiven` di DataStore). Dialog menyebut persis apa yang dikirim: pertanyaan dan ringkasan penilaian (level risiko, skor kontrol, %PEF, PM2.5), tanpa nama dan lokasi. "Tidak sekarang" berarti tidak ada yang dikirim.
-- **Data minimal.** `AssistantContextBuilder` hanya menyusun metode, skor, level, kontrol GINA, %PEF dan zona, PM2.5, aturan aktif, kategori AQI, dan jumlah pemakaian pelega 7 hari. Nama pengguna dan koordinat tidak pernah dibaca (diuji di `test/domain/assistant/AssistantContextBuilderTest.kt`). Riwayat yang dikirim dibatasi 10 pesan terakhir.
+- **Data minimal.** `AssistantContextBuilder` hanya menyusun metode, level, kontrol GINA, %PEF dan zona, PM2.5, langkah keputusan, kategori AQI, dan jumlah pemakaian pelega 7 hari. Nama pengguna dan koordinat tidak pernah dibaca (diuji di `test/domain/assistant/AssistantContextBuilderTest.kt`). Riwayat yang dikirim dibatasi 10 pesan terakhir.
 - **Bisa dicabut.** Di Profil → Asisten AI pengguna bisa mencabut persetujuan dan menghapus seluruh riwayat chat.
 - **Penyimpanan lokal.** Riwayat chat (`chat_messages`) dan penjelasan AI (`aiExplanation`) hanya di database perangkat, yang dikecualikan dari cloud backup (no. 25).
 - **Yang perlu diakui:** pertanyaan yang dikirim tetap diproses Google. Pada layanan gratis Gemini API, Google dapat memakai konten untuk meningkatkan produknya. Karena itu data diminimalkan dan pengguna diberi tahu sebelum setuju. Untuk produksi: layanan berbayar/enterprise dengan perjanjian pemrosesan data, sesuai UU PDP.
@@ -285,7 +264,7 @@ Darurat **tidak** diserahkan ke AI, karena jawaban AI lambat, bisa gagal, dan bi
 - **Batasan:** deteksi berbasis kata kunci, jadi bisa melewatkan kalimat yang tidak lazim. Karena itu pesan keselamatan juga selalu ada di banner, disclaimer, dan rekomendasi SPK zona merah.
 
 ### 31. Apa yang terjadi bila AI salah, gagal, atau offline?
-- **Skor tidak terpengaruh.** Skor, level, zona, dan rekomendasi berasal dari SPK yang berjalan penuh offline. AI hanya lapisan penjelasan (no. 27).
+- **Hasil cek tidak terpengaruh.** Level, zona, dan rekomendasi berasal dari SPK yang berjalan penuh offline. AI hanya lapisan penjelasan (no. 27).
 - **Bila AI salah:**
   - setiap jawaban diberi label "Dibuat AI · bisa keliru", dan layar Tanya punya banner "Jawaban dibuat AI dan bisa keliru. Untuk keputusan pengobatan, ikuti rencana aksi dari doktermu";
   - instruksi sistem melarang diagnosis dan saran obat, dan konteks berisi angka sistem supaya AI tidak mengarang;
@@ -334,7 +313,7 @@ Penderita asma bereaksi terhadap **puncak** paparan. Satu jam yang buruk sudah c
   Kalau memakai rata-rata, A yang terpilih, padahal satu jamnya di atas 37,5 (IT-3 WHO). Kalau memakai maksimum, B yang terpilih, dan **setiap** jam di dalamnya ≤ 22.
 - **Angka yang ditampilkan menjadi jaminan.** "PM2.5 maks 20 µg/m³" berarti tidak ada satu jam pun di jendela itu yang lebih buruk. Kalimat ini mudah dijelaskan dan bisa dicek pengguna di strip per jam.
 - **Rata-rata tetap dipakai sebagai pemecah seri.** Urutannya maks naik → rata-rata naik → jam paling awal (`domain/activity/ActivityWindowCalculator.kt:40`). Baris "Hindari" memakai urutan kebalikannya (`:45`).
-- **Ambangnya bukan angka baru.** Dipakai 15 / 37,5 / 75 yang sama dengan model fuzzy (`Pm25Band`, `domain/model/ActivityAdvice.kt:16`).
+- **Ambangnya bukan angka baru.** Dipakai 15 / 37,5 / 75 dari pedoman WHO (`Pm25Band`, `domain/model/ActivityAdvice.kt:16`).
 - **Yang perlu diakui:** ambang WHO aslinya untuk rata-rata 24 jam. Menerapkannya per jam adalah penyederhanaan yang sengaja konservatif, bukan standar resmi.
 - **Bukti:**
   - vektor uji V1–V10 di `test/domain/activity/ActivityWindowCalculatorTest.kt`;
@@ -376,24 +355,19 @@ Alasannya sama dengan SPK (no. 27). Ini keputusan yang menyangkut kesehatan, jad
 ## G. Tampilan sederhana dan tiupan napas (Tahap 13)
 
 ### 36. Kenapa istilah teknis disembunyikan dari layar utama?
-Pengguna Udarasa adalah orang awam, bukan tenaga kesehatan. Istilah seperti "skor 58,7", "PEF 76%", "PM2.5 45 µg/m³", "AQI", "GINA", atau "fuzzy" membuat orang ragu harus berbuat apa.
+Pengguna Udarasa adalah orang awam, bukan tenaga kesehatan. Istilah seperti "PEF 76%", "PM2.5 45 µg/m³", "AQI", atau "GINA" membuat orang ragu harus berbuat apa.
 - **Yang ditampilkan:** satu status (Aman / Hati-hati / Waspada), satu kalimat alasan, dan paling banyak 3 langkah. Hasil Cek pada verifikasi berisi **40 kata** di luar bagian lipat (target ≤ 60).
 - **Pemetaan sederhana, bukan perhitungan baru.** `RiskLevel` RENDAH / MENENGAH / TINGGI diterjemahkan menjadi Aman / Hati-hati / Waspada (`ui/simple/SimpleLabels.kt:19`). Langkah dipilih dari level, zona, dan PM2.5 (`ui/simple/SimpleAdviceMapper.kt:21`).
 - **Alasannya tetap ada.** Bagian lipat "Kenapa hasilnya begini?" menulis tiga faktor dengan kata-kata: gejala, tiupan napas, dan polusi saat dicek (`simpleReasons`, `SimpleAdviceMapper.kt:49`).
 - **Kamus istilah** ada di `docs/SIMPLE_UX.md`, misalnya "obat pengontrol" menjadi "obat pencegah" dan "PEF" menjadi "tiupan napas".
-- **Bukti:** `test/ui/simple/SimpleLabelsTest.kt` (8 test) dan `SimpleAdviceMapperTest.kt` (11 test). `test/notification/NotificationHelperTest.kt` memeriksa bahwa teks notifikasi tidak memuat istilah terlarang (PM2.5, µg, AQI, PEF, GINA, fuzzy). Layar utama dicek manual di emulator dengan uiautomator: 0 istilah terlarang.
+- **Bukti:** `test/ui/simple/SimpleLabelsTest.kt` (8 test) dan `SimpleAdviceMapperTest.kt` (11 test). `test/notification/NotificationHelperTest.kt` memeriksa bahwa teks notifikasi tidak memuat istilah terlarang (PM2.5, µg, AQI, PEF, GINA). Layar utama dicek manual di emulator dengan uiautomator: 0 istilah terlarang.
 
 ### 37. Apa itu sakelar "Detail perhitungan"?
 Sakelar di Profil (kunci DataStore `showCalculationDetails`, bawaan **mati**) untuk dosen, dokter, atau pengguna yang ingin melihat isi mesinnya.
 - **Saat menyala:**
-  - Hasil Cek menampilkan gauge skor, metode (Fuzzy Mamdani / GINA), nilai ketiga input, aturan aktif beserta α, dan rekomendasi lengkap;
-  - Riwayat menampilkan skor dan label "Fuzzy" / "GINA".
-- **Contoh hasil verifikasi di emulator** (kontrol 1/4, tiupan 100% dari terbaik, PM2.5 30,5):
-  - BAIK = (37,5 − 30,5) / 22,5 = 0,31;
-  - SEDANG = (30,5 − 15) / 22,5 = 0,69;
-  - R4 (SEBAGIAN ∧ BAIK → MENENGAH) α 0,31, R5 (SEBAGIAN ∧ SEDANG → MENENGAH) α 0,69;
-  - kedua aturan menuju MENENGAH yang simetris di 50, jadi centroid = **50,0** dan status "Hati-hati".
-- **Saat mati,** semua angka itu hilang lagi (dicek ulang: 0 istilah teknis di layar utama).
+  - Hasil Cek menampilkan nilai ketiga input, nama metode, pertanyaan pohon keputusan beserta jawabannya, dan rekomendasi lengkap;
+  - Riwayat menampilkan nama metode.
+- **Saat mati,** semua itu disembunyikan lagi.
 - Sakelar ini hanya mengubah *tampilan*. Nilai yang disimpan di `risk_assessments` sama persis.
 
 ### 38. Kenapa AI tidak lagi tampil otomatis di Hasil Cek?
@@ -405,19 +379,18 @@ Kartu penjelasan AI (`AiExplanationCard`) dihapus dari Hasil Cek. AI sekarang ha
 - **Batas jawaban:** maksimal 3 kalimat, tanpa angka hasil ukur dan istilah teknis (`domain/assistant/AssistantPrompts.kt`, diuji `AssistantPromptsTest`).
 - **Bukti verifikasi:** tiga jawaban Gemini di emulator semuanya 3 kalimat tanpa angka, misalnya "Status Anda Hati-hati karena gejala asma Anda belum sepenuhnya terkendali. …". Jawaban mode demo (`FakeAiChatClient`) juga 3 kalimat (`FakeAiChatClientTest`).
 
-### 39. Apakah hasil perhitungan berubah setelah tampilan disederhanakan?
-**Tidak.** Tahap 13 hanya mengubah lapisan UI dan teks.
-- `domain/fuzzy/`, `domain/evaluator/`, dan `AssessRiskUseCase` tidak disentuh (`git diff` pada folder itu kosong).
-- Vektor uji fuzzy tetap lulus dengan angka yang sama: (1, 75, 45) → 58,658; (0, 95, 10) → 15,295; (4, 40, 100) → 84,705; (0, 95, 80) → 50,0 (`test/domain/fuzzy/MamdaniEngineTest.kt`).
-- Satu-satunya perubahan di jalur penilaian ada di Tahap 13E: %tiupan dihitung terhadap angka terbaik yang berlaku *sekarang*. Bila angka terbaik belum ada, %tiupan = null, lalu `AssessRiskUseCase` memakai jalur cadangan GINA yang sudah ada sejak awal (no. 9).
-- Hasil `gradlew clean assembleDebug testDebugUnitTest`: **38 kelas test, 286 test, 0 gagal**.
+### 39. Apakah metode penilaiannya pernah berubah?
+**Ya.** Versi awal memakai logika fuzzy, lalu diganti pohon keputusan supaya setiap hasil mudah dijelaskan. Masukan (gejala, tiupan napas, polusi) dan keluarannya (Aman, Hati-hati, Waspada) tetap sama.
+- Pada 8.405 kombinasi masukan, hasil kedua metode sama di 95,7% kasus. Angka ini mengukur kemiripan dengan versi lama, bukan ketepatan medis.
+- Karena `AssessRiskUseCase` bergantung pada interface (no. 5), layar dan struktur database tidak perlu diubah.
+- Hasil cek lama di Riwayat tetap bisa dibuka.
 
 ### 40. Apa itu "tiupan napas" dan "angka terbaik"?
 - **Tiupan napas** = arus puncak ekspirasi (PEF), diukur dengan alat peak flow meter dalam L/menit. Saluran napas yang menyempit membuat angkanya turun, sering sebelum pasien merasa sesak, sehingga berguna sebagai tanda awal.
 - **Angka terbaik** = tiupan tertinggi pasien saat asmanya terasa baik. Tiupan hari ini dibandingkan dengan angka ini (≥ 80% hijau, 50–79% kuning, < 50% merah), bukan dengan angka orang lain.
 - **Bila pasien belum tahu angkanya (Tahap 13E):** centang "Belum tahu atau belum punya alat" saat onboarding. Aplikasi lalu mencari angka terbaik selama 2 minggu dari tiupan pagi dan sore (`domain/pef/PefBaseline.kt`):
   - selesai bila hari ke-14 dan sudah ada ≥ 6 catatan, atau hari ke-28 dengan ≥ 1 catatan;
-  - selama mencari, tidak ada zona. Hasil Cek memakai gejala + polusi (GINA);
+  - selama mencari, tidak ada zona. Hasil Cek memakai gejala + polusi;
   - tiupan yang lebih tinggi dari angka terbaik (tegas `>`) memunculkan tawaran "Ya, perbarui / Nanti saja";
   - 6 bulan setelah angka terbaik diperbarui, Beranda menampilkan "Saatnya cek ulang angka tiupan terbaik".
 - **Tanpa tabel baru.** Tiupan selama pencarian disimpan di `peak_flow_readings` yang sudah ada. Tanggal mulai dan tanggal pembaruan disimpan di DataStore (`pefBaselineStartedAt`, `bestPefUpdatedAt`).

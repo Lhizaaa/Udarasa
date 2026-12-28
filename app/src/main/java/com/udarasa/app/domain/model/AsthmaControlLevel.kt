@@ -2,7 +2,9 @@ package com.udarasa.app.domain.model
 
 /**
  * Tingkat kontrol gejala asma menurut GINA 2025 (4 pertanyaan, 4 minggu terakhir).
- * Dipakai evaluator GINA dan sebagai input kontrol untuk SPK fuzzy.
+ * Dipakai sebagai input gejala untuk pohon keputusan.
+ *
+ * Tingkat kontrol gejala asma.
  */
 enum class AsthmaControlLevel {
     TERKONTROL,

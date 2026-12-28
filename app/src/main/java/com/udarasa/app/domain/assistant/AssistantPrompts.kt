@@ -2,8 +2,10 @@ package com.udarasa.app.domain.assistant
 
 /**
  * Teks tetap asisten: instruksi sistem untuk model, permintaan penjelasan hasil, dan balasan yang dibuat
- * aplikasi tanpa AI (darurat & gagal). AI hanya menjelaskan; skor tetap berasal dari SPK.
- * Aturan menulis mengikuti docs/SIMPLE_UX.md §Asisten AI: maks 3 kalimat, tanpa angka hasil ukur dan istilah teknis.
+ * aplikasi tanpa AI (darurat & gagal). AI hanya menjelaskan; hasil cek tetap berasal dari SPK.
+ * Aturan menulis: maks 3 kalimat, tanpa angka hasil ukur dan istilah teknis.
+ *
+ * Teks tetap untuk AI dan balasan otomatis.
  */
 object AssistantPrompts {
 
@@ -12,7 +14,7 @@ object AssistantPrompts {
             "Aturan menulis: jawab paling banyak 3 kalimat pendek (≤ 15 kata per kalimat), bahasa sehari-hari, " +
             "sapa dengan \"Anda\", tanpa salam pembuka. " +
             "Jangan menulis angka hasil ukur, satuan, persen, skor, atau istilah teknis (PM2.5, µg/m³, AQI, PEF, GINA, " +
-            "fuzzy, eksaserbasi). Jam seperti 15.00–17.00 boleh. Pakai kata: Aman/Hati-hati/Waspada, " +
+            "pohon keputusan, eksaserbasi). Jam seperti 15.00–17.00 boleh. Pakai kata: Aman/Hati-hati/Waspada, " +
             "gejala terkendali/belum terkendali, tiupan napas baik/menurun, polusi baik/sedang/kurang sehat/tidak sehat, " +
             "obat pencegah, obat darurat, kambuh. " +
             "Pola jawaban hasil cek: (1) kondisi Anda, (2) alasannya, (3) yang perlu dilakukan. " +

@@ -87,6 +87,7 @@ fun MedicationType.labelRes(): Int = when (this) {
     MedicationType.PELEGA -> R.string.medication_reliever
 }
 
+/** Layar catat obat: hubungkan ViewModel ke tampilan. */
 @Composable
 fun MedicationScreen(
     viewModel: MedicationViewModel,
@@ -117,6 +118,7 @@ fun MedicationScreen(
     )
 }
 
+/** Tampilan catat obat (tanpa logika). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicationContent(

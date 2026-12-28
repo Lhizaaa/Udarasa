@@ -3,6 +3,8 @@ package com.udarasa.app.domain.model
 /**
  * Satu pengisian cek gejala GINA. Skor dan tingkat kontrol diturunkan dari jawaban
  * agar tidak pernah tidak sinkron dengan jawaban yang tersimpan.
+ *
+ * Satu kali isi pertanyaan gejala.
  */
 data class SymptomCheck(
     val id: Long = 0,

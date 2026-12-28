@@ -19,7 +19,12 @@ import com.udarasa.app.ui.settings.SettingsViewModel
 import com.udarasa.app.ui.symptom.SymptomCheckViewModel
 import kotlinx.coroutines.flow.map
 
-/** Factory tunggal untuk semua ViewModel; dependensi diambil dari [com.udarasa.app.di.AppContainer] (DI manual). */
+/**
+ * Factory tunggal untuk semua ViewModel; dependensi diambil dari [com.udarasa.app.di.AppContainer] (DI
+ * manual).
+ *
+ * Pabrik ViewModel.
+ */
 object AppViewModelProvider {
     val Factory: ViewModelProvider.Factory = viewModelFactory {
         initializer {

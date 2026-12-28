@@ -45,7 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.udarasa.app.R
 import com.udarasa.app.domain.activity.ActivityWindowCalculator
-import com.udarasa.app.domain.evaluator.GinaSymptomControlEvaluator
+import com.udarasa.app.domain.evaluator.DecisionTreeRiskEvaluator
 import com.udarasa.app.domain.model.ActivityAdvice
 import com.udarasa.app.domain.model.ActivityAdviceStatus
 import com.udarasa.app.domain.model.ActivityWindow
@@ -73,10 +73,12 @@ private val StripGap = 3.dp
 private val StripInset = 3.dp
 
 /**
- * Kartu "Waktu aman keluar rumah" (Figma "S07 Polusi (sederhana)"): rentang terbaik + pill status, satu kalimat saran,
+ * Kartu "Waktu aman keluar rumah": rentang terbaik + pill status, satu kalimat saran,
  * pilihan durasi 1/2/3 jam, strip polusi per jam, jendela yang dihindari, dan footer "Perkiraan, bukan pengukuran
  * langsung." Tanpa angka; legenda ambang dan PM2.5 maks hanya saat Detail perhitungan ([LocalShowCalculationDetails]).
  * Isinya dihitung kode ([ActivityWindowCalculator]); kartu ini hanya menampilkan.
+ *
+ * Kartu waktu aman keluar rumah.
  */
 @Composable
 fun ActivityWindowCard(
@@ -144,6 +146,8 @@ internal fun Pm25Band.color(): Color = when (this) {
  * Strip polusi per jam (jam berjalan s.d. 19.00 pada hari jendela terbaik): tinggi batang sebanding PM2.5 (skala 75),
  * warna [Pm25Band], jendela terbaik dibingkai `primary`, label jam tiap 3 jam. Pembaca layar mendapat ringkasan teks
  * (versi kata; angka µg/m³ hanya saat Detail perhitungan).
+ *
+ * Strip warna polusi per jam.
  */
 @Composable
 fun Pm25HourlyStrip(
@@ -272,7 +276,7 @@ private fun Header() {
 }
 
 /**
- * Pill status, ditulis kapital seperti Figma ("HATI-HATI"); resource tetap kata biasa. Warna zona selalu disertai
+ * Pill status, ditulis kapital ("HATI-HATI"); resource tetap kata biasa. Warna zona selalu disertai
  * teks. Tidak tampil untuk NO_DATA.
  */
 @Composable
@@ -373,12 +377,12 @@ private fun AvoidRow(avoid: ActivityWindow, now: Long, zoneId: ZoneId, showDetai
     }
 }
 
-/** PM2.5 per jam 06.00–19.00 contoh mockup Figma "07 Udara" (terbaik 13.00–15.00, hindari 18.00–20.00). */
+/** PM2.5 per jam 06.00–19.00 contoh mockup "07 Udara" (terbaik 13.00–15.00, hindari 18.00–20.00). */
 private val MockupPm25 = listOf(48.0, 45.0, 40.0, 34.0, 26.0, 20.0, 16.0, 14.0, 15.0, 18.0, 24.0, 33.0, 42.0, 46.0)
 
 /**
  * Saran contoh untuk Preview: prakiraan per jam hari ini mulai 06.00 dihitung [ActivityWindowCalculator] dengan
- * "sekarang" pukul 07.00 (agar tidak bergantung jam saat Preview dibuat). [controlScore] membuat penilaian GINA contoh.
+ * "sekarang" pukul 07.00 (agar tidak bergantung jam saat Preview dibuat). [controlScore] membuat penilaian contoh.
  */
 internal fun previewActivityAdvice(
     pm25ByHour: List<Double?> = MockupPm25,
@@ -400,7 +404,7 @@ internal fun previewActivityAdvice(
             source = "preview",
         )
     }
-    val assessment = controlScore?.let { GinaSymptomControlEvaluator().evaluate(RiskInput(it, null, null)) }
+    val assessment = controlScore?.let { DecisionTreeRiskEvaluator().evaluate(RiskInput(it, null, null)) }
     return ActivityWindowCalculator(zoneId).calculate(forecast, now = at(7), durationHours, assessment)
 }
 

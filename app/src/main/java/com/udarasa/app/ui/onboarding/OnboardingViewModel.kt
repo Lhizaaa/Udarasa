@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
+/** Data tampilan perkenalan. */
 data class OnboardingUiState(
     val name: String = "",
     val pefText: String = "",
@@ -26,8 +27,10 @@ data class OnboardingUiState(
 
 /**
  * Mengumpulkan nama & angka tiupan terbaik, memvalidasi, lalu menandai onboarding selesai di DataStore.
- * Angka terbaik opsional: "Belum tahu atau belum punya alat" memulai pencarian angka terbaik 2 minggu
- * (docs/SIMPLE_UX.md §Tiupan napas fleksibel); sementara itu penilaian memakai gejala dan polusi saja.
+ * Angka terbaik opsional: "Belum tahu atau belum punya alat" memulai pencarian angka terbaik 2 minggu;
+ * sementara itu penilaian memakai gejala dan polusi saja.
+ *
+ * Penyiap layar perkenalan.
  */
 class OnboardingViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
@@ -38,10 +41,12 @@ class OnboardingViewModel(
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
     fun onNameChange(value: String) {
+        // Batasi panjang nama
         _uiState.update { it.copy(name = value.take(MAX_NAME_LENGTH), nameError = null) }
     }
 
     fun onPefChange(value: String) {
+        // Hanya angka, maksimal 3 digit
         _uiState.update { it.copy(pefText = value.filter(Char::isDigit).take(MAX_PEF_DIGITS), pefError = null) }
     }
 
@@ -52,6 +57,7 @@ class OnboardingViewModel(
     fun complete() {
         val state = _uiState.value
         if (state.isSaving || state.isCompleted) return
+        // Validasi: nama wajib; angka tiupan wajib kecuali "belum tahu"
         val name = state.name.trim()
         val pef = state.pefText.toIntOrNull()?.takeIf { it in PEF_RANGE }
         val pefMissing = !state.pefUnknown && pef == null
@@ -69,11 +75,13 @@ class OnboardingViewModel(
             try {
                 val now = clock()
                 userPreferencesRepository.setUserName(name)
+                // Belum tahu angkanya: mulai pencarian 2 minggu; selain itu simpan angkanya
                 if (state.pefUnknown || pef == null) {
                     userPreferencesRepository.startPefBaselineSearch(now)
                 } else {
                     userPreferencesRepository.setPersonalBestPef(pef, now)
                 }
+                // Tandai selesai; layar pindah ke Beranda
                 userPreferencesRepository.setOnboardingCompleted(true)
                 _uiState.update { it.copy(isSaving = false, isCompleted = true) }
             } catch (e: CancellationException) {

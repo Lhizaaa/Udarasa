@@ -23,18 +23,27 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Isi dialog "Ubah profil" (nama) selama dibuka. */
+/**
+ * Isi dialog "Ubah profil" (nama) selama dibuka.
+ *
+ * Isi dialog ubah nama.
+ */
 data class ProfileEditState(
     val name: String,
     @StringRes val nameError: Int? = null,
 )
 
-/** Isi dialog "Angka tiupan terbaik" selama dibuka: ubah manual atau cari ulang 2 minggu. */
+/**
+ * Isi dialog "Angka tiupan terbaik" selama dibuka: ubah manual atau cari ulang 2 minggu.
+ *
+ * Isi dialog angka terbaik.
+ */
 data class PefBestEditState(
     val pefText: String,
     @StringRes val pefError: Int? = null,
 )
 
+/** Data tampilan Profil. */
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val preferences: UserPreferences = UserPreferences(),
@@ -48,6 +57,7 @@ data class SettingsUiState(
     val isAiDemoMode: Boolean = false,
 )
 
+/** State internal: dialog terbuka. */
 private data class SettingsControls(
     val editProfile: ProfileEditState? = null,
     val editPefBest: PefBestEditState? = null,
@@ -56,10 +66,12 @@ private data class SettingsControls(
 
 /**
  * Profil & pengaturan: nama, angka tiupan terbaik (ubah manual dengan validasi onboarding, atau cari ulang
- * 2 minggu — docs/SIMPLE_UX.md §Tiupan napas fleksibel), jam pengingat,
+ * 2 minggu), jam pengingat,
  * notifikasi, tema, Izin Asisten AI (hanya bisa dicabut di sini; diberikan di layar Asisten), dan Detail perhitungan.
- * Hapus riwayat chat ada di layar Asisten (docs/SIMPLE_UX.md). Semua disimpan di DataStore sehingga tema
+ * Hapus riwayat chat ada di layar Asisten. Semua disimpan di DataStore sehingga tema
  * langsung berlaku lewat MainActivity.
+ *
+ * Penyiap layar Profil.
  */
 class SettingsViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,

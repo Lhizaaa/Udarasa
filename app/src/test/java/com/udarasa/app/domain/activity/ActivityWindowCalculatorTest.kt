@@ -14,7 +14,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** Vektor uji V1–V10 dari `docs/ACTIVITY_WINDOW.md` (Asia/Jakarta, Senin 7 Desember 2026). */
+/** Vektor uji V1–V10 (Asia/Jakarta, Senin 7 Desember 2026). */
 class ActivityWindowCalculatorTest {
 
     private val calculator = ActivityWindowCalculator(zoneId = WIB)
@@ -180,7 +180,7 @@ class ActivityWindowCalculatorTest {
         val DATA_A = listOf(12, 10, 9, 14, 20, 28, 35, 40, 42, 38, 30, 22, 18, 16, 15)
             .mapIndexed { index, pm25 -> point(6 + index, pm25.toDouble()) }
 
-        /** Data B: contoh mockup Figma, pagi & sore tercemar, bersih tengah hari. */
+        /** Data B: contoh mockup, pagi & sore tercemar, bersih tengah hari. */
         val DATA_B = listOf(48, 45, 40, 34, 26, 20, 16, 14, 15, 18, 24, 33, 42, 46)
             .mapIndexed { index, pm25 -> point(6 + index, pm25.toDouble()) }
 
@@ -204,7 +204,6 @@ class ActivityWindowCalculatorTest {
             controlLevel = AsthmaControlLevel.TERKONTROL_SEBAGIAN,
             pefPercent = null,
             pm25 = null,
-            riskScore = null,
             riskLevel = riskLevel,
             actionZone = zone,
             method = "test",

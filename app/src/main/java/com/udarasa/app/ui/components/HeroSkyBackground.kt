@@ -27,7 +27,12 @@ fun AqiCategory?.skyColor(): Color = when (this) {
     AqiCategory.TIDAK_SEHAT, AqiCategory.SANGAT_TIDAK_SEHAT, AqiCategory.BERBAHAYA -> UdarasaTheme.colors.skyBuruk
 }
 
-/** Latar atas layar yang warnanya mengikuti kategori udara, berganti perlahan seperti langit yang "bernapas". */
+/**
+ * Latar atas layar yang warnanya mengikuti kategori udara, berganti perlahan seperti langit yang
+ * "bernapas".
+ *
+ * Latar atas yang warnanya mengikuti kualitas udara.
+ */
 @Composable
 fun HeroSkyBackground(
     category: AqiCategory?,

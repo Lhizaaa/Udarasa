@@ -54,9 +54,10 @@ private fun RiskLevel.icon(): ImageVector = when (this) {
 }
 
 /**
- * Kartu status besar (docs/SIMPLE_UX.md, Figma S03/S05): ikon dalam lingkaran warna level, overline, kata status
- * (Aman/Hati-hati/Waspada) dan satu kalimat, tanpa angka. Dipakai di Beranda dan Hasil Cek; [content] menampung
- * tambahan (mis. gauge saat Detail perhitungan menyala). [actionLabel] menampilkan baris "… ›" bila kartu bisa diketuk.
+ * Kartu status besar: ikon dalam lingkaran warna level, overline, kata status
+ * (Aman/Hati-hati/Waspada) dan satu kalimat, tanpa angka. Dipakai di Beranda dan Hasil Cek. [actionLabel] menampilkan baris "… ›" bila kartu bisa diketuk.
+ *
+ * Kartu status besar: Aman, Hati-hati, Waspada.
  */
 @Composable
 fun SimpleStatusCard(
@@ -65,7 +66,6 @@ fun SimpleStatusCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     actionLabel: String? = null,
-    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val containerColor by animateColorAsState(level.containerColor(), label = "statusContainer")
     val circleColor by animateColorAsState(level.color(), label = "statusCircle")
@@ -101,7 +101,6 @@ fun SimpleStatusCard(
                 style = MaterialTheme.typography.bodyLarge,
                 color = textColor,
             )
-            content()
             if (actionLabel != null) {
                 Row(modifier = Modifier.heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(text = actionLabel, style = MaterialTheme.typography.titleSmall, color = textColor)

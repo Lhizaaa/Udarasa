@@ -3,7 +3,7 @@ package com.udarasa.app.domain.model
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Batas pita PM2.5 sama dengan model fuzzy: 15 (WHO AQG) / 37,5 (IT-3) / 75 (IT-1); nilai batas masuk pita bawah. */
+/** Batas pita PM2.5 dari pedoman WHO: 15 (WHO AQG) / 37,5 (IT-3) / 75 (IT-1); nilai batas masuk pita bawah. */
 class Pm25BandTest {
 
     @Test

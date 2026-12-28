@@ -18,6 +18,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Menjadwalkan worker periodik dengan nama unik sesuai preferensi pengguna. Dipanggil otomatis oleh
  * [com.udarasa.app.UdarasaApplication] setiap kali status onboarding, notifikasi, atau jam pengingat berubah.
+ *
+ * Atur jadwal worker sesuai pengaturan.
  */
 class WorkScheduler(
     context: Context,
@@ -28,6 +30,7 @@ class WorkScheduler(
 
     /** Worker hanya aktif setelah onboarding selesai dan notifikasi dinyalakan. */
     fun sync(preferences: UserPreferences) {
+        // Worker aktif hanya bila onboarding selesai dan notifikasi menyala
         if (preferences.onboardingCompleted && preferences.notificationsEnabled) {
             scheduleAirQualityAlert()
             scheduleMedicationReminder(preferences.reminderHour, preferences.reminderMinute)
@@ -38,6 +41,7 @@ class WorkScheduler(
 
     /** KEEP: jadwal 12 jam yang sudah berjalan tidak di-reset setiap aplikasi dibuka. */
     fun scheduleAirQualityAlert() {
+        // Tiap 12 jam, hanya saat ada jaringan
         val request = PeriodicWorkRequestBuilder<AirQualityAlertWorker>(AIR_QUALITY_INTERVAL_HOURS, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
@@ -51,6 +55,7 @@ class WorkScheduler(
      */
     fun scheduleMedicationReminder(hour: Int, minute: Int) {
         val now = clock()
+        // Tunda sampai jam pengingat berikutnya, lalu ulang tiap 24 jam
         val delayMillis = millisUntilNext(now, hour, minute, zone)
         val request = PeriodicWorkRequestBuilder<MedicationReminderWorker>(MEDICATION_INTERVAL_HOURS, TimeUnit.HOURS)
             .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
@@ -84,6 +89,7 @@ class WorkScheduler(
         internal fun millisUntilNext(now: Long, hour: Int, minute: Int, zone: ZoneId): Long {
             val current = Instant.ofEpochMilli(now).atZone(zone)
             val today = current.toLocalDate().atTime(hour, minute).atZone(zone)
+            // Bila jam hari ini sudah lewat, pakai besok
             val target = if (today.isAfter(current)) today else current.toLocalDate().plusDays(1).atTime(hour, minute).atZone(zone)
             return Duration.between(current, target).toMillis()
         }

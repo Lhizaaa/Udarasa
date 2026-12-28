@@ -18,6 +18,8 @@ import java.time.temporal.ChronoUnit
  * Mencari jendela aktivitas luar terbaik (dan yang perlu dihindari) dengan jendela geser atas prakiraan PM2.5 per jam,
  * lalu menentukan status dengan penilaian risiko terakhir. Fungsi murni tanpa Android, sehingga deterministik dan
  * bisa diuji; jam lokal dihitung dengan [zoneId] dan hanya jam di `[dayStartHour, dayEndHour)` yang dipertimbangkan.
+ *
+ * Mencari jam paling bersih untuk keluar rumah.
  */
 class ActivityWindowCalculator(
     private val zoneId: ZoneId = ZoneId.systemDefault(),
@@ -33,12 +35,15 @@ class ActivityWindowCalculator(
     ): ActivityAdvice {
         require(durationHours >= 1) { "durationHours minimal 1, didapat $durationHours" }
 
+        // Ambil jam prakiraan yang relevan, lalu bentuk jendela berurutan
         val hours = candidateHours(forecast, now)
         val windows = hours.windowed(durationHours).mapNotNull(::toWindow)
 
+        // Terbaik: PM2.5 maksimum paling rendah
         val bestWindow = windows.minWithOrNull(
             compareBy<ActivityWindow> { it.maxPm25 }.thenBy { it.meanPm25 }.thenBy { it.startAt },
         )
+        // Dihindari: tingkat Buruk ke atas, yang paling parah
         val avoidWindow = windows
             .filter { Pm25Band.fromPm25(it.maxPm25) >= Pm25Band.BURUK }
             .minWithOrNull(
@@ -60,6 +65,7 @@ class ActivityWindowCalculator(
     private fun candidateHours(forecast: List<AirQuality>, now: Long): List<HourlyPm25> {
         val currentHourStart = Instant.ofEpochMilli(now).atZone(zoneId).truncatedTo(ChronoUnit.HOURS)
             .toInstant().toEpochMilli()
+        // Hanya 24 jam ke depan dan jam siang (06-20)
         val horizon = now + HORIZON_MILLIS
         return forecast
             .filter { point ->
@@ -76,6 +82,7 @@ class ActivityWindowCalculator(
 
     /** Rangkaian titik berurutan tepat 1 jam, pada hari yang sama, tanpa PM2.5 null → jendela; selain itu `null`. */
     private fun toWindow(points: List<HourlyPm25>): ActivityWindow? {
+        // Sah bila jamnya berurutan, satu hari, dan tanpa data kosong
         val values = points.mapNotNull { it.pm25 }
         if (values.size != points.size) return null
         val isHourly = points.zipWithNext().all { (a, b) -> b.time - a.time == HOUR_MILLIS }
@@ -95,7 +102,9 @@ class ActivityWindowCalculator(
         val zone = assessment?.actionZone
         val band = Pm25Band.fromPm25(best.maxPm25)
         return when {
+            // Kondisi asma lebih penting daripada kondisi udara
             riskLevel == RiskLevel.TINGGI || zone == ActionZone.MERAH -> ActivityAdviceStatus.POSTPONE_HEALTH
+            // Udara buruk: sebaiknya di dalam ruangan
             band >= Pm25Band.BURUK -> ActivityAdviceStatus.STAY_INDOOR
             band >= Pm25Band.SEDANG || riskLevel == RiskLevel.MENENGAH || zone == ActionZone.KUNING ->
                 ActivityAdviceStatus.CAUTION

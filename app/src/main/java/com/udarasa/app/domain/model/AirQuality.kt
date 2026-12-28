@@ -5,6 +5,8 @@ package com.udarasa.app.domain.model
  * Nilai polutan nullable karena API dapat tidak mengirim data untuk jam tertentu.
  * [usAqiPm25] = sub-indeks US AQI khusus PM2.5 (EPA, rata-rata 24 jam); dipakai untuk kategori AQI di UI
  * karena aplikasi berfokus pada PM2.5, sedangkan [usAqi] gabungan bisa didominasi polutan lain (mis. O₃).
+ *
+ * Data udara pada satu waktu dan lokasi.
  */
 data class AirQuality(
     val id: Long = 0,

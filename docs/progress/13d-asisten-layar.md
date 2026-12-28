@@ -48,7 +48,7 @@ Fitur 13E **tidak** dikerjakan: centang "Belum tahu", pencarian angka terbaik 14
 - **Profil**:
   - kartu profil "Pengguna sejak Des 2026";
   - kartu pengaturan: pengingat, baris "Angka tiupan terbaik" (ketuk → dialog Ubah profil), sakelar notifikasi, tema, dan Tentang;
-  - kartu bawah: sakelar Izin Asisten AI (mati = cabut; nonaktif bila belum diberikan), sakelar **Detail perhitungan**, label mode demo, dan "Udarasa v1.0 · Kelompok Javagers";
+  - kartu bawah: sakelar Izin Asisten AI (mati = cabut; nonaktif bila belum diberikan), sakelar **Detail perhitungan**, label mode demo, dan "Udarasa v1.0 · Kelompok APKita";
   - dialog "Tentang Udarasa": 3 kalimat, versi, dan "Sumber data" (`DataSourceText`, dipakai bersama dialog Polusi; `air_quality_attribution` tidak diubah, tautan Open-Meteo.com & CC BY 4.0 tetap).
 - **Ukur Tiupan Napas**:
   - "Hasil tiupan napas";

@@ -20,8 +20,10 @@ import com.udarasa.app.ui.theme.UdarasaTheme
 /**
  * Dialog "Sumber data" (layar Polusi): atribusi CAMS via Open-Meteo.com dengan tautan Open-Meteo.com & CC BY 4.0
  * (syarat lisensi), keterangan "data diolah", dan catatan model. Atribusi dipindah ke sini agar layar utama tetap
- * sederhana (docs/SIMPLE_UX.md) tanpa membuat lisensi sulit ditemukan. Isinya ([DataSourceText]) juga dipakai
+ * sederhana tanpa membuat lisensi sulit ditemukan. Isinya ([DataSourceText]) juga dipakai
  * dialog "Tentang Udarasa" di Profil.
+ *
+ * Dialog sumber data (atribusi).
  */
 @Composable
 fun DataSourceDialog(onDismiss: () -> Unit) {
@@ -34,7 +36,11 @@ fun DataSourceDialog(onDismiss: () -> Unit) {
     )
 }
 
-/** Atribusi berlisensi (teks `air_quality_attribution` tidak diubah, dengan tautan) + catatan model. */
+/**
+ * Atribusi berlisensi (teks `air_quality_attribution` tidak diubah, dengan tautan) + catatan model.
+ *
+ * Teks atribusi sumber data.
+ */
 @Composable
 fun DataSourceText(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {

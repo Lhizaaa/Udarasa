@@ -2,6 +2,8 @@ package com.udarasa.app.domain.model
 
 /**
  * Kategori US AQI (6 tingkat EPA). Menentukan warna AQI dan latar langit hero di UI.
+ *
+ * Kategori kualitas udara (Baik sampai Berbahaya).
  */
 enum class AqiCategory {
     BAIK,
